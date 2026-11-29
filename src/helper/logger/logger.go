@@ -109,10 +109,18 @@ func Println(v ...any) {
 	log.Println(v...)
 }
 
+// Note writes a line to the debug log and nowhere else: something worth finding
+// afterwards that is not an error, so no stack trace and nothing on the screen.
+func Note(v ...any) {
+	writeLog("\n[" + time.Now().Format("2006-01-02 15:04:05") + "] " + fmt.Sprintln(v...))
+}
+
 func debugger(v ...any) {
 	timestamp := time.Now().Format("2006-01-02 15:04:05")
-	msg := "\n[" + timestamp + "] " + fmt.Sprintln(v...) + string(debug.Stack())
+	writeLog("\n[" + timestamp + "] " + fmt.Sprintln(v...) + string(debug.Stack()))
+}
 
+func writeLog(msg string) {
 	if customWriter != nil {
 		_, _ = io.WriteString(customWriter, msg)
 		return
