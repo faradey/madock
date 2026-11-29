@@ -1,6 +1,7 @@
 package docker
 
 import (
+	"errors"
 	"fmt"
 	"os/exec"
 	"strings"
@@ -8,6 +9,7 @@ import (
 	"github.com/faradey/madock/v4/src/helper/cli/fmtc"
 	configs2 "github.com/faradey/madock/v4/src/helper/configs"
 	"github.com/faradey/madock/v4/src/helper/configs/aruntime/project"
+	"github.com/faradey/madock/v4/src/helper/logger"
 	"github.com/faradey/madock/v4/src/helper/paths"
 )
 
@@ -49,6 +51,11 @@ func ApplyStackDiff(projectName string, diff project.StackDiff, withChown bool) 
 
 	if len(restart) > 0 {
 		fmtc.ToDoLn("Restarting " + strings.Join(restart, ", ") + " — mounted files changed")
+		// The restart is for re-reading those files; a container that still sees
+		// an older view of them would re-read the old ones. See mountsync.go.
+		if err := syncRunningServices(projectName, restart); err != nil {
+			return err
+		}
 		// A database that is still initialising must not be stopped: dbinit.go.
 		WaitForDatabaseInit(projectName)
 		cmd := exec.Command("docker", append(append([]string{}, compose...), append([]string{"restart"}, restart...)...)...)
@@ -80,6 +87,30 @@ func ApplyStackDiff(projectName string, diff project.StackDiff, withChown bool) 
 	return nil
 }
 
+// syncRunningServices makes each running service of the list see its generated
+// files as madock wrote them. A stopped one is left alone: it reads them when it
+// starts, and there is nothing to exec into.
+func syncRunningServices(projectName string, services []string) error {
+	projectConf := configs2.GetProjectConfig(projectName)
+	for _, service := range services {
+		if !serviceRunning(projectName, service) {
+			continue
+		}
+		written, err := SyncServiceFiles(projectName, service, GetContainerName(projectConf, projectName, service))
+		if errors.Is(err, errCannotCompare) {
+			logger.Note(projectName + "/" + service + ": " + err.Error() + "; not compared")
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("%s: %w", service, err)
+		}
+		if len(written) > 0 {
+			logger.Note(projectName + "/" + service + ": written into the container from inside: " + strings.Join(written, ", "))
+		}
+	}
+	return nil
+}
+
 func serviceRunning(projectName, service string) bool {
 	states, err := ServiceStates(projectName)
 	if err != nil {
@@ -102,6 +133,12 @@ func serviceRunning(projectName, service string) bool {
 func ReloadProjectNginx(projectName string) error {
 	projectConf := configs2.GetProjectConfig(projectName)
 	container := GetContainerName(projectConf, projectName, "nginx")
+
+	// nginx must test and load the vhost madock just wrote, not an older view
+	// of it; see mountsync.go.
+	if err := syncRunningServices(projectName, []string{"nginx"}); err != nil {
+		return err
+	}
 
 	test := exec.Command("docker", "exec", container, "nginx", "-t")
 	if out, err := test.CombinedOutput(); err != nil {

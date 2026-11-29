@@ -209,7 +209,6 @@ func recordFromComposeConfig(configJSON []byte, runtimeDir string) (stackRecord,
 		Global:   sum(global),
 		Services: make(map[string]serviceRecord, len(services)),
 	}
-	ctxDir := filepath.Clean(filepath.Join(runtimeDir, "ctx"))
 
 	for name, raw := range services {
 		var svc composeService
@@ -228,19 +227,11 @@ func recordFromComposeConfig(configJSON []byte, runtimeDir string) (stackRecord,
 			if v.Type != "bind" {
 				continue
 			}
-			source := v.Source
-			// `docker compose config` writes bind sources absolute; a relative
-			// one is relative to the compose file, which lives in the runtime
-			// directory. Left relative it would match nothing below and a
-			// mounted file would silently drop out of the record.
-			if !filepath.IsAbs(source) {
-				source = filepath.Join(runtimeDir, source)
-			}
-			source = filepath.Clean(source)
 			// Only what MakeConf generated. The source tree, the composer home
 			// and ~/.ssh are mounted too, and hashing them would make every
 			// edit of the application a reason to restart a container.
-			if source != ctxDir && !strings.HasPrefix(source, ctxDir+string(filepath.Separator)) {
+			source, ok := generatedSource(v.Source, runtimeDir)
+			if !ok {
 				continue
 			}
 			if err := hashPath(mounts, source); err != nil {

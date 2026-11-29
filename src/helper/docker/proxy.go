@@ -407,6 +407,21 @@ func ProxyLogs(service string, follow bool, tail string) (string, error) {
 
 func ReloadNginx() error {
 	composeFile := paths.ProxyDockerCompose()
+	// The proxy must read the files madock just wrote, not an older view of
+	// them; see mountsync.go. Writing them from inside is routine right after a
+	// rewrite, so it goes to the log, not the screen.
+	written, err := SyncProxyFiles()
+	if errors.Is(err, errCannotCompare) {
+		logger.Note("proxy: " + err.Error() + "; not compared")
+		err = nil
+	}
+	if err != nil {
+		fmt.Println(err)
+		return err
+	}
+	if len(written) > 0 {
+		logger.Note("proxy: written into the container from inside: " + strings.Join(written, ", "))
+	}
 	cmd := exec.Command("docker", "compose", "-f", composeFile, "exec", "-T", "nginx", "nginx", "-s", "reload")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
