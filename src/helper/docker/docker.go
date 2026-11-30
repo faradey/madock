@@ -56,7 +56,13 @@ func forceRemoveByLabel(projectName string, withVolumes bool) {
 		if vols := dockerQuery("volume", "ls", "-q", "--filter", labelFilter); len(vols) > 0 {
 			dockerRun("volume", append([]string{"rm", "-f"}, vols...)...)
 		}
-		if imgs := dockerQuery("images", "-q", "--filter", labelFilter); len(imgs) > 0 {
+		// -a, or an image an earlier build left untagged is not listed: changing
+		// db/version builds the db image anew under the same tag, `compose down
+		// --rmi all` takes only the tagged one, and `docker images` leaves
+		// <none>:<none> out (Docker 29.8.2). project:remove left the old
+		// database image behind on every version change; project:orphans,
+		// which asks with -a, then listed it as a project with no entry.
+		if imgs := dockerQuery("image", "ls", "-a", "-q", "--filter", labelFilter); len(imgs) > 0 {
 			dockerRun("rmi", append([]string{"-f"}, imgs...)...)
 		}
 	}
