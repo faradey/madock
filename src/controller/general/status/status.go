@@ -15,6 +15,7 @@ import (
 	"github.com/faradey/madock/v4/src/helper/docker"
 	"github.com/faradey/madock/v4/src/helper/logger"
 	"github.com/faradey/madock/v4/src/helper/paths"
+	"github.com/faradey/madock/v4/src/helper/statustools"
 )
 
 func init() {
@@ -70,6 +71,43 @@ type ToolsStatus struct {
 	CronJobs        int  `json:"cron_jobs"`
 	CronJobsKnown   bool `json:"cron_jobs_known"`
 	DebuggerEnabled bool `json:"debugger_enabled"`
+	// Extra are the tools another edition registered (statustools), each
+	// written into the same object as <key>_enabled and <key>_running.
+	Extra []extraTool `json:"-"`
+}
+
+type extraTool struct {
+	key   string
+	label string
+	state statustools.State
+}
+
+// MarshalJSON writes the registered tools as flat fields beside cron's, so a
+// program reads supervisor_running the way it reads cron_running.
+func (t ToolsStatus) MarshalJSON() ([]byte, error) {
+	type plain ToolsStatus
+	base, err := json.Marshal(plain(t))
+	if err != nil || len(t.Extra) == 0 {
+		return base, err
+	}
+	fields := map[string]json.RawMessage{}
+	if err := json.Unmarshal(base, &fields); err != nil {
+		return nil, err
+	}
+	for _, e := range t.Extra {
+		fields[e.key+"_enabled"], _ = json.Marshal(e.state.Enabled)
+		fields[e.key+"_running"], _ = json.Marshal(e.state.Running)
+	}
+	return json.Marshal(fields)
+}
+
+// extraTools asks every registered tool about this project.
+func extraTools(projectName string, conf map[string]string) []extraTool {
+	var out []extraTool
+	for _, t := range statustools.Registered() {
+		out = append(out, extraTool{key: t.Key, label: t.Label, state: t.Check(projectName, conf)})
+	}
+	return out
 }
 
 func Execute() {
@@ -112,6 +150,7 @@ func Execute() {
 	if !toolsStatus.CronJobsKnown {
 		toolsStatus.CronJobs = -1
 	}
+	toolsStatus.Extra = extraTools(projectName, projectConf)
 
 	if args.Json {
 		statusOutput := StatusOutput{
@@ -168,6 +207,17 @@ func Execute() {
 		fmtc.SuccessLn(" Debugger is enabled")
 	} else {
 		fmtc.WarningLn(" Debugger is disabled")
+	}
+
+	for _, e := range toolsStatus.Extra {
+		text, warning, show := statustools.Line(e.label, e.state)
+		switch {
+		case !show:
+		case warning:
+			fmtc.WarningLn(text)
+		default:
+			fmtc.SuccessLn(text)
+		}
 	}
 }
 

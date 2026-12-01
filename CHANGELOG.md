@@ -1,3 +1,8 @@
+**v4.6.5**
+
+Added:
+- **Another edition can add a line to the Tools block of `madock status`, in the text and in `--json`.** The block knew cron and the debugger. madock Pro runs queue workers under supervisord, and after a server reboot on 2026-12-01 supervisord stayed down while `madock status` said nothing; only `supervisor:status` showed it. A line printed by a hook after status would have broken `--json`, which must stay one document, so `statustools.Register` takes a tool with a key, a label and a check of the project, and status asks it with its own: `<key>_enabled` and `<key>_running` in `tools` of `--json`, and "<Label> is running" or "<Label> is enabled but not running" (a warning) in the text, nothing when the configuration does not enable it. Without a registered tool the output is byte for byte what it was. `TestAnEnabledToolThatIsNotRunningIsAWarning` fails when that line is dropped, `TestARegisteredToolIsInTheJSON` when the fields are left out of `--json`, `TestWithoutToolsTheJSONIsUnchanged` when the output changes for nobody.
+
 **v4.6.4**
 
 Fixed:
