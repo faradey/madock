@@ -75,12 +75,18 @@ func TestShopwareInstallsAndAnswers(t *testing.T) {
 	// 10 installs, 48 updates, no advisories — and the stand was moved to it the
 	// same day. That was an update of an existing tree, not the fresh install
 	// this test performs; the nightly run is what says whether the fresh one holds.
+	//
+	// 6.7.16.2: 6.7.14.1 stopped resolving by 2026-11-30, the way this note says
+	// a pin does. Its shopware/conflicts 0.6.2 conflicts with twig 3.31.1, and
+	// composer refuses twig 3.26.0-3.28.0 for fifteen advisories (PKSA-tfq6-ydd8-dhbf
+	// and others), so no twig was left. shopware/core 6.7.16.2 requires twig
+	// ^3.31.1 with shopware/conflicts 0.6.4.
 
 	p := newProject(t, "e2eshopware")
 
 	p.run(45*time.Minute, "setup", "-y", "-d", "-i",
 		"--platform=shopware",
-		"--platform-version=6.7.14.1",
+		"--platform-version=6.7.16.2",
 		"--php=8.3",
 		"--hosts=e2eshopware.test",
 	)
