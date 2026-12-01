@@ -1,3 +1,8 @@
+**v4.6.4**
+
+Fixed:
+- **`project:remove` takes the images an earlier build left untagged.** Changing `db/version` builds the db image again under the same tag, and the old one stays as `<none>:<none>` on Docker's classic overlay2 image store. `compose down --rmi all` removes only the images the compose file names, and the sweep by the project's compose label behind it asked `docker images`, which leaves untagged images out unless given `-a` (Docker 29.8.2). So the database image of every earlier version outlived the project, and `project:orphans`, which does ask with `-a`, then listed it as a project with no entry. Reported on 4.6.3 after PostgreSQL 17 → 19. The sweep now lists with `docker image ls -a`; `project:clone`'s undo of a clone that failed half way uses the same sweep. Measured on a Mac with OrbStack (Docker 29.8.2, overlay2): PostgreSQL 17, `db/version` 19, `start`, `project:remove` — 4.6.3 left the PostgreSQL 17 image, this build left nothing. An image store with the containerd snapshotter deletes the old image when its tag moves, so nothing is left there either way. `TestProjectRemoveTakesTheImagesAnEarlierBuildLeftUntagged` (end to end) checks it where the store keeps such images, and skips where it does not, which includes this suite's own VM.
+
 **v4.6.3**
 
 Fixed:
