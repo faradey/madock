@@ -31,15 +31,16 @@ func init() {
 // quietInstructions tells the agent how a failure looks in quiet mode, which
 // every container lifecycle tool runs in. The output is held back to save the
 // agent tokens, so the agent has to know where it went, or it is left with a
-// one-line error and nothing to do but run the tool again.
+// bare exit status and nothing to do but run the tool again.
 // quietToolNote is the same in one sentence, on each tool it applies to: a
 // client may show the tool's description and not the server's instructions.
-const quietToolNote = " Quiet: Docker's output is not returned. A failed step adds one stderr line ending in the path of a file with its full output; read that file's end only if the line is not enough."
+const quietToolNote = " Quiet: Docker's progress output is not returned. A failed step returns its error on stderr; when the output was long, the rest is in a file whose path is given — read it only for what the error on screen does not say."
 
 const quietInstructions = `madock_start, madock_stop, madock_restart and madock_rebuild run in quiet mode: Docker's build, pull and container output is not returned.
-On success the result is short. On failure stderr carries one line per failed step:
-  "madock: <step> failed (<exit status>): <the step's last line>. Full output, <N> lines: <path>"
-The last line is usually Docker's own error. Read the file at <path> only when it is not enough, and read its end first (the error is at the bottom of a build log); it begins with the command that was run. Files live in aruntime/output of the madock installation; the newest 20 are kept.
+On success the result is short. On failure stderr carries, for each failed step, "madock: <step> failed (<exit status>):" followed by the error itself:
+  - an output of up to 20 lines is given whole, and nothing is kept elsewhere;
+  - a longer one is given as its end (up to 20 lines, where Docker states the error), with the first line that reads as an error above it when it came earlier, then "Full output, <N> lines: <path>".
+The error on screen is normally enough to act on. Read the file only for what is not there — the earlier build steps, a long trace; it begins with the command that was run. Files live in aruntime/output of the madock installation; the newest 20 are kept.
 To see a failing command's output as it runs, run "madock <command> --verbose" in a shell.`
 
 func Execute() {

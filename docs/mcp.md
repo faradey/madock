@@ -93,7 +93,7 @@ madock mcp
 | `madock_restart` | Restart containers |
 | `madock_rebuild` | Rebuild containers (after config changes) |
 
-These four run in [quiet mode](quiet_mode.md), so Docker's build and container output does not reach the agent's context. A failed step comes back as one line: the step's last line, then the path of a file that holds its full output. The server's instructions tell the agent to read that file's end only when the line is not enough.
+These four run in [quiet mode](quiet_mode.md), so Docker's build and container output does not reach the agent's context. A failed step comes back with its error on stderr — the whole output when it is short, its end when it is long — and the path of a file holding the rest when there is a rest. The error is what the agent acts on, so it is never only behind a path: reading a file is one more tool call, which costs more than the error does.
 
 ### Development
 

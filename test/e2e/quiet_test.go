@@ -55,19 +55,26 @@ func TestQuietModeHoldsDockerBackAndKeepsAFailureInAFile(t *testing.T) {
 	}
 	t.Logf("rebuild said:\n%s", out)
 
-	failure := regexp.MustCompile(`madock: docker compose build .* failed \(exit status \d+\): (.*)\. Full output, (\d+) lines: (\S+\.log)`)
-	m := failure.FindStringSubmatch(out)
-	if m == nil {
-		t.Fatalf("no one-line report of the failed build in quiet mode:\n%s", out)
+	// The error itself is on the screen, whatever the size of the output: an
+	// agent needs it nearly every time, and a file would cost it a call.
+	if !regexp.MustCompile(`madock: docker compose build .* failed \(exit status \d+\):`).MatchString(out) {
+		t.Fatalf("no report of the failed build in quiet mode:\n%s", out)
+	}
+	if !strings.Contains(out, "ubuntu:99.04") || !strings.Contains(out, "not found") {
+		t.Errorf("the report does not carry Docker's error:\n%s", out)
 	}
 	if strings.Count(out, "\n") > 40 {
 		t.Errorf("quiet mode printed %d lines for one failed build", strings.Count(out, "\n"))
 	}
-	kept, rerr := os.ReadFile(m[3])
-	if rerr != nil {
-		t.Fatalf("the file the report names cannot be read: %v", rerr)
-	}
-	if !strings.Contains(string(kept), "99.04") {
-		t.Errorf("the kept output does not mention the base image that failed; %d bytes in %s:\n%s", len(kept), m[3], kept)
+	// A short failure is printed whole and kept nowhere; a long one names its
+	// file. Either way, a named file holds the output.
+	if m := regexp.MustCompile(`Full output, \d+ lines: (\S+\.log)`).FindStringSubmatch(out); m != nil {
+		kept, rerr := os.ReadFile(m[1])
+		if rerr != nil {
+			t.Fatalf("the file the report names cannot be read: %v", rerr)
+		}
+		if !strings.Contains(string(kept), "99.04") {
+			t.Errorf("the kept output does not mention the base image that failed; %d bytes in %s", len(kept), m[1])
+		}
 	}
 }

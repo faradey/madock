@@ -27,40 +27,94 @@ func quietStand(t *testing.T) (dir string, report *bytes.Buffer) {
 	return dir, report
 }
 
-// What quiet mode is for: an agent reading the output pays for each line. A
-// failed step costs it one line — the step's last, where Docker says why — and
-// the whole output waits in a file the line names.
-func TestAFailedStepInQuietModeIsOneLineAndAFile(t *testing.T) {
+// A large failure: the bulk goes to a file, the error stays on the screen. The
+// error is what the agent needs nearly every time; making it read a file for it
+// costs one more tool call, which resends the whole conversation.
+func TestALargeFailureShowsTheErrorAndKeepsTheBulkInAFile(t *testing.T) {
 	dir, report := quietStand(t)
 
-	cmd := exec.Command("sh", "-c", `i=1; while [ $i -le 50 ]; do echo "progress $i"; i=$((i+1)); done; echo "ERROR: no space left on device" >&2; exit 3`)
-	if err := Run(cmd); err == nil {
+	// The shape of a BuildKit failure: progress, the real cause somewhere in
+	// the middle, then a closing block of several lines.
+	script := `echo "#1 load build definition"
+echo "E: Unable to locate package foo" >&2
+i=1; while [ $i -le 200 ]; do echo "progress $i"; i=$((i+1)); done
+echo "------"
+echo "Dockerfile:12"
+echo "  12 | >>> RUN apt-get install -y foo"
+echo "ERROR: failed to solve: exit code: 100" >&2
+exit 3`
+	if err := Run(exec.Command("sh", "-c", script)); err == nil {
 		t.Fatal("the step failed and Run said nothing")
 	}
+	said := report.String()
 
-	said := strings.TrimRight(report.String(), "\n")
-	if strings.Count(said, "\n") != 0 {
-		t.Fatalf("quiet mode printed more than one line:\n%s", said)
+	for _, want := range []string{
+		"E: Unable to locate package foo", // the first error, far above the end
+		"Dockerfile:12",                   // the closing block, whole
+		"  12 | >>> RUN apt-get install -y foo",
+		"ERROR: failed to solve: exit code: 100",
+	} {
+		if !strings.Contains(said, want) {
+			t.Errorf("the report lacks %q:\n%s", want, said)
+		}
 	}
-	if strings.Contains(said, "progress 2") {
-		t.Errorf("the progress lines reached the output: %q", said)
+	if strings.Contains(said, "progress 2\n") || strings.Contains(said, "progress 100\n") {
+		t.Errorf("the bulk reached the screen:\n%s", said)
 	}
-	if !strings.Contains(said, "ERROR: no space left on device") {
-		t.Errorf("the step's last line is not in the report: %q", said)
+	if n := strings.Count(said, "\n"); n > tailLines+5 {
+		t.Errorf("the report is %d lines", n)
 	}
 
 	files, _ := filepath.Glob(filepath.Join(dir, "*.log"))
 	if len(files) != 1 {
 		t.Fatalf("want one file with the output, found %v", files)
 	}
-	if !strings.HasSuffix(said, files[0]) {
-		t.Errorf("the report does not end with the file's path %s: %q", files[0], said)
+	if !strings.HasSuffix(strings.TrimRight(said, "\n"), files[0]) {
+		t.Errorf("the report does not end with the file's path %s:\n%s", files[0], said)
 	}
 	kept, _ := os.ReadFile(files[0])
-	for _, want := range []string{"$ sh -c", "progress 1\n", "progress 50\n", "ERROR: no space left on device"} {
+	for _, want := range []string{"$ sh -c", "progress 1\n", "progress 200\n", "ERROR: failed to solve"} {
 		if !strings.Contains(string(kept), want) {
 			t.Errorf("the file lacks %q", want)
 		}
+	}
+}
+
+// A small failure is printed whole and kept nowhere: a file would only cost
+// the agent a call to read what fits on the screen.
+func TestASmallFailureIsPrintedWholeWithoutAFile(t *testing.T) {
+	dir, report := quietStand(t)
+
+	_ = Run(exec.Command("sh", "-c", `echo "Container x Starting"; echo; echo "   "; echo "Error response from daemon: port is already allocated" >&2; exit 1`))
+
+	said := report.String()
+	if strings.Contains(said, "\n\n") || strings.Contains(said, "\n   \n") {
+		t.Errorf("blank lines reached the screen:\n%q", said)
+	}
+	for _, want := range []string{"Container x Starting", "Error response from daemon: port is already allocated", "(exit status 1)"} {
+		if !strings.Contains(said, want) {
+			t.Errorf("the report lacks %q:\n%s", want, said)
+		}
+	}
+	if files, _ := filepath.Glob(filepath.Join(dir, "*")); len(files) != 0 {
+		t.Errorf("a failure that fits on the screen left %v", files)
+	}
+	if strings.Contains(said, "Full output") {
+		t.Errorf("a failure printed whole points at a file:\n%s", said)
+	}
+}
+
+// The end shown is bounded in bytes as well as lines: twenty long lines are
+// not an error message.
+func TestTheEndShownIsBoundedInBytes(t *testing.T) {
+	_, report := quietStand(t)
+
+	_ = Run(exec.Command("sh", "-c", `i=1; while [ $i -le 40 ]; do printf 'line %03d %0400d\n' $i 0; i=$((i+1)); done; exit 1`))
+	if n := len(report.String()); n > tailBytes+lineMax+300 {
+		t.Errorf("the report is %d bytes", n)
+	}
+	if !strings.Contains(report.String(), "line 040") {
+		t.Errorf("the last line is not shown:\n%s", report.String())
 	}
 }
 
@@ -78,11 +132,11 @@ func TestAStepThatSucceedsInQuietModePrintsAndKeepsNothing(t *testing.T) {
 	}
 }
 
-func TestAVeryLongLastLineIsCut(t *testing.T) {
+func TestAVeryLongLineIsCut(t *testing.T) {
 	_, report := quietStand(t)
 
-	_ = Run(exec.Command("sh", "-c", "printf '%01000d\\n' 7; exit 1"))
-	if n := len(report.String()); n > lastLineMax+400 {
+	_ = Run(exec.Command("sh", "-c", "printf '%05000d\\n' 7; exit 1"))
+	if n := len(report.String()); n > lineMax+300 {
 		t.Errorf("the report is %d bytes; one long line must not carry all of itself", n)
 	}
 }
@@ -96,7 +150,8 @@ func TestOnlyTheNewestOutputsAreKept(t *testing.T) {
 		}
 	}
 
-	_ = Run(exec.Command("sh", "-c", "echo boom; exit 1"))
+	// Large enough to be kept in a file.
+	_ = Run(exec.Command("sh", "-c", `i=1; while [ $i -le 50 ]; do echo "line $i"; i=$((i+1)); done; exit 1`))
 
 	files, _ := filepath.Glob(filepath.Join(dir, "*.log"))
 	if len(files) != keptOutputs {

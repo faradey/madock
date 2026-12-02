@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -45,7 +46,7 @@ type Arguments struct {
 // Output still accepts -q and --quiet — scripts and the MCP server pass them
 // to anything — and drops them before parsing; its help no longer lists them.
 type Output struct {
-	Quiet   bool `arg:"--quiet,-q" help:"Hide Docker's own output; a failed step prints its last line and the path of a file holding the rest. output/quiet in config.xml makes this the default"`
+	Quiet   bool `arg:"--quiet,-q" help:"Hide Docker's own output; a failed step prints its error, and a long output's bulk goes to a file it names. output/quiet in config.xml makes this the default"`
 	Verbose bool `arg:"--verbose" help:"Show Docker's own output, also when output/quiet in config.xml is true"`
 }
 
@@ -113,17 +114,31 @@ var OutputDir = func() string {
 // keptOutputs is how many failure files OutputDir holds; older ones go.
 const keptOutputs = 20
 
-// lastLineMax bounds the one line Run prints from a failed step.
-const lastLineMax = 300
+// How much of a failed step's output is printed: its last tailLines lines,
+// and no more than tailBytes of them. An output that fits is printed whole and
+// kept nowhere else.
+const (
+	tailLines = 20
+	tailBytes = 2000
+)
+
+// lineMax bounds one printed line; a minified blob on one line is not an error
+// message anybody reads.
+const lineMax = 500
 
 // Run runs cmd with its output on the terminal, or, in quiet mode, held back.
 //
 // In quiet mode nothing is printed while the step succeeds. When it fails, the
-// whole output goes to a file in OutputDir and one line goes to stderr: the
-// step's last line — where Docker says what went wrong — and the file's path.
-// A build log can be thousands of lines, and quiet mode exists for an agent
-// reading the output, which pays for every line of it; the path lets it read
-// as much of the file as it needs, and no more.
+// error is printed — never only a pointer to it — and only the bulk goes to a
+// file (see Failure).
+//
+// The error stays on the screen because an agent needs it nearly every time:
+// put in a file, it is read with one more tool call, and each call sends the
+// whole conversation to the model again, which costs far more than the few
+// hundred characters an error is. It also gives the agent a step at which to
+// decide the detail does not matter and guess instead. What does not belong on
+// the screen is the bulk around it: build progress, a cascade of hundreds of
+// lines, a full stack trace.
 //
 // Quiet mode used to discard the output outright, so a build that failed under
 // -q ended with "exit status 1" and no word from Docker about why.
@@ -144,36 +159,106 @@ func Run(cmd *exec.Cmd) error {
 	return err
 }
 
-// reportFailure prints Failure's line.
+// reportFailure prints Failure's report.
 func reportFailure(cmd *exec.Cmd, err error, output []byte) {
 	fmt.Fprintln(reportTo, "madock: "+Failure(cmd, err, output))
 }
 
-// Failure keeps a failed step's output in a file in OutputDir and returns one
-// line that names the step, its last line and the file. A file that cannot be
-// written is said too, with the last line still given: the reason must not be
-// lost to a full disk. For a caller that builds its own error from the output
-// in quiet mode instead of printing it.
+// Failure describes a failed step for the screen: a line naming the step, then
+// the error itself.
+//
+// An output that fits in tailLines and tailBytes is given whole, and no file
+// is written: there is nothing left over to keep. A larger one is given as its
+// end — where Docker, a compiler or a test runner says what went wrong — with
+// the first line that reads as an error above it when that line comes earlier,
+// and the whole output goes to a file in OutputDir whose path ends the report.
+// A file that cannot be written is said, and the error is still given.
+//
+// For a caller that builds its own error from the output in quiet mode instead
+// of printing it, too.
 func Failure(cmd *exec.Cmd, err error, output []byte) string {
 	step := filepath.Base(cmd.Path)
 	if len(cmd.Args) > 1 {
 		step = strings.Join(append([]string{filepath.Base(cmd.Args[0])}, firstWords(cmd.Args[1:], 4)...), " ")
 	}
+	head := step + " failed (" + err.Error() + ")"
 
-	line := step + " failed (" + err.Error() + ")"
-	if last := lastLine(output); last != "" {
-		line += ": " + last
+	lines := outputLines(output)
+	if len(lines) == 0 {
+		return head + ". It printed nothing."
 	}
 
-	if len(output) == 0 {
-		return line + ". It printed nothing."
+	tail, cut := lastOf(lines)
+	if cut == 0 {
+		return head + ":\n" + strings.Join(tail, "\n")
 	}
+
+	var b strings.Builder
+	b.WriteString(head + ":\n")
+	if first, ok := firstError(lines[:cut]); ok {
+		b.WriteString(first + "\n…\n")
+	} else {
+		b.WriteString("…\n")
+	}
+	b.WriteString(strings.Join(tail, "\n"))
 
 	path, werr := keepOutput(cmd, output)
 	if werr != nil {
-		return line + ". Its output could not be kept (" + werr.Error() + "); run the command again with --verbose to see it."
+		b.WriteString("\n(" + fmt.Sprint(cut) + " earlier lines could not be kept: " + werr.Error() + "; run the command again with --verbose to see them)")
+		return b.String()
 	}
-	return line + ". Full output, " + fmt.Sprint(bytes.Count(output, []byte("\n"))) + " lines: " + path
+	b.WriteString("\nFull output, " + fmt.Sprint(len(lines)) + " lines: " + path)
+	return b.String()
+}
+
+// outputLines splits output into its non-blank lines, each cut to lineMax.
+// Blank lines go: BuildKit puts one between every two lines of its error block,
+// and on the screen each is a line paid for and read for nothing. The file
+// keeps the output as it was.
+func outputLines(output []byte) []string {
+	var lines []string
+	for _, l := range strings.Split(string(output), "\n") {
+		l = strings.TrimRight(l, "\r\t ")
+		if strings.TrimSpace(l) == "" {
+			continue
+		}
+		if len(l) > lineMax {
+			l = l[:lineMax] + "…"
+		}
+		lines = append(lines, l)
+	}
+	return lines
+}
+
+// lastOf returns the end of lines that fits in tailLines and tailBytes, and how
+// many lines come before it (0 when all of them fit).
+func lastOf(lines []string) (tail []string, cut int) {
+	size := 0
+	start := len(lines)
+	for start > 0 && len(lines)-start < tailLines {
+		next := len(lines[start-1]) + 1
+		if size+next > tailBytes && start < len(lines) {
+			break
+		}
+		size += next
+		start--
+	}
+	return lines[start:], start
+}
+
+// errorWord finds a line that says it is an error, in the words the tools
+// madock runs use: Docker and BuildKit (ERROR, failed to solve), apt (E:),
+// shells and compilers (error:, fatal:), PHP (Fatal error, Exception).
+var errorWord = regexp.MustCompile(`(?i)(^|[^a-z])(error|fatal|failed|exception|panic)([^a-z]|$)|^E: `)
+
+// firstError is the first line of lines that reads as an error.
+func firstError(lines []string) (string, bool) {
+	for _, l := range lines {
+		if errorWord.MatchString(l) {
+			return l, true
+		}
+	}
+	return "", false
 }
 
 // FailureError is Failure as an error that still unwraps to err, so a caller
@@ -206,22 +291,6 @@ func firstWords(args []string, n int) []string {
 		out = append(out, w)
 	}
 	return out
-}
-
-// lastLine is the last non-empty line of output, cut to lastLineMax.
-func lastLine(output []byte) string {
-	lines := strings.Split(strings.TrimRight(string(output), "\r\n\t "), "\n")
-	for i := len(lines) - 1; i >= 0; i-- {
-		l := strings.TrimSpace(lines[i])
-		if l == "" {
-			continue
-		}
-		if len(l) > lastLineMax {
-			l = l[:lastLineMax] + "…"
-		}
-		return l
-	}
-	return ""
 }
 
 // keepOutput writes a failed step's output to a new file in OutputDir and

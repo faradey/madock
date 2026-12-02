@@ -1,8 +1,10 @@
 # Quiet Mode
 
-Quiet mode holds back Docker's own output — build steps, image pulls, `Container … Started` lines — and shows only madock's messages. When a step fails, you get one line instead of the whole log, and the whole log goes to a file.
+Quiet mode holds back Docker's own output — build steps, image pulls, `Container … Started` lines — and shows only madock's messages. When a step fails, you get the error. Most of a long log is not shown: it goes to a file, and the error output names that file.
 
-It is meant above all for **AI agents and scripts** that read madock's output. A rebuild prints hundreds or thousands of lines of build progress. An agent pays for every one of them in tokens and acts on none of them. In quiet mode a successful `madock rebuild` costs a few lines, and a failed one costs one line that names a file. The agent reads the file only if it needs to, and only as much of it as it needs.
+It is meant above all for **AI agents and scripts** that read madock's output. A rebuild prints hundreds or thousands of lines of build progress. An agent pays for every one of them in tokens and acts on none of them. In quiet mode a successful `madock rebuild` costs a few lines.
+
+A failure is a different matter. The error is the one part of the output an agent nearly always needs, so it is printed, not hidden behind a path. Reading a file costs the agent another tool call, and each call sends the whole conversation to the model again. That costs far more than the few hundred characters an error takes. Only the bulk around the error goes to a file: the earlier build steps, a cascade of hundreds of lines, a long trace.
 
 It also keeps IDE terminals (JediTerm, VS Code) from flooding.
 
@@ -52,21 +54,39 @@ Every other command has no quiet mode, and `output/quiet` does not affect it. Th
 
 ## What a failure looks like
 
-Nothing from Docker is printed while a step succeeds. When a step fails, stderr gets one line:
+Nothing from Docker is printed while a step succeeds. When a step fails, stderr gets the step and its error.
+
+**A short output (up to 20 lines and 2000 characters) is printed whole.** No file is written, because nothing is left over to keep:
 
 ```
-madock: docker compose build --quiet failed (exit status 1): E: Unable to locate package foo. Full output, 412 lines: /path/to/madock/aruntime/output/20261202-170701-123456.log
+madock: docker compose build --quiet failed (exit status 1):
+target app: failed to solve: ubuntu:99.04: failed to resolve source metadata for docker.io/library/ubuntu:99.04: not found
 ```
 
-- The text after the colon is the step's **last line**, which is usually where Docker says what went wrong. Lines longer than 300 characters are cut.
-- The **file** holds the step's complete output, starting with the command that was run. Read the end of it first: a build log puts the error at the bottom.
+**A longer output is printed as its end**, where Docker, a compiler or a test runner states the error: up to 20 lines and 2000 characters. If a line that reads as an error appears earlier, it is printed first, above a `…`. The path of a file with the whole output closes the report:
+
+```
+madock: docker compose build --quiet failed (exit status 1):
+E: Unable to locate package foo
+…
+------
+Dockerfile:12
+--------------------
+  12 | >>> RUN apt-get install -y foo
+--------------------
+ERROR: failed to solve: process "/bin/sh -c apt-get install -y foo" did not complete successfully: exit code: 100
+Full output, 412 lines: /path/to/madock/aruntime/output/20261202-170701-123456.log
+```
+
+- The file starts with the command that was run. It is worth reading only for what the screen does not show, such as the earlier build steps or a long trace.
+- Lines longer than 500 characters are cut on the screen; the file keeps them whole.
 - Files are kept in `aruntime/output/` in the madock installation directory. The newest 20 are kept and older ones are removed.
 
 madock's own messages (titles, spinners, warnings, errors) are printed as usual.
 
 ## Through the MCP server
 
-`madock mcp` runs `madock_start`, `madock_stop`, `madock_restart` and `madock_rebuild` in quiet mode whatever `output/quiet` says. The server's instructions and each of those tools' descriptions tell the agent about the one-line report and the file. An agent therefore reads the file only when the last line does not explain the failure.
+`madock mcp` runs `madock_start`, `madock_stop`, `madock_restart` and `madock_rebuild` in quiet mode whatever `output/quiet` says. The server's instructions and each of those tools' descriptions describe the report. The agent gets the error in the tool result itself, and reads the file only for what the error does not say.
 
 ## What is held back
 
