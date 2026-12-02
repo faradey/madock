@@ -47,6 +47,16 @@ func OnFatal(f func(message string)) {
 
 func Fatal(v ...any) {
 	debugger(v...)
+	runFatalHooks(v...)
+	log.Fatal(v...)
+}
+
+// runFatalHooks runs what OnFatal registered, once. Fatal and Fatalln both end
+// here: Fatalln used to skip the hooks, and the shared proxy render ends with
+// Fatalln on a domain two projects claim — so snapshot:import, which renders a
+// new project's files last, left the project, its dataset and its registry
+// entry behind (madock-pro 0.79.74).
+func runFatalHooks(v ...any) {
 	// Taken before they run, so a hook that fails into Fatal again does not
 	// run itself a second time.
 	hooks := onFatal
@@ -55,7 +65,6 @@ func Fatal(v ...any) {
 	for _, f := range hooks {
 		f(message)
 	}
-	log.Fatal(v...)
 }
 
 // FatalChild ends the command with the exit code of the program madock ran,
@@ -101,6 +110,7 @@ func childExitCode(err error) int {
 
 func Fatalln(v ...any) {
 	debugger(v...)
+	runFatalHooks(v...)
 	log.Fatalln(v...)
 }
 

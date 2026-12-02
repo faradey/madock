@@ -1,3 +1,8 @@
+**v4.6.6**
+
+Fixed:
+- **`logger.Fatalln` runs the hooks `logger.OnFatal` registered, as `logger.Fatal` does.** A command that undoes its half-made work through such a hook — `project:clone`, and an import in madock Pro — left that work behind whenever a helper it called ended with `Fatalln`. The shared proxy render does, on a domain two projects claim: an import that made a project carrying another project's domain kept the project's registry entry and its data after the render ended the process. Reported on madock Pro 0.79.74. `TestEveryFatalRunsTheHooks` runs the test binary again to end through each of the two and fails for `Fatalln` without the change.
+
 **v4.6.5**
 
 Added:
