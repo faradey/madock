@@ -137,8 +137,7 @@ func Down(projectName string, withVolumes bool) {
 		}
 
 		cmd := exec.Command("docker", profilesOn...)
-		attachOutput(cmd)
-		err := cmd.Run()
+		err := attr.Run(cmd)
 		if err != nil {
 			fmt.Println(err)
 		}
@@ -558,8 +557,7 @@ func Stop(projectName string) error {
 		return nil
 	}
 	cmd := exec.Command("docker", "compose", "-f", composeFile, "-f", pp.DockerComposeOverride(), "stop")
-	attachOutput(cmd)
-	return cmd.Run()
+	return attr.Run(cmd)
 }
 
 // UpService brings one service of the project up on its own, without the
@@ -569,16 +567,14 @@ func Stop(projectName string) error {
 func UpService(projectName, service string) error {
 	pp := paths.NewProjectPaths(projectName)
 	cmd := exec.Command("docker", "compose", "-f", pp.DockerCompose(), "-f", pp.DockerComposeOverride(), "up", "-d", "--no-deps", service)
-	attachOutput(cmd)
-	return cmd.Run()
+	return attr.Run(cmd)
 }
 
 // StopService stops one service of the project.
 func StopService(projectName, service string) error {
 	pp := paths.NewProjectPaths(projectName)
 	cmd := exec.Command("docker", "compose", "-f", pp.DockerCompose(), "-f", pp.DockerComposeOverride(), "stop", service)
-	attachOutput(cmd)
-	return cmd.Run()
+	return attr.Run(cmd)
 }
 
 // RemoveService stops one service of the project and removes its container,
@@ -586,8 +582,7 @@ func StopService(projectName, service string) error {
 func RemoveService(projectName, service string) error {
 	pp := paths.NewProjectPaths(projectName)
 	cmd := exec.Command("docker", "compose", "-f", pp.DockerCompose(), "-f", pp.DockerComposeOverride(), "rm", "--stop", "--force", service)
-	attachOutput(cmd)
-	return cmd.Run()
+	return attr.Run(cmd)
 }
 
 // Start starts containers that already exist. It does not create or rebuild
@@ -599,8 +594,7 @@ func Start(projectName string) error {
 		return nil
 	}
 	cmd := exec.Command("docker", "compose", "-f", composeFile, "-f", pp.DockerComposeOverride(), "start")
-	attachOutput(cmd)
-	return cmd.Run()
+	return attr.Run(cmd)
 }
 
 // Kill forcefully stops project containers. Falls back to a
@@ -621,8 +615,7 @@ func Kill(projectName string) {
 		profilesOn = append(profilesOn, "kill")
 
 		cmd := exec.Command("docker", profilesOn...)
-		attachOutput(cmd)
-		err := cmd.Run()
+		err := attr.Run(cmd)
 		if err != nil {
 			fmt.Println(err)
 		}
@@ -970,8 +963,7 @@ func contains(list []string, want string) bool {
 func dockerComposePull(composeFiles []string, refresh bool) {
 	err := pullWithFallback(composeFiles, refresh, composeSupportsPullPolicy(), attr.IsQuiet, func(args []string) error {
 		cmd := exec.Command("docker", args...)
-		attachOutput(cmd)
-		return cmd.Run()
+		return attr.Run(cmd)
 	}, func(msg string) { fmtc.WarningLn(msg) })
 	if err != nil {
 		logger.Fatal(err)
@@ -1034,8 +1026,7 @@ func pullArgs(composeFiles []string, refresh, policySupported, quiet bool) []str
 func BuildWithoutCache(projectName string) error {
 	pp := paths.NewProjectPaths(projectName)
 	cmd := exec.Command("docker", buildWithoutCacheArgs([]string{"compose", "-f", pp.DockerCompose(), "-f", pp.DockerComposeOverride()}, attr.IsQuiet)...)
-	attachOutput(cmd)
-	return cmd.Run()
+	return attr.Run(cmd)
 }
 
 // BuildImages builds the project's images with the cache, as `up --build`
@@ -1051,8 +1042,7 @@ func BuildWithoutCache(projectName string) error {
 func BuildImages(projectName string) error {
 	pp := paths.NewProjectPaths(projectName)
 	cmd := exec.Command("docker", buildImagesArgs([]string{"compose", "-f", pp.DockerCompose(), "-f", pp.DockerComposeOverride()}, attr.IsQuiet)...)
-	attachOutput(cmd)
-	return cmd.Run()
+	return attr.Run(cmd)
 }
 
 // buildImagesArgs builds the argument list, separated so it can be asserted:
@@ -1076,11 +1066,6 @@ func buildWithoutCacheArgs(composeFiles []string, quiet bool) []string {
 	}
 
 	return args
-}
-
-// attachOutput connects cmd stdout/stderr to os.Stdout/os.Stderr unless quiet mode is active
-func attachOutput(cmd *exec.Cmd) {
-	attr.AttachOutput(cmd)
 }
 
 // UpSnapshot starts snapshot container
@@ -1128,8 +1113,7 @@ func StopSnapshot(projectName string) {
 	if paths.IsFileExist(composerFile) {
 		for _, args := range snapshotHelperRemoval(composerFile) {
 			cmd := exec.Command("docker", args...)
-			attachOutput(cmd)
-			if err := cmd.Run(); err != nil {
+			if err := attr.Run(cmd); err != nil {
 				fmt.Println(err)
 			}
 		}

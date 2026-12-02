@@ -9,6 +9,7 @@ import (
 	"github.com/faradey/madock/v4/src/command"
 	"github.com/faradey/madock/v4/src/controller/general/help"
 	"github.com/faradey/madock/v4/src/controller/general/isnotdefine"
+	"github.com/faradey/madock/v4/src/helper/cli/attr"
 	"github.com/faradey/madock/v4/src/helper/cli/fmtc"
 	"github.com/faradey/madock/v4/src/helper/cli/output"
 	"github.com/faradey/madock/v4/src/helper/configs"
@@ -85,6 +86,7 @@ func Run(appVersion string) {
 				os.Exit(1)
 			}
 		}
+		attr.QuietDefault = quietByDefault
 		restoreStdout()
 		def.Handler()
 		if command.Failed() {
@@ -94,6 +96,19 @@ func Run(appVersion string) {
 		restoreStdout()
 		isnotdefine.Execute(cmdName)
 	}
+}
+
+// quietByDefault is `output/quiet` as this command sees it: the project's
+// configuration where there is a project whose config.xml parses, the
+// installation's otherwise. Asked only by a command that has a quiet mode and
+// was given neither --quiet nor --verbose. A config.xml that does not parse is
+// not read here — `stop` is the command for that case, and it must not end on
+// the parse error before it has stopped anything.
+func quietByDefault() bool {
+	if configs.IsHasConfig("") && configs.ProjectConfigParses(configs.GetProjectName()) == nil {
+		return configs.GetCurrentProjectConfig()["output/quiet"] == "true"
+	}
+	return configs.GetGeneralConfig()["output/quiet"] == "true"
 }
 
 // wantsHelp reports whether the arguments ask for the command's help.

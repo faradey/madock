@@ -29,6 +29,7 @@ import (
 // destroys something and therefore has to be usable both ways.
 type ArgsStruct struct {
 	attr.Arguments
+	attr.Output
 	Name string `arg:"-n,--name" help:"Snapshot name to restore. Without it, choose from a list"`
 }
 

@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"strings"
 
+	"github.com/faradey/madock/v4/src/helper/cli/attr"
 	"github.com/faradey/madock/v4/src/helper/cli/fmtc"
 	configs2 "github.com/faradey/madock/v4/src/helper/configs"
 	"github.com/faradey/madock/v4/src/helper/configs/aruntime/project"
@@ -59,8 +60,7 @@ func ApplyStackDiff(projectName string, diff project.StackDiff, withChown bool) 
 		// A database that is still initialising must not be stopped: dbinit.go.
 		WaitForDatabaseInit(projectName)
 		cmd := exec.Command("docker", append(append([]string{}, compose...), append([]string{"restart"}, restart...)...)...)
-		attachOutput(cmd)
-		if err := cmd.Run(); err != nil {
+		if err := attr.Run(cmd); err != nil {
 			return fmt.Errorf("restart %s: %w", strings.Join(restart, ", "), err)
 		}
 	}

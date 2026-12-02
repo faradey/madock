@@ -7,8 +7,13 @@ type ControllerGeneralHelp struct {
 	Command string `arg:"positional" help:"Command name to show detailed help for"`
 }
 
+// The commands that embed attr.Output are the ones with a quiet mode: they
+// build, pull, or take containers or the proxy up and down. The rest accept -q
+// and drop it (attr.Output says why).
+
 type ControllerGeneralSetup struct {
 	attr.Arguments
+	attr.Output
 	Download            bool   `arg:"-d,--download" help:"Download code from repository"`
 	Install             bool   `arg:"-i,--install" help:"Install service (Magento, Shopify, Shopware, etc.)"`
 	SampleData          bool   `arg:"-s,--sample-data" help:"Sample data"`
@@ -35,11 +40,17 @@ type ControllerGeneralSetup struct {
 
 type ControllerGeneralStart struct {
 	attr.Arguments
+	attr.Output
 	WithChown bool `arg:"-c,--with-chown" help:"With Chown"`
+}
+
+type ControllerGeneralStop struct {
+	attr.Output
 }
 
 type ControllerGeneralSnapshotCreate struct {
 	attr.Arguments
+	attr.Output
 	Name string `arg:"-n,--name" help:"Name"`
 }
 
@@ -51,6 +62,7 @@ type ControllerGeneralSetupEnv struct {
 
 type ControllerGeneralServiceEnable struct {
 	attr.ArgumentsWithArgs
+	attr.Output
 	Global bool `arg:"-g,--global" help:"Global"`
 	// Not --version: go-arg intercepts that name before it reaches any struct
 	// field and aborts with "version requested by user", so the flag could never
@@ -60,11 +72,13 @@ type ControllerGeneralServiceEnable struct {
 
 type ControllerGeneralServiceDisable struct {
 	attr.ArgumentsWithArgs
+	attr.Output
 	Global bool `arg:"-g,--global" help:"Global"`
 }
 
 type ControllerGeneralServiceRestart struct {
 	attr.ArgumentsWithArgs
+	attr.Output
 }
 
 type ControllerGeneralBash struct {
@@ -153,6 +167,7 @@ type ControllerGeneralOpen struct {
 
 type ControllerGeneralProxy struct {
 	attr.Arguments
+	attr.Output
 	Force bool `arg:"-f,--force" help:"Force"`
 }
 
@@ -165,11 +180,13 @@ type ControllerGeneralProxyLogs struct {
 
 type ControllerGeneralPrune struct {
 	attr.Arguments
+	attr.Output
 	WithVolumes bool `arg:"-v,--with-volumes" help:"With Volumes"`
 }
 
 type ControllerGeneralRebuild struct {
 	attr.Arguments
+	attr.Output
 	Force     bool `arg:"-f,--force" help:"Force"`
 	WithChown bool `arg:"-c,--with-chown" help:"With Chown"`
 	Changed   bool `arg:"--changed" help:"Only the services whose definition or files changed; nginx reloads for a vhost edit. Everything else is left running"`
@@ -203,6 +220,7 @@ type ControllerGeneralRemoteSyncMedia struct {
 
 type ControllerGeneralProjectClone struct {
 	attr.Arguments
+	attr.Output
 	Name string `arg:"-n,--name,required" help:"Name of the project"`
 	// The value usually starts with a dash, which a separate argument cannot
 	// express: `-s -update` is read as two flags and fails with "missing value

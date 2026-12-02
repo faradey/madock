@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"strings"
 
+	"github.com/faradey/madock/v4/src/helper/cli/attr"
 	"github.com/faradey/madock/v4/src/helper/paths"
 )
 
@@ -66,8 +67,7 @@ func RestartServices(projectName string, services []string) error {
 
 	args := append([]string{"compose", "-f", composeFile, "-f", pp.DockerComposeOverride(), "restart"}, services...)
 	cmd := exec.Command("docker", args...)
-	attachOutput(cmd)
-	if err := cmd.Run(); err != nil {
+	if err := attr.Run(cmd); err != nil {
 		return err
 	}
 

@@ -160,12 +160,7 @@ func (h *BaseHandler) Stop(projectName string) {
 	}
 
 	cmd := exec.Command("docker", profilesOn...)
-	if !attr.IsQuiet {
-		cmd.Stdout = os.Stdout
-		cmd.Stderr = os.Stderr
-	}
-	err := cmd.Run()
-	if err != nil {
+	if err := attr.Run(cmd); err != nil {
 		logger.Fatal(err)
 	}
 }

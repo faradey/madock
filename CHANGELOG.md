@@ -1,3 +1,27 @@
+**v4.6.8**
+
+Added:
+- **Quiet mode is for agents: progress held back, the error printed, a long output's bulk in a file; `output/quiet` makes it the default.** An AI agent or a script reading madock's output pays for every line, and a rebuild's build and pull progress is most of them. Under `-q` nothing Docker prints reaches the screen while a step succeeds.
+  - **When a step fails, its error is printed, never only a path to it.** The agent needs the error nearly every time. Reading it from a file is one more tool call, which resends the whole conversation and costs far more than the error's few hundred characters.
+  - **An output of up to 20 lines and 2000 characters is printed whole**, and no file is written.
+  - **A longer one is printed as its end** (up to 20 lines and 2000 characters, where Docker states the error). If an earlier line reads as an error, it comes first. The report closes with `Full output, <N> lines: <path>`; the file is in `aruntime/output/` beside `debug.log`.
+  - The newest 20 files are kept. On the screen, a line is cut at 500 characters and blank lines are dropped (BuildKit puts one between every two lines of its error block).
+  - Measured on a test VM with a build on a base image that does not exist: the report is Docker's error block whole, `1 | >>> FROM ubuntu:99.04` included.
+  - Before, quiet mode discarded the output outright, so a build that failed under `-q` ended with `exit status 1` and nothing about why. `output/quiet` (default `false`, so nothing changes until it is set) makes quiet mode the default for a project or, with `config:set --global`, for the installation. `--verbose` prints everything for one run, and `-q` with `--verbose` is refused. The non-interactive steps madock runs inside containers for these commands are held back too: cron on start and rebuild, chown, the volume restore of `project:clone` and `snapshot:restore`. Interactive commands keep the terminal. `madock mcp` already ran start, stop, restart and rebuild with `--quiet`; its instructions and those tools' descriptions now describe the report and say to read the file only for what the error on screen does not say. Documented in `docs/quiet_mode.md`.
+
+Changed:
+- **`-q` is listed only by the commands it does something for.** It was part of every command's arguments, so most commands took it, did nothing with it, and promised in `--help` to "suppress Docker build/pull output". It now belongs to start, stop, restart, rebuild, setup, prune, `proxy:*`, `service:enable/disable/restart`, `debug:*`, `snapshot:create/restore` and `project:clone/remove`. Every other command still accepts `-q` and `--quiet` and drops them before parsing, so a script or the MCP server that passes them everywhere keeps working. Those commands' help no longer lists the flag.
+- **`stop` has a quiet mode.** It parsed no arguments, so `stop -q` printed everything; the MCP server's `madock_stop` passed `--quiet` to it for nothing.
+
+Tests, each proven by breaking the code:
+- `TestALargeFailureShowsTheErrorAndKeepsTheBulkInAFile` fails when only the last line is printed, and when the earlier first error is left out.
+- `TestASmallFailureIsPrintedWholeWithoutAFile` fails when a short failure is put in a file as well, and when blank lines reach the screen.
+- `TestTheEndShownIsBoundedInBytes`, `TestAVeryLongLineIsCut` and `TestOnlyTheNewestOutputsAreKept` cover the bounds.
+- `TestQuietComesFromTheFlagsThenTheConfiguration` fails when `--verbose` does not override `output/quiet`.
+- `TestACommandWithoutQuietModeDropsTheFlag` fails (`unknown argument -q`) when the flag is not dropped.
+- `TestHelpListsQuietOnlyWhereItWorks` checks the help.
+- `TestQuietModeHoldsDockerBackAndKeepsAFailureInAFile` (end to end) runs start, `stop -q`, `status -q`, `output/quiet`, `--verbose`, and a rebuild on a base image that does not exist (`os/version` 99.04). It then checks that Docker's error is on the screen, and reads the file when the report names one. It failed with `stop`'s argument parsing taken out, and with the held output printed whole when the report was one line.
+
 **v4.6.7**
 
 Added:

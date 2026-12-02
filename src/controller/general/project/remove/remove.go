@@ -21,6 +21,7 @@ import (
 
 type ArgsStruct struct {
 	attr.Arguments
+	attr.Output
 	Force        bool   `arg:"-f,--force" help:"Skip interactive confirmations (requires --name)"`
 	Name         string `arg:"-n,--name" help:"Project name to remove (required with --force)"`
 	RegistryOnly bool   `arg:"--registry-only" help:"Remove only what the installation holds for the project — registry entry, runtime, proxy block, ports and containers. The project directory is never touched (requires --name)"`

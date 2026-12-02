@@ -4,6 +4,8 @@ import (
 	"github.com/faradey/madock/v4/src/command"
 	"github.com/faradey/madock/v4/src/controller/general/proxy"
 	"github.com/faradey/madock/v4/src/controller/platform"
+	"github.com/faradey/madock/v4/src/helper/cli/arg_struct"
+	"github.com/faradey/madock/v4/src/helper/cli/attr"
 	"github.com/faradey/madock/v4/src/helper/cli/fmtc"
 	"github.com/faradey/madock/v4/src/helper/configs"
 	"github.com/faradey/madock/v4/src/helper/docker"
@@ -16,10 +18,15 @@ func init() {
 		Handler:  Execute,
 		Help:     "Stop containers",
 		Category: "general",
+		ArgsType: new(arg_struct.ControllerGeneralStop),
 	})
 }
 
 func Execute() {
+	// For --quiet. Called from restart as well, which has parsed already: a
+	// second Parse returns the zero struct and leaves quiet mode as it found it.
+	attr.Parse(new(arg_struct.ControllerGeneralStop))
+
 	projectName := configs.GetProjectName()
 
 	// Stopping must not depend on the config parsing. `handler.Stop` reads the

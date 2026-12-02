@@ -248,6 +248,7 @@ does not need a different binary.
 | `python/version` | Python version (custom platform) | `3.12` |
 | `go/version` | Go version (custom platform) | `1.22` |
 | `ruby/version` | Ruby version (custom platform) | `3.3` |
+| `output/quiet` | Hold back Docker's own output on the commands that have a quiet mode; a failed step prints its error, and a long output's bulk goes to a file. For agents and scripts reading the output — see [quiet_mode.md](quiet_mode.md) | `false` |
 
 ## Limits, php.ini, memory and the proxy
 

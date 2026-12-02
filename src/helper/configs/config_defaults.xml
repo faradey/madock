@@ -28,6 +28,19 @@
     <scopes>
         <default>
             <name>default</name>
+            <!-- Quiet mode for the commands that have one (start, stop, restart,
+                 rebuild, setup, proxy:*, prune, service:enable/disable/restart,
+                 debug:*, snapshot:create/restore, project:clone/remove): Docker's
+                 own build, pull and container lines are held back; a step that
+                 fails prints its error, and a long output's bulk goes to a
+                 file in aruntime/output that the report names. true makes that the default; -q asks
+                 for it once, verbose with two hyphens asks for everything once.
+                 Meant for an agent or a script reading the output: the progress
+                 lines cost it tokens and say nothing it acts on. Other commands
+                 are not affected. -->
+            <output>
+                <quiet>false</quiet>
+            </output>
             <os>
                 <name>ubuntu</name>
                 <version>22.04</version>
