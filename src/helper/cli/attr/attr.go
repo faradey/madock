@@ -45,7 +45,7 @@ type Arguments struct {
 // Output still accepts -q and --quiet — scripts and the MCP server pass them
 // to anything — and drops them before parsing; its help no longer lists them.
 type Output struct {
-	Quiet   bool `arg:"--quiet,-q" help:"Hide Docker's own output; when a step fails, what it printed is shown in full. output/quiet in config.xml makes this the default"`
+	Quiet   bool `arg:"--quiet,-q" help:"Hide Docker's own output; a failed step prints its last line and the path of a file holding the rest. output/quiet in config.xml makes this the default"`
 	Verbose bool `arg:"--verbose" help:"Show Docker's own output, also when output/quiet in config.xml is true"`
 }
 
