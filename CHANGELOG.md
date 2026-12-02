@@ -13,6 +13,9 @@ Changed:
 - **`-q` is listed only by the commands it does something for.** It was part of every command's arguments, so most commands took it, did nothing with it, and promised in `--help` to "suppress Docker build/pull output". It now belongs to start, stop, restart, rebuild, setup, prune, `proxy:*`, `service:enable/disable/restart`, `debug:*`, `snapshot:create/restore` and `project:clone/remove`. Every other command still accepts `-q` and `--quiet` and drops them before parsing, so a script or the MCP server that passes them everywhere keeps working. Those commands' help no longer lists the flag.
 - **`stop` has a quiet mode.** It parsed no arguments, so `stop -q` printed everything; the MCP server's `madock_stop` passed `--quiet` to it for nothing.
 
+Fixed:
+- **`status --json` fails when it cannot read Docker's answer, instead of saying nothing runs.** When `docker compose ps` printed an object madock could not parse, status warned and listed no containers. Under `--json` the warning goes to stderr, so a program read a successful document with `"services": null`, which means a stopped project. A tool that stops what is not running, or skips what is, then acts on a running project. Under `--json` the command now exits 1 with the failure document, naming the compose file and the parse error. The human output still warns and goes on. `TestAnUnreadableStatusFailsUnderJSON` fails when the error is ignored under `--json`. `TestReadStatusRefusesWhatIsNotJSON` fails when the parse error is swallowed. The choice in `Execute` (`args.Json`) has no unit test, since `Execute` needs a project.
+
 Tests, each proven by breaking the code:
 - `TestALargeFailureShowsTheErrorAndKeepsTheBulkInAFile` fails when only the last line is printed, and when the earlier first error is left out.
 - `TestASmallFailureIsPrintedWholeWithoutAFile` fails when a short failure is put in a file as well, and when blank lines reach the screen.
