@@ -3,6 +3,7 @@
 package e2e
 
 import (
+	"os"
 	"testing"
 	"time"
 )
@@ -86,4 +87,14 @@ func TestProjectLifecycle(t *testing.T) {
 			t.Errorf("after stop, %s is still running: %v", service, afterStop)
 		}
 	}
+
+	// What a reboot reads: madock Pro's boot script brings up every project
+	// without this marker. Stopped by hand, the project stays down.
+	requireFile(t, p.generated("down"), "stop should mark the project down, or a reboot starts it again")
+
+	p.run(5*time.Minute, "start")
+	if _, err := os.Stat(p.generated("down")); !os.IsNotExist(err) {
+		t.Errorf("after start, %s is still there (stat: %v): a reboot would leave the project down", p.generated("down"), err)
+	}
+	p.run(5*time.Minute, "stop")
 }

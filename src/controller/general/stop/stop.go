@@ -39,6 +39,10 @@ func Execute() {
 
 	handler := platform.GetOrDefault(platformName)
 	handler.Stop(projectName)
+	// Left down on purpose: a reboot does not bring it back (paths.DownFile).
+	if err := paths.MarkDown(projectName); err != nil {
+		fmtc.WarningIconLn("Could not record that \"" + projectName + "\" was stopped, so a server reboot will start it again: " + err.Error())
+	}
 
 	if len(paths.GetActiveProjects()) == 0 {
 		if parseErr != nil {

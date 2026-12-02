@@ -1,3 +1,8 @@
+**v4.6.7**
+
+Added:
+- **A project left down says so: `aruntime/projects/<name>/down`.** `stop` writes it, and so does `project:clone` — with or without `--no-start` a clone ends with nothing running. `start` and `rebuild` remove it. Nothing recorded that answer before, and the boot script madock Pro installs with `service:install` brought every project up after a reboot: on a server holding a stopped template and its clones, a reboot started the template and every clone that was never meant to run. It is a different file from `stopped`, which takes a project out of the shared proxy; a project stopped with `stop` keeps its route, as before. A marker that cannot be written is a warning, not a failure of the command. `TestDownMarkerIsWrittenAndCleared` fails when `MarkDown` writes nothing and when `ClearDown` removes another file; `TestProjectLifecycle` (end to end) checks the marker after `stop` and its absence after `start`, and fails with the call in `stop` taken out.
+
 **v4.6.6**
 
 Fixed:
