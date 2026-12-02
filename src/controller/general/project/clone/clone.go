@@ -438,6 +438,13 @@ func Execute() {
 		}
 	}
 
+	// A clone ends with nothing running — --no-start creates no containers,
+	// and without it they are created and taken down again — and a reboot
+	// must not be the first thing to start it (paths.DownFile).
+	if err := paths.MarkDown(cloneName); err != nil {
+		fmtc.WarningIconLn("Could not record that the clone is not started, so a server reboot will start it: " + err.Error())
+	}
+
 	if w != nil {
 		w.Print(ClonedJSON{Name: cloneName, Path: clonePath, Hosts: clonedHosts})
 		return

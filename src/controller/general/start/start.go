@@ -14,6 +14,7 @@ import (
 	configs2 "github.com/faradey/madock/v4/src/helper/configs"
 	"github.com/faradey/madock/v4/src/helper/docker"
 	"github.com/faradey/madock/v4/src/helper/matrixcheck"
+	"github.com/faradey/madock/v4/src/helper/paths"
 )
 
 func init() {
@@ -58,6 +59,12 @@ func ExecuteWith(args *arg_struct.ControllerGeneralStart) {
 		}
 
 		fmtc.TitleLn("Starting containers...")
+
+		// Meant to run from now on, also when the start below fails: a reboot
+		// brings it up again (paths.DownFile).
+		if err := paths.ClearDown(projectName); err != nil {
+			fmtc.WarningIconLn("Could not record that \"" + projectName + "\" is meant to run, so a server reboot will leave it down: " + err.Error())
+		}
 
 		handler := platform.GetOrDefault(platformName)
 		handler.Start(projectName, args.WithChown, projectConf)

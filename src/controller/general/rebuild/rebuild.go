@@ -67,6 +67,12 @@ func Execute() {
 			os.Exit(1)
 		}
 
+		// A rebuild brings the project up: a reboot brings it up again
+		// (paths.DownFile).
+		if err := paths.ClearDown(projectName); err != nil {
+			fmtc.WarningIconLn("Could not record that \"" + projectName + "\" is meant to run, so a server reboot will leave it down: " + err.Error())
+		}
+
 		if args.Changed && rebuildChanged(projectName, args.WithChown) {
 			return
 		}
