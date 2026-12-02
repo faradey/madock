@@ -52,6 +52,7 @@ This project is written in Golang and distributed under the MIT License.
 * Memcached [more](docs/memcached.md)
 * Custom commands [more](docs/custom_commands.md)
 * MCP Server for AI assistants (Claude Code, Cursor, VS Code) [more](docs/mcp.md)
+* Quiet mode for AI agents and scripts: Docker's progress output stays out of the agent's context, and a failure is one line plus a file with the rest (`-q`, or `output/quiet` as the default) [more](docs/quiet_mode.md)
 
 ## IDE Plugins
 

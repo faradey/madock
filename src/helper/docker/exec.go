@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 
+	"github.com/faradey/madock/v4/src/helper/cli/attr"
 	"golang.org/x/term"
 )
 
@@ -43,9 +44,19 @@ func ContainerExec(container, user string, interactive bool, command ...string) 
 		return err
 	}
 	cmd.Stdin = os.Stdin
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	execErr := cmd.Run()
+
+	// Quiet mode holds back what a step run inside a container prints — cron
+	// started on start and rebuild, chown, the tar of a clone or a restore — as
+	// it does Docker's own output (attr.Run). Only where nobody is meant to
+	// type: an interactive exec keeps the terminal, whatever the mode.
+	var execErr error
+	if attr.IsQuiet && !interactive {
+		execErr = attr.Run(cmd)
+	} else {
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+		execErr = cmd.Run()
+	}
 	NotifyExecDone(container, command, execErr)
 	return execErr
 }

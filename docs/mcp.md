@@ -93,6 +93,8 @@ madock mcp
 | `madock_restart` | Restart containers |
 | `madock_rebuild` | Rebuild containers (after config changes) |
 
+These four run in [quiet mode](quiet_mode.md), so Docker's build and container output does not reach the agent's context. A failed step comes back as one line: the step's last line, then the path of a file that holds its full output. The server's instructions tell the agent to read that file's end only when the line is not enough.
+
 ### Development
 
 | Tool | Description |

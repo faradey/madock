@@ -10,6 +10,7 @@ import (
 
 type ArgsStruct struct {
 	attr.Arguments
+	attr.Output
 }
 
 func init() {

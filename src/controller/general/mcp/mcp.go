@@ -28,12 +28,27 @@ func init() {
 	})
 }
 
+// quietInstructions tells the agent how a failure looks in quiet mode, which
+// every container lifecycle tool runs in. The output is held back to save the
+// agent tokens, so the agent has to know where it went, or it is left with a
+// one-line error and nothing to do but run the tool again.
+// quietToolNote is the same in one sentence, on each tool it applies to: a
+// client may show the tool's description and not the server's instructions.
+const quietToolNote = " Quiet: Docker's output is not returned. A failed step adds one stderr line ending in the path of a file with its full output; read that file's end only if the line is not enough."
+
+const quietInstructions = `madock_start, madock_stop, madock_restart and madock_rebuild run in quiet mode: Docker's build, pull and container output is not returned.
+On success the result is short. On failure stderr carries one line per failed step:
+  "madock: <step> failed (<exit status>): <the step's last line>. Full output, <N> lines: <path>"
+The last line is usually Docker's own error. Read the file at <path> only when it is not enough, and read its end first (the error is at the bottom of a build log); it begins with the command that was run. Files live in aruntime/output of the madock installation; the newest 20 are kept.
+To see a failing command's output as it runs, run "madock <command> --verbose" in a shell.`
+
 func Execute() {
 	s := server.NewMCPServer(
 		"madock",
 		version.Version,
 		server.WithToolCapabilities(true),
 		server.WithResourceCapabilities(true, false),
+		server.WithInstructions(quietInstructions),
 	)
 
 	registerTools(s)
@@ -125,22 +140,22 @@ func registerTools(s *server.MCPServer) {
 	// --- Container lifecycle tools ---
 
 	s.AddTool(mcp.NewTool("madock_start",
-		mcp.WithDescription("Start Docker containers for the current madock project."),
+		mcp.WithDescription("Start Docker containers for the current madock project."+quietToolNote),
 		mcp.WithDestructiveHintAnnotation(false),
 	), handleStart)
 
 	s.AddTool(mcp.NewTool("madock_stop",
-		mcp.WithDescription("Stop Docker containers for the current madock project."),
+		mcp.WithDescription("Stop Docker containers for the current madock project."+quietToolNote),
 		mcp.WithDestructiveHintAnnotation(false),
 	), handleStop)
 
 	s.AddTool(mcp.NewTool("madock_restart",
-		mcp.WithDescription("Restart Docker containers for the current madock project."),
+		mcp.WithDescription("Restart Docker containers for the current madock project."+quietToolNote),
 		mcp.WithDestructiveHintAnnotation(false),
 	), handleRestart)
 
 	s.AddTool(mcp.NewTool("madock_rebuild",
-		mcp.WithDescription("Rebuild Docker containers for the current madock project. Regenerates docker-compose.yml and Dockerfiles from templates. Use after config changes (PHP version, services, etc.)."),
+		mcp.WithDescription("Rebuild Docker containers for the current madock project. Regenerates docker-compose.yml and Dockerfiles from templates. Use after config changes (PHP version, services, etc.)."+quietToolNote),
 		mcp.WithDestructiveHintAnnotation(false),
 	), handleRebuild)
 

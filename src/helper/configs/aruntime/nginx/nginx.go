@@ -629,8 +629,7 @@ func GenerateSslCert(ctxPath string, force bool) {
 
 		if doGenerateSsl || force {
 			cmd := exec.Command("openssl", "req", "-x509", "-newkey", "rsa:4096", "-keyout", ctxPath+"/madockCA.key", "-out", ctxPath+"/madockCA.pem", "-sha256", "-days", "365", "-nodes", "-subj", "/CN=madock")
-			attr.AttachOutput(cmd)
-			err = cmd.Run()
+			err = attr.Run(cmd)
 			if err != nil {
 				logger.Fatal(err)
 			}
@@ -646,8 +645,7 @@ func GenerateSslCert(ctxPath string, force bool) {
 				_ = cmd.Run()
 
 				cmd = exec.Command("sudo", "security", "add-trusted-cert", "-d", "-r", "trustRoot", "-k", "/Library/Keychains/System.keychain", ctxPath+"/madockCA.pem")
-				attr.AttachOutput(cmd)
-				err = cmd.Run()
+				err = attr.Run(cmd)
 				if err != nil {
 					logger.Fatal(err)
 				}
@@ -680,15 +678,13 @@ func GenerateSslCert(ctxPath string, force bool) {
 				}
 
 				cmd = exec.Command("sudo", "cp", ctxPath+"/madockCA.pem", certPath+"/madockCA.crt")
-				attr.AttachOutput(cmd)
-				err = cmd.Run()
+				err = attr.Run(cmd)
 				if err != nil {
 					logger.Fatal(err)
 				}
 
 				cmd = exec.Command("sudo", "chmod", "644", certPath+"/madockCA.crt")
-				attr.AttachOutput(cmd)
-				err = cmd.Run()
+				err = attr.Run(cmd)
 				if err != nil {
 					logger.Fatal(err)
 				}
@@ -725,8 +721,7 @@ func GenerateSslCert(ctxPath string, force bool) {
 
 					if selected == "y" {
 						cmd = exec.Command("sudo", "apt", "install", "-y", "libnss3-tools")
-						attr.AttachOutput(cmd)
-						err = cmd.Run()
+						err = attr.Run(cmd)
 						if err != nil {
 							logger.Fatal(err)
 						}
@@ -745,16 +740,14 @@ func GenerateSslCert(ctxPath string, force bool) {
 						}
 					}
 					cmd = exec.Command("certutil", "-d", "sql:"+usr.HomeDir+"/.pki/nssdb", "-A", "-t", "C,,", "-n", "madocklocalkey", "-i", ctxPath+"/madockCA.pem")
-					attr.AttachOutput(cmd)
-					err = cmd.Run()
+					err = attr.Run(cmd)
 					if err != nil {
 						logger.Fatal(err)
 					}
 				}
 
 				cmd = exec.Command("sudo", updateCertCommand...)
-				attr.AttachOutput(cmd)
-				err = cmd.Run()
+				err = attr.Run(cmd)
 				if err != nil {
 					logger.Fatal(err)
 				}
@@ -762,22 +755,19 @@ func GenerateSslCert(ctxPath string, force bool) {
 		}
 
 		cmd := exec.Command("openssl", "req", "-newkey", "rsa:4096", "-keyout", ctxPath+"/madock.local.key", "-out", ctxPath+"/madock.local.csr", "-nodes", "-subj", "/CN=madocklocalkey")
-		attr.AttachOutput(cmd)
-		err = cmd.Run()
+		err = attr.Run(cmd)
 		if err != nil {
 			logger.Fatal(err)
 		}
 
 		cmd = exec.Command("openssl", "x509", "-req", "-in", ctxPath+"/madock.local.csr", "-CA", ctxPath+"/madockCA.pem", "-CAkey", ctxPath+"/madockCA.key", "-CAcreateserial", "-out", ctxPath+"/madock.local.crt", "-days", "365", "-sha256", "-extfile", ctxPath+"/madock.ca.ext")
-		attr.AttachOutput(cmd)
-		err = cmd.Run()
+		err = attr.Run(cmd)
 		if err != nil {
 			logger.Fatal(err)
 		}
 
 		cmd = exec.Command("bash", "-c", "cat "+ctxPath+"/madock.local.crt "+ctxPath+"/madockCA.pem > "+ctxPath+"/fullchain.crt")
-		attr.AttachOutput(cmd)
-		err = cmd.Run()
+		err = attr.Run(cmd)
 		if err != nil {
 			logger.Fatal(err)
 		}

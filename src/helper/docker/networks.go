@@ -59,6 +59,17 @@ func runComposeOnce(args ...string) error {
 	}
 
 	if err := cmd.Run(); err != nil {
+		// Quiet mode keeps the twenty lines out of the error too: they land in
+		// a file, and the error names it (attr.Failure). The address-pool
+		// wording is kept in the error wherever docker printed it, because
+		// runCompose decides on it.
+		if attr.IsQuiet {
+			ferr := attr.FailureError(cmd, err, stderr.Bytes())
+			if strings.Contains(stderr.String(), poolsExhausted) && !strings.Contains(ferr.Error(), poolsExhausted) {
+				return fmt.Errorf("%w (%s)", ferr, poolsExhausted)
+			}
+			return ferr
+		}
 		if detail := lastLines(stderr.String(), 20); detail != "" {
 			return fmt.Errorf("%w: %s", err, detail)
 		}

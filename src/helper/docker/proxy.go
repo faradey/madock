@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/faradey/madock/v4/src/helper/cli/attr"
 	"github.com/faradey/madock/v4/src/helper/cli/fmtc"
 	configs2 "github.com/faradey/madock/v4/src/helper/configs"
 	"github.com/faradey/madock/v4/src/helper/configs/aruntime/nginx"
@@ -288,8 +289,7 @@ func DownNginx(force bool) {
 			command = "kill"
 		}
 		cmd := exec.Command("docker", "compose", "-f", composeFile, command)
-		attachOutput(cmd)
-		err := cmd.Run()
+		err := attr.Run(cmd)
 		if err != nil {
 			fmt.Println(err)
 		}
@@ -305,8 +305,7 @@ func StopNginx(force bool) {
 			command = "kill"
 		}
 		cmd := exec.Command("docker", "compose", "-f", composeFile, command)
-		attachOutput(cmd)
-		err := cmd.Run()
+		err := attr.Run(cmd)
 		if err != nil {
 			fmt.Println(err)
 		}

@@ -1,3 +1,20 @@
+**v4.6.8**
+
+Added:
+- **Quiet mode is for agents: a failed step is one line and a file, and `output/quiet` makes it the default.** An AI agent or a script reading madock's output pays for every line, and a rebuild's build and pull progress is most of them. Under `-q` nothing Docker prints reaches the screen while a step succeeds. When a step fails, stderr gets one line, `madock: <step> failed (<exit status>): <its last line>. Full output, <N> lines: <path>`, and the whole output goes to a file in `aruntime/output/` beside `debug.log`. The newest 20 files are kept and the last line is cut at 300 characters. Before, quiet mode discarded the output outright, so a build that failed under `-q` ended with `exit status 1` and nothing about why. `output/quiet` (default `false`, so nothing changes until it is set) makes quiet mode the default for a project or, with `config:set --global`, for the installation. `--verbose` prints everything for one run, and `-q` with `--verbose` is refused. The non-interactive steps madock runs inside containers for these commands are held back too: cron on start and rebuild, chown, the volume restore of `project:clone` and `snapshot:restore`. Interactive commands keep the terminal. `madock mcp` already ran start, stop, restart and rebuild with `--quiet`; its instructions and those tools' descriptions now tell the agent where a failure's output is and to read the file's end only when the line is not enough. Documented in `docs/quiet_mode.md`.
+
+Changed:
+- **`-q` is listed only by the commands it does something for.** It was part of every command's arguments, so most commands took it, did nothing with it, and promised in `--help` to "suppress Docker build/pull output". It now belongs to start, stop, restart, rebuild, setup, prune, `proxy:*`, `service:enable/disable/restart`, `debug:*`, `snapshot:create/restore` and `project:clone/remove`. Every other command still accepts `-q` and `--quiet` and drops them before parsing, so a script or the MCP server that passes them everywhere keeps working. Those commands' help no longer lists the flag.
+- **`stop` has a quiet mode.** It parsed no arguments, so `stop -q` printed everything; the MCP server's `madock_stop` passed `--quiet` to it for nothing.
+
+Tests, each proven by breaking the code:
+- `TestAFailedStepInQuietModeIsOneLineAndAFile` fails when the held output is printed whole instead of one line.
+- `TestAVeryLongLastLineIsCut` and `TestOnlyTheNewestOutputsAreKept` fail with the same break.
+- `TestQuietComesFromTheFlagsThenTheConfiguration` fails when `--verbose` does not override `output/quiet`.
+- `TestACommandWithoutQuietModeDropsTheFlag` fails (`unknown argument -q`) when the flag is not dropped.
+- `TestHelpListsQuietOnlyWhereItWorks` checks the help.
+- `TestQuietModeHoldsDockerBackAndKeepsAFailureInAFile` (end to end) runs start, `stop -q`, `status -q`, `output/quiet`, `--verbose`, and a rebuild on a base image that does not exist (`os/version` 99.04). It then reads the file the one-line report names. It failed with `stop`'s argument parsing taken out and with the held output printed whole.
+
 **v4.6.7**
 
 Added:
