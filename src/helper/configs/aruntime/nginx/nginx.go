@@ -730,14 +730,10 @@ func GenerateSslCert(ctxPath string, force bool) {
 
 				if selected == "y" {
 					usr, _ := user.Current()
+					// `certutil -A` creates an empty sql: database in an
+					// existing directory, so the directory is all it needs.
 					if !paths.IsFileExist(usr.HomeDir + "/.pki/nssdb") {
 						paths.MakeDirsByPath(usr.HomeDir + "/.pki/nssdb")
-						err = os.WriteFile(ctxPath+"/certutil_db_passwd.txt", []byte(""), 0755)
-						if err != nil {
-							cmd = exec.Command("certutil", "-d", usr.HomeDir+"/.pki/nssdb", "-N", ctxPath+"/certutil_db_passwd.txt")
-							attr.AttachOutput(cmd)
-							_ = cmd.Run()
-						}
 					}
 					cmd = exec.Command("certutil", "-d", "sql:"+usr.HomeDir+"/.pki/nssdb", "-A", "-t", "C,,", "-n", "madocklocalkey", "-i", ctxPath+"/madockCA.pem")
 					err = attr.Run(cmd)

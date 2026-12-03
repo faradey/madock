@@ -138,8 +138,10 @@ func (r *rollback) remove() {
 	discard(r.name)
 	_ = os.RemoveAll(paths.GetExecDirPath() + "/projects/" + r.name + "/")
 	_ = os.RemoveAll(paths.NewProjectPaths(r.name).RuntimeDir())
-	stackrecord.ForgetApplied(r.name)
-	ports.GetRegistry().RemoveProject(r.name)
+	// Best effort, as the removals above: the undo goes on to the end. The
+	// registry used to end the process on a write error, half way through.
+	_ = stackrecord.ForgetApplied(r.name)
+	_ = ports.GetRegistry().RemoveProject(r.name)
 	if r.ownsPath {
 		_ = os.RemoveAll(r.path)
 	}

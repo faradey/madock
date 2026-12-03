@@ -1,3 +1,24 @@
+**v4.6.10**
+
+Fixed:
+- **The port registry no longer ends the process in the middle of an undo.**
+  - `ports.Registry.RemoveProject` called `logger.Fatal` when `aruntime/ports.conf` could not be written. Undos call it: `project:clone`'s and madock Pro's `snapshot:import`'s. A write error there ended the process half way through the undo, before the command answered. Now it returns the error.
+  - `project:remove` still fails loudly on that error.
+  - `project:clone`'s undo carries on to the end, as it already does with its other removals.
+- **`ForgetApplied` says what it could not remove.** It returns the error of a record it could not delete, so that madock Pro's `snapshot:import` can report what its undo left.
+  - A record that is not there is not an error.
+  - It no longer creates the cache directory just to forget nothing in it.
+  - `project:remove` fails on the error.
+
+Tests, each proven by breaking the code:
+- `TestRemoveProjectSaysWhenTheRegistryCannotBeWritten` ends the test binary (`ports.conf: is a directory`) when `RemoveProject` goes back to `save`'s Fatal.
+- `TestForgetAppliedSaysWhatItCouldNotRemove` has two failure modes:
+  - it fails when the error is dropped;
+  - it fails when forgetting makes the cache directory.
+
+Removed:
+- **`ssl` no longer writes `certutil_db_passwd.txt` or carries a `certutil -N` branch.** The password file was written first and `certutil -N` ran only when that write failed, so on every machine the branch never ran; `certutil -A` creates the `sql:` database in `~/.pki/nssdb` on its own. The empty `certutil_db_passwd.txt` left in the runtime by earlier versions is harmless and can be deleted.
+
 **v4.6.9**
 
 Fixed:

@@ -330,7 +330,9 @@ func removeRegistered(projectName string, reclaimSource, withVolumes bool) {
 	if err := os.RemoveAll(pp.RuntimeDir()); err != nil {
 		logger.Fatal(err)
 	}
-	project.ForgetApplied(projectName)
+	if err := project.ForgetApplied(projectName); err != nil {
+		logger.Fatal(err)
+	}
 
 	// Take the project out of the shared proxy.
 	//
@@ -363,7 +365,9 @@ func removeRegistered(projectName string, reclaimSource, withVolumes bool) {
 	// configuration allocates a port for the project it is given, so releasing
 	// them first only meant handing them straight back. The removed project then
 	// kept a reservation no other project could use.
-	ports.GetRegistry().RemoveProject(projectName)
+	if err := ports.GetRegistry().RemoveProject(projectName); err != nil {
+		logger.Fatal(err)
+	}
 
 	fmtc.SuccessLn("Project was removed successfully")
 	fmtc.SuccessLn("!!! Close the terminal for the changes to take effect !!!")
