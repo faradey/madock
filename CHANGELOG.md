@@ -1,3 +1,8 @@
+**Unreleased**
+
+Removed:
+- **`ssl` no longer writes `certutil_db_passwd.txt` or carries a `certutil -N` branch.** The password file was written first and `certutil -N` ran only when that write failed, so on every machine the branch never ran; `certutil -A` creates the `sql:` database in `~/.pki/nssdb` on its own. The empty `certutil_db_passwd.txt` left in the runtime by earlier versions is harmless and can be deleted.
+
 **v4.6.9**
 
 Fixed:
