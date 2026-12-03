@@ -32,17 +32,27 @@ func SetLogPath(path string) {
 }
 
 // onFatal runs before Fatal ends the process.
-var onFatal []func(message string)
+var (
+	onFatal   []func(message string)
+	onFatalMu sync.Mutex
+)
 
 // OnFatal registers f to run when Fatal ends the process, with the message it
-// is about to print.
+// is about to print, and when SIGTERM, SIGINT or SIGHUP does (see signals.go);
+// from then on SIGPIPE is ignored.
 //
 // For a command that creates things across several steps and calls helpers
 // that end the process on their own: project:clone made a project directory,
 // a registry entry and a runtime before a docker failure deep in a helper
 // ended it, and left all three behind for project:remove to trip over.
+//
+// f may run on another goroutine than the command's, while the command is
+// still going: what it undoes needs a lock the command's own steps take too.
 func OnFatal(f func(message string)) {
+	onFatalMu.Lock()
 	onFatal = append(onFatal, f)
+	onFatalMu.Unlock()
+	watchSignals()
 }
 
 func Fatal(v ...any) {
@@ -57,10 +67,16 @@ func Fatal(v ...any) {
 // new project's files last, left the project, its dataset and its registry
 // entry behind (madock-pro 0.79.74).
 func runFatalHooks(v ...any) {
+	// The goroutine that runs the hooks is the one that ends the process: a
+	// signal's undo is not cut short by the main goroutine's Fatal, nor the
+	// other way round.
+	ClaimExit()
 	// Taken before they run, so a hook that fails into Fatal again does not
 	// run itself a second time.
+	onFatalMu.Lock()
 	hooks := onFatal
 	onFatal = nil
+	onFatalMu.Unlock()
 	message := strings.TrimSpace(fmt.Sprintln(v...))
 	for _, f := range hooks {
 		f(message)
@@ -86,6 +102,7 @@ func runFatalHooks(v ...any) {
 // a container that does not exist, a path that cannot be read. Those are madock
 // failing, and inventing a code for them would make the number mean two things.
 func FatalChild(err error) {
+	ClaimExit()
 	debugger(err)
 	log.Print(err)
 	os.Exit(childExitCode(err))

@@ -22,6 +22,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 )
 
 func init() {
@@ -48,6 +49,9 @@ type ClonedJSON struct {
 // error and return, which exited 0: to a script, a clone refused for a name
 // that already exists looked like a clone made.
 func refuse(w *output.Writer, msg string) {
+	// Before the undo: a signal's undo may be running already, and then this
+	// waits for it to end the process instead of undoing beside it.
+	logger.ClaimExit()
 	if rollbackOnFailure != nil {
 		rollbackOnFailure.run()
 	}
@@ -76,10 +80,29 @@ type rollback struct {
 	// ownsPath: path was created by this run. A directory that was already
 	// there is somebody's, and stays.
 	ownsPath bool
-	done     bool
+	// mu: a signal runs the undo on a goroutine of its own, while Execute may
+	// be about to call the clone made (keep).
+	mu   sync.Mutex
+	done bool
+	kept bool
+}
+
+// keep says the clone is made and nothing is to be undone. False when the undo
+// has run already — a signal took the clone back while its last step finished
+// — and then the clone is not there to report.
+func (r *rollback) keep() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.done {
+		return false
+	}
+	r.done, r.kept = true, true
+	return true
 }
 
 func (r *rollback) run() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	if r.done {
 		return
 	}
@@ -91,7 +114,28 @@ func (r *rollback) run() {
 	}
 
 	fmtc.WarningLn("Removing the unfinished clone " + r.name)
-	docker.Discard(r.name)
+	r.remove()
+}
+
+// sweep removes the clone again after a signal's undo. Execute goes on while
+// that undo runs: a helper that swallows the failure of the docker the signal
+// stopped (GetActiveProjects does) lets it carry on copying and writing, and
+// what it wrote after the first removal would stay. Measured on the test VM:
+// the undo took 0.4 s after a SIGTERM that killed `docker ps`.
+func (r *rollback) sweep() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if nameRefusal(r.name) != "" || !r.done || r.kept {
+		return
+	}
+	r.remove()
+}
+
+// discard removes a project's containers and networks; replaced in tests.
+var discard = docker.Discard
+
+func (r *rollback) remove() {
+	discard(r.name)
 	_ = os.RemoveAll(paths.GetExecDirPath() + "/projects/" + r.name + "/")
 	_ = os.RemoveAll(paths.NewProjectPaths(r.name).RuntimeDir())
 	stackrecord.ForgetApplied(r.name)
@@ -198,6 +242,11 @@ func Execute() {
 	rollbackOnFailure = &undo
 	logger.OnFatal(func(message string) {
 		undo.run()
+		if logger.Interrupted() {
+			// What Execute started and wrote while the undo ran.
+			logger.StopChildren()
+			undo.sweep()
+		}
 		if w != nil {
 			fmtc.ErrorLn(message)
 			w.Fail("%s", message)
@@ -429,8 +478,11 @@ func Execute() {
 
 	// The clone exists. A muted broker that cannot be emptied is reported, and
 	// the clone stays: the message says it was made.
+	if !undo.keep() {
+		// A signal's undo took it back; that goroutine ends the process.
+		logger.Exit(1)
+	}
 	rollbackOnFailure = nil
-	undo.done = true
 
 	if args.Muted {
 		if err := purgeQueues(cloneProjectConf, cloneName); err != nil {

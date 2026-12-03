@@ -1,3 +1,21 @@
+**v4.6.9**
+
+Fixed:
+- **A `project:clone` ended by a signal takes the half-made clone back, as one a docker failure ended does.** The undo ran only from `logger.Fatal`, and SIGTERM is not Fatal. A client that runs madock over ssh sends SIGTERM when its own deadline passes, then closes the session. The clone's registry entry, runtime and directory stayed, and the next clone of that name was refused as existing. madock Pro's `snapshot:import` has the same undo and the same gap; found reading its code while reviewing such a client.
+  - Registering an undo with `logger.OnFatal` now also catches SIGTERM, SIGINT and SIGHUP. Each runs the same hooks Fatal runs and ends with 128 plus the signal's number (143 for SIGTERM), as a shell reports a process the signal killed.
+  - SIGPIPE is ignored from then on, as madock Pro's `backup:create` already did. A write to a stdout whose reader has gone used to be a silent exit; now the command carries on to its own end.
+  - When madock leads its own process group (as the command of an ssh session, or a shell's job), the processes it started (docker, tar) are stopped first.
+  - Ending the process is claimed by one goroutine (`logger.ClaimExit`, `logger.Exit`). The main goroutine reaching Fatal because the signal killed its docker used to end the process half way through the undo. Now it waits.
+  - The main goroutine can still go on while the undo runs: `GetActiveProjects` swallows the failure of a killed `docker ps`. On the test VM the undo took 0.4 s. So after a signal the clone is removed a second time (`sweep`).
+  - A clone the undo took back is not reported as made.
+
+Tests, each proven by breaking the code:
+- `TestASignalRunsTheUndoAndEndsWithItsCode` runs the test binary in its own process group, with a child it waits on and a slow undo, and sends SIGTERM. It fails without `signal.Notify` (killed, no undo), without the exit claim in `runFatalHooks` (exit status 1, the undo cut short), and without stopping the children (the child is left running).
+- `TestAClosedStdoutDoesNotEndACommandWithAnUndo` fails (`signal: broken pipe`) without ignoring SIGPIPE.
+- `TestACloneTheUndoTookIsNotKept` fails when `keep` does not look at the undo.
+- `TestTheSweepTakesWhatWasWrittenDuringTheUndo` fails with an empty sweep, and when the sweep removes a clone that was made.
+- `TestASignalTakesAHalfMadeCloneBack` (end to end) sends SIGTERM to a real `project:clone` once its registry entry exists. It checks exit status 143, no registry entry, no runtime, no containers, and that the name can be cloned again. It failed with `signal.Notify` taken out.
+
 **v4.6.8**
 
 Added:

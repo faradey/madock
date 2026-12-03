@@ -12,10 +12,18 @@ import (
 // TestEveryFatalRunsTheHooks, register a hook and end through one Fatal.
 const fatalHelperEnv = "MADOCK_LOGGER_FATAL_HELPER"
 
+// helpers are the other ways the test binary runs itself, by the same variable;
+// the signal tests add theirs where signals exist.
+var helpers = map[string]func(out string){}
+
 func TestMain(m *testing.M) {
 	if kind := os.Getenv(fatalHelperEnv); kind != "" {
 		SetWriter(io.Discard)
 		out := os.Getenv(fatalHelperEnv + "_OUT")
+		if helper, ok := helpers[kind]; ok {
+			helper(out)
+			os.Exit(3)
+		}
 		OnFatal(func(message string) { _ = os.WriteFile(out, []byte(message), 0o644) })
 		switch kind {
 		case "Fatal":
