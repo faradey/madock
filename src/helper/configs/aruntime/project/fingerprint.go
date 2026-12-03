@@ -3,6 +3,7 @@ package project
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -79,7 +80,11 @@ func Fingerprint(projectName string) string {
 // appliedFingerprintPath is where the fingerprint of the last successfully
 // started stack is recorded.
 func appliedFingerprintPath(projectName string) string {
-	return filepath.Join(paths.MakeDirsByPath(paths.CacheDir()), strings.ToLower(projectName)+"-stack-hash")
+	return appliedFingerprintPathIn(paths.MakeDirsByPath(paths.CacheDir()), projectName)
+}
+
+func appliedFingerprintPathIn(cache, projectName string) string {
+	return filepath.Join(cache, strings.ToLower(projectName)+"-stack-hash")
 }
 
 // RecordApplied stores the current fingerprint as the one the running
@@ -104,9 +109,22 @@ func RecordApplied(projectName string) {
 // clones `dbg1` again got a clone whose first start compared its stack with the
 // previous `dbg1`'s, recreated the services that differed, and never created
 // the ones that matched: valkey, on one clone in three.
-func ForgetApplied(projectName string) {
-	_ = os.Remove(appliedFingerprintPath(projectName))
-	_ = os.Remove(stackRecordPath(projectName))
+//
+// It says what it could not remove, and ends nothing: an undo calls it, and
+// madock Pro's snapshot:import reports what its undo left. A record that is not
+// there is not an error, nor is a cache directory that was never made — this
+// does not make one, as the path helpers do.
+func ForgetApplied(projectName string) error {
+	var errs []error
+	for _, path := range []string{
+		appliedFingerprintPathIn(paths.CacheDir(), projectName),
+		stackRecordPathIn(paths.CacheDir(), projectName),
+	} {
+		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // NeedsRecreate reports that the generated stack differs from the one the

@@ -149,7 +149,11 @@ func RecordStack(projectName string) {
 }
 
 func stackRecordPath(projectName string) string {
-	return filepath.Join(paths.MakeDirsByPath(paths.CacheDir()), strings.ToLower(projectName)+"-stack-services.json")
+	return stackRecordPathIn(paths.MakeDirsByPath(paths.CacheDir()), projectName)
+}
+
+func stackRecordPathIn(cache, projectName string) string {
+	return filepath.Join(cache, strings.ToLower(projectName)+"-stack-services.json")
 }
 
 func readStackRecord(projectName string) (stackRecord, error) {

@@ -4,6 +4,7 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -98,9 +99,20 @@ func (r *Registry) load() {
 	}
 }
 
-// save writes the ports.conf file
+// save writes the ports.conf file, and ends the process when it cannot.
 func (r *Registry) save() {
+	// Its own message for a runtime that is a dangling link.
 	paths.MakeDirsByPath(paths.RuntimeBase())
+	if err := r.write(); err != nil {
+		logger.Fatal(err)
+	}
+}
+
+// write writes the ports.conf file and says when it cannot.
+func (r *Registry) write() error {
+	if err := os.MkdirAll(filepath.Dir(r.filePath), 0o755); err != nil {
+		return err
+	}
 
 	// Sort keys for consistent output
 	var keys []string
@@ -116,10 +128,7 @@ func (r *Registry) save() {
 	}
 
 	content := strings.Join(lines, "\n") + "\n"
-	err := os.WriteFile(r.filePath, []byte(content), 0664)
-	if err != nil {
-		logger.Fatal(err)
-	}
+	return os.WriteFile(r.filePath, []byte(content), 0664)
 }
 
 // GetOrAllocate returns existing port or allocates a new one
@@ -257,15 +266,18 @@ func (r *Registry) GetAllForProject(projectName string) map[string]int {
 	return result
 }
 
-// RemoveProject removes all ports for a project
-func (r *Registry) RemoveProject(projectName string) {
+// RemoveProject removes all ports for a project, and says when the registry
+// could not be written. It ends nothing: an undo calls it — project:clone's,
+// madock Pro's snapshot:import's — and a Fatal here used to cut that undo short
+// before it answered.
+func (r *Registry) RemoveProject(projectName string) error {
 	prefix := projectName + "/"
 	for key := range r.ports {
 		if strings.HasPrefix(key, prefix) {
 			delete(r.ports, key)
 		}
 	}
-	r.save()
+	return r.write()
 }
 
 // Set sets a specific port for a service (used by migration)

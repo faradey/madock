@@ -138,7 +138,9 @@ func TestForgetAppliedRemovesBothRecords(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	ForgetApplied("dbg1")
+	if err := ForgetApplied("dbg1"); err != nil {
+		t.Fatal(err)
+	}
 
 	for _, path := range []string{appliedFingerprintPath("dbg1"), stackRecordPath("dbg1")} {
 		if _, err := os.Stat(path); !os.IsNotExist(err) {
@@ -147,5 +149,30 @@ func TestForgetAppliedRemovesBothRecords(t *testing.T) {
 	}
 	if _, err := readStackRecord("dbg1"); err == nil {
 		t.Error("a forgotten project still has a stack record to diff against")
+	}
+}
+
+// ForgetApplied is called from undos, and madock Pro's snapshot:import reports
+// what its undo left: a record it cannot remove is an error, a record that is
+// not there is not, and it makes no cache directory to forget nothing in.
+func TestForgetAppliedSaysWhatItCouldNotRemove(t *testing.T) {
+	exec := t.TempDir()
+	t.Setenv("MADOCK_EXEC_DIR", exec)
+
+	if err := ForgetApplied("nothing"); err != nil {
+		t.Errorf("nothing to forget: %v", err)
+	}
+	if _, err := os.Stat(paths.CacheDir()); !os.IsNotExist(err) {
+		t.Errorf("forgetting nothing made %s (%v)", paths.CacheDir(), err)
+	}
+
+	// A non-empty directory where the record should be: os.Remove fails,
+	// as root too.
+	stuck := filepath.Join(appliedFingerprintPath("dbg1"), "x")
+	if err := os.MkdirAll(stuck, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := ForgetApplied("dbg1"); err == nil {
+		t.Error("ForgetApplied answered nil over a record it could not remove")
 	}
 }
