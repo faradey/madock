@@ -484,6 +484,27 @@
                 <user>artemis</user>
                 <password>artemis</password>
             </artemis>
+            <kafka>
+                <!--
+                    Apache Kafka, one node in KRaft mode, on the custom platform.
+                    Containers reach it at kafka:9092, the host at localhost and
+                    the published port (madock info:ports). Plaintext, no
+                    authentication: a development broker. Data is kept in the
+                    kafkadata volume. docs/kafka.md.
+                -->
+                <enabled>false</enabled>
+                <repository>apache/kafka</repository>
+                <version>4.4.0</version>
+                <!-- JVM heap, -Xmx and -Xms both. -->
+                <heap>512m</heap>
+                <auto_create_topics>true</auto_create_topics>
+                <ui>
+                    <!-- Kafbat UI: topics, messages, consumer groups. -->
+                    <enabled>false</enabled>
+                    <repository>kafbat/kafka-ui</repository>
+                    <version>v1.5.1</version>
+                </ui>
+            </kafka>
             <worker>
                 <!--
                     Long-running processes as container services, one per named

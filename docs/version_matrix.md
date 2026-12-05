@@ -114,7 +114,7 @@ first:
 
 Names: `php`, `dbtype`, `mariadb`, `mysql`, `postgresql`, `mongodb`,
 `composer`, `searchengine`, `elasticsearch`, `opensearch`, `redis`, `valkey`,
-`memcached`, `artemis`, `xdebug`, `rabbitmq`, `nodejs`, `yarn`, `language`,
+`memcached`, `artemis`, `kafka`, `xdebug`, `rabbitmq`, `nodejs`, `yarn`, `language`,
 `python`, `golang`, `ruby`. The menu adds "Custom" where a free value makes
 sense, and **always shows the default the matrix gave**, highlighted, whether
 or not the list carries it — a default can never be out of reach. The engine,

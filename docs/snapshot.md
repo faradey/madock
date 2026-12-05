@@ -151,6 +151,7 @@ project has its own `vol-<name>.tar.gz`:
 | `elasticsearch_vlm_<version>`, `opensearch_vlm_<version>`, `meilisearch_vlm_<version>` | the search engine is enabled |
 | `grafanadata`, `lokidata` | `grafana/enabled` |
 | `redisdata`, `valkeydata`, `rabbitmqdata` | the service is enabled **and** `<service>/persist` is `true` |
+| `kafkadata` | `kafka/enabled` |
 
 Redis, Valkey and RabbitMQ have no named volume by default (`persist` is
 `false`): their data lives in the image's anonymous volume, survives

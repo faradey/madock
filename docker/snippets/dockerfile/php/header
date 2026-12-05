@@ -85,6 +85,14 @@ RUN apt-get -y --allow-releaseinfo-change update \
     || echo "madock: php{{{.php.version}}}-memcached is not available in this index"
 {{{- end}}}
 
+{{{- if .kafka.enabled}}}
+# The Kafka client extension (librdkafka), only while the kafka service is on.
+# Tolerant for the same reason as memcached above.
+RUN apt-get -y --allow-releaseinfo-change update \
+    && apt-get install -y php{{{.php.version}}}-rdkafka \
+    || echo "madock: php{{{.php.version}}}-rdkafka is not available in this index"
+{{{- end}}}
+
 SHELL ["/bin/bash", "-c"]
 RUN IFS='.' read major minor patch <<< "{{{.php.version}}}" \
     && if [[ "${major}" -ge "9" ]] || [[ "${major}" = "8" && "${minor}" -ge "4" ]]; then \

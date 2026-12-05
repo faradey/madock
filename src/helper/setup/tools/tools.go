@@ -262,6 +262,13 @@ func Artemis(defVersion *string) {
 	SelectInteractive("ActiveMQ Artemis Version", availableVersions, defVersion)
 }
 
+func Kafka(defVersion *string) {
+	availableVersions := withCustom("kafka")
+
+	fmt.Println("")
+	SelectInteractive("Apache Kafka Version", availableVersions, defVersion)
+}
+
 func Xdebug(defVersion *string) {
 	availableVersions := withCustom("xdebug")
 

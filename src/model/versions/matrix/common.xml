@@ -40,6 +40,7 @@
         <valkey><v>9.0.0</v><v>8.1.3</v></valkey>
         <memcached><v>1.6.39-alpine</v><v>1.6.39</v><v>1.6-alpine</v></memcached>
         <artemis><v>2.42.0</v><v>2.41.0</v><v>2.40.0</v></artemis>
+        <kafka><v>4.4.0</v><v>4.3.2</v><v>4.2.2</v><v>3.9.2</v></kafka>
         <xdebug><v>3.5.0</v><v>3.4.4</v><v>3.3.1</v><v>3.2.2</v><v>3.1.6</v><v>2.7.2</v></xdebug>
         <rabbitmq><v>4.2</v><v>4.1</v><v>4.0</v><v>3.13</v><v>3.12</v><v>3.9</v></rabbitmq>
         <nodejs><v>24.10.0</v><v>22.20.0</v><v>20.19.0</v><v>18.20.0</v></nodejs>

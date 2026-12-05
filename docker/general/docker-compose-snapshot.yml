@@ -34,6 +34,9 @@ services:
       {{{- if and .rabbitmq.enabled .rabbitmq.persist}}}
       - rabbitmqdata:/var/www/volumes/rabbitmqdata
       {{{- end}}}
+      {{{- if .kafka.enabled}}}
+      - kafkadata:/var/www/volumes/kafkadata
+      {{{- end}}}
 volumes:
   dbdata:
   {{{- if .db2.enabled}}}
@@ -60,4 +63,7 @@ volumes:
   {{{- end}}}
   {{{- if and .rabbitmq.enabled .rabbitmq.persist}}}
   rabbitmqdata:
+  {{{- end}}}
+  {{{- if .kafka.enabled}}}
+  kafkadata:
   {{{- end}}}

@@ -74,6 +74,11 @@ func Volumes(conf map[string]string) []Volume {
 			out = append(out, Volume{Name: service + "data"})
 		}
 	}
+	// Kafka has no persist key: its log is the data, so the volume is there
+	// whenever the broker is.
+	if on("kafka/enabled") {
+		out = append(out, Volume{Name: "kafkadata"})
+	}
 	return out
 }
 

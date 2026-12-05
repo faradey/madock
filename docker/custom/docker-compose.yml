@@ -19,6 +19,7 @@ services:
   {{{- template "snippets/docker-compose/memcached.yml" .}}}
   {{{- template "snippets/docker-compose/rabbitmq.yml" .}}}
   {{{- template "snippets/docker-compose/artemis.yml" .}}}
+  {{{- template "snippets/docker-compose/kafka.yml" .}}}
   {{{- template "snippets/docker-compose/phpmyadmin.yml" .}}}
   {{{- template "snippets/docker-compose/phpmyadmin2.yml" .}}}
   {{{- template "snippets/docker-compose/pgadmin.yml" .}}}
