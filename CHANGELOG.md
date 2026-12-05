@@ -1,4 +1,4 @@
-**Unreleased**
+**v4.6.11**
 
 Added:
 - **Apache Kafka on the custom platform.** `madock service:enable kafka [--service-version 4.4.0]`, off by default. Details in [docs/kafka.md](docs/kafka.md).
