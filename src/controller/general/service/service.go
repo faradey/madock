@@ -38,6 +38,8 @@ var serviceMap = map[string]string{
 	"sylius/messenger":               "messenger",
 	"sylius/encore":                  "encore",
 	"artemis":                        "artemis",
+	"kafka":                          "kafka",
+	"kafka/ui":                       "kafka_ui",
 	"nodejs/embedded":                "embedded-node",
 }
 

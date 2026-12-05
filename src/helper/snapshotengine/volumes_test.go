@@ -35,6 +35,7 @@ func everything() map[string]string {
 		"valkey/persist":               "true",
 		"rabbitmq/enabled":             "true",
 		"rabbitmq/persist":             "true",
+		"kafka/enabled":                "true",
 	}
 }
 
@@ -63,7 +64,7 @@ func TestAServiceWithoutPersistIsNotListed(t *testing.T) {
 
 func TestEveryVolumeIsListedWhenEverythingIsOn(t *testing.T) {
 	got := strings.Join(names(Volumes(everything())), ",")
-	want := "dbdata,dbdata2,elasticsearch_vlm_8.4.3,opensearch_vlm_2.19.1,meilisearch_vlm_1.11.3,grafanadata,lokidata,redisdata,valkeydata,rabbitmqdata"
+	want := "dbdata,dbdata2,elasticsearch_vlm_8.4.3,opensearch_vlm_2.19.1,meilisearch_vlm_1.11.3,grafanadata,lokidata,redisdata,valkeydata,rabbitmqdata,kafkadata"
 	if got != want {
 		t.Fatalf("volumes:\n got %s\nwant %s", got, want)
 	}

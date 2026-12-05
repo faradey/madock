@@ -416,6 +416,17 @@ func goldenCases() []goldenCase {
 				"opencode/base_url": "https://llm.example.com/api/v1",
 			},
 		},
+		{
+			// Kafka with its UI on a PHP project: the broker's two
+			// listeners, the kafkadata volume and php-rdkafka in the image.
+			name: "custom-php-kafka",
+			overrides: map[string]string{
+				"platform":         "custom",
+				"language":         "php",
+				"kafka/enabled":    "true",
+				"kafka/ui/enabled": "true",
+			},
+		},
 	}
 }
 

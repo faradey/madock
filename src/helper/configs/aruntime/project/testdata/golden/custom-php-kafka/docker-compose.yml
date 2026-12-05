@@ -1,0 +1,169 @@
+name: madock_golden
+services:
+  php:
+    init: true
+    build:
+      context: ctx
+      dockerfile: php.Dockerfile
+    volumes:
+      - ./src:/var/www/html:cached
+      - ./src/.madock:/var/www/html/.madock:ro
+      - ./composer:/var/www/.composer:cached
+      - ./ssh:/var/www/.ssh:ro
+      - ./ssh/known_hosts:/var/www/.ssh/known_hosts:cached
+      - ./ctx/scripts/:/var/www/scripts/:cached
+    environment:
+      - COMPOSER_HOME=/var/www/.composer
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "golden.test:host-gateway"
+    ports:
+      - "<PORT>:35729"
+      - "<PORT>:5173"
+      - "<PORT>:9998"
+      - "<PORT>:9999"
+    restart: no
+  nginx:
+    init: true
+    build:
+      context: ctx
+      dockerfile: nginx.Dockerfile
+    ports:
+      - "<PORT>:80"
+      - "<PORT>:443"
+    volumes:
+      - ./src:/var/www/html:delegated
+      - ./src/.madock:/var/www/html/.madock:ro
+      - ./ctx/nginx.conf:/etc/nginx/conf.d/default.conf:delegated
+      # The project's own server-scope snippets, rendered by makeNginxConf from
+      # .madock/docker/nginx/vhost.d/. Mounted whether or not there are any: the
+      # vhost includes the directory unconditionally, and a bind mount of a path
+      # that does not exist is created by docker as root.
+      - ./ctx/nginx-vhost.d:/etc/nginx/vhost.d:delegated
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "golden.test:host-gateway"
+    depends_on:
+      - php
+    restart: no
+  db:
+    init: true
+    # InnoDB ignores SIGTERM until crash recovery is over, and a database that
+    # was killed, or cloned from a running one, starts with recovery. Measured
+    # on MariaDB 10.6 with the default 96 MB redo log: up to 9 s to become ready
+    # after a kill under write load. Docker's 10 s default then kills it again
+    # mid-recovery, and the next start recovers once more.
+    stop_grace_period: 30s
+    command:
+      --default-authentication-plugin=mysql_native_password
+    build:
+      context: ctx
+      dockerfile: db.Dockerfile
+    ports:
+      - "<PORT>:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: "password"
+      MYSQL_DATABASE: "magento"
+      MYSQL_USER: "magento"
+      MYSQL_PASSWORD: "magento"
+    volumes:
+      - dbdata:/var/lib/mysql
+      - ./ctx/my.cnf:/etc/mysql/conf.d/mysql.cnf:delegated
+    restart: no
+  opensearch:
+    init: true
+    build:
+      context: ctx
+      dockerfile: opensearch.Dockerfile
+    deploy:
+      resources:
+        limits:
+          memory: 2512m
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    environment:
+      OPENSEARCH_DISCOVERY_TYPE: 'single-node'
+      DISABLE_INSTALL_DEMO_CONFIG: 'true'
+      DISABLE_SECURITY_PLUGIN: 'true'
+      OPENSEARCH_JAVA_OPTS: '-Xms1g -Xmx1g'
+      # The image starts a second JVM, the performance analyzer agent, which
+      # nothing in madock reads. Measured on a Magento stand: 98 MB RSS; with it
+      # off, setup:upgrade, reindex, search, layered navigation, product save and
+      # checkout pass and are no slower.
+      DISABLE_PERFORMANCE_ANALYZER_AGENT_CLI: 'true'
+    volumes:
+      - opensearch_vlm_2.19.0:/usr/share/opensearch/data
+    restart: no
+  kafka:
+    init: true
+    image: apache/kafka:4.4.0
+    # One node in KRaft mode, broker and controller at once: no ZooKeeper.
+    #
+    # Two listeners for clients, because a Kafka client does not keep the
+    # address it was given — it asks the broker for its advertised address and
+    # reconnects there. The project's containers are told kafka:9092; a client
+    # on the host is told localhost and the published port, which is the only
+    # name of the broker it can resolve.
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,HOST://:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,HOST://localhost:<PORT>
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,HOST:PLAINTEXT
+      # A single broker cannot hold more than one replica of anything; the
+      # defaults of 3 leave the consumer-offsets topic uncreated and every
+      # consumer group waiting for it.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: "-Xmx512m -Xms512m"
+      # Fixed, because the data volume is formatted with it: a different id on
+      # a later start would make the broker refuse its own log directory. The
+      # value is the image's own default, a valid base64 UUID.
+      CLUSTER_ID: 5L6g3nShT-eMCtK--X86sw
+    volumes:
+      - kafkadata:/var/lib/kafka/data
+    ports:
+      - "<PORT>:9094"
+    networks:
+      - default
+    restart: no
+  kafka-ui:
+    image: kafbat/kafka-ui:v1.5.1
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    depends_on:
+      - kafka
+    ports:
+      - "<PORT>:8080"
+    networks:
+      - default
+    restart: no
+
+volumes:
+  # Declared unconditionally on purpose. Every other entry here is optional, so
+  # gating this one too lets `volumes:` render empty when a project runs without
+  # a database, without search and without grafana — and compose rejects that
+  # with "volumes must be a mapping". An unused named volume costs nothing.
+  dbdata:
+  opensearch_vlm_2.19.0:
+  kafkadata:
+
+networks:
+  madock-proxy:
+    external: true
+

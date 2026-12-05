@@ -31,3 +31,6 @@ volumes:
   {{{- if and .rabbitmq.enabled .rabbitmq.persist}}}
   rabbitmqdata:
   {{{- end}}}
+  {{{- if .kafka.enabled}}}
+  kafkadata:
+  {{{- end}}}

@@ -50,6 +50,7 @@ This project is written in Golang and distributed under the MIT License.
 * Isolation mode [more](docs/isolation.md)
 * Varnish Cache [more](docs/varnish.md)
 * Memcached [more](docs/memcached.md)
+* Apache Kafka (KRaft, optional Kafbat UI) on the custom platform [more](docs/kafka.md)
 * Custom commands [more](docs/custom_commands.md)
 * MCP Server for AI assistants (Claude Code, Cursor, VS Code) [more](docs/mcp.md)
 * Quiet mode for AI agents and scripts: Docker's progress output stays out of the agent's context; a failure shows its error, with a long log's bulk in a file (`-q`, or `output/quiet` as the default) [more](docs/quiet_mode.md)
@@ -274,6 +275,7 @@ IMPORTANT: Please, read all items before starting work.
 * [Workers](docs/workers.md) — long-running processes as services, any platform
 * [ENV variables](docs/env.md)
 * [Memcached](docs/memcached.md)
+* [Apache Kafka](docs/kafka.md) — enabling it, connecting from the project and the host, topics, clients
 * Kibana. URL http://{you_domain_name}/kibana
 * Mailpit. Default URL http://localhost:8025
 * [Store scopes](docs/store_scopes.md): website vs store

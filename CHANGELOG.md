@@ -1,3 +1,20 @@
+**Unreleased**
+
+Added:
+- **Apache Kafka on the custom platform.** `madock service:enable kafka [--service-version 4.4.0]`, off by default. Details in [docs/kafka.md](docs/kafka.md).
+  - One node in KRaft mode, broker and controller together, no ZooKeeper. Image `apache/kafka`; the picker offers 4.4.0, 4.3.2, 4.2.2 and 3.9.2.
+  - The project's containers reach it at `kafka:9092`. The host reaches it at `localhost` on the port `info:ports` lists as `kafka`: the broker has a second listener and advertises that address to host clients. With `ports/publish` off, the host listener is not configured.
+  - Replication factors are 1, so consumer groups and transactions work on one broker.
+  - Plaintext, no authentication. `kafka/heap` sets the JVM heap (512m by default). `kafka/auto_create_topics` (default `true`) turns topic auto-creation on or off.
+  - Data is kept in the `kafkadata` volume. Snapshots and clones carry it.
+  - While the service is on, the PHP image is built with `php{version}-rdkafka`. The install does not fail the build when the package is missing, as with memcached.
+  - `service:enable kafka_ui` adds Kafbat UI (`kafbat/kafka-ui:v1.5.1`) on the port listed as `kafka_ui`.
+  - Checked on a local custom PHP 8.4 project:
+    - produce and consume from the broker's own CLI, from PHP (rdkafka 6.0.5), and from a host client through the published port;
+    - messages survive a `rebuild`;
+    - the UI sees the cluster;
+    - 3.9.2 starts on a fresh volume. Over a 4.4.0 volume it refuses to start (`Can't read version 4 of BrokerEndpoint`), as the docs say.
+
 **v4.6.10**
 
 Fixed:

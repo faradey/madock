@@ -1,0 +1,74 @@
+{{{- if .kafka.enabled}}}
+  kafka:
+    init: true
+    image: {{{.kafka.repository}}}:{{{.kafka.version}}}
+    # One node in KRaft mode, broker and controller at once: no ZooKeeper.
+    #
+    # Two listeners for clients, because a Kafka client does not keep the
+    # address it was given — it asks the broker for its advertised address and
+    # reconnects there. The project's containers are told kafka:9092; a client
+    # on the host is told localhost and the published port, which is the only
+    # name of the broker it can resolve.
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      {{{- if .ports.publish}}}
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,HOST://:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,HOST://localhost:{{{port "kafka"}}}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,HOST:PLAINTEXT
+      {{{- else}}}
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      {{{- end}}}
+      # A single broker cannot hold more than one replica of anything; the
+      # defaults of 3 leave the consumer-offsets topic uncreated and every
+      # consumer group waiting for it.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "{{{.kafka.auto_create_topics}}}"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: "-Xmx{{{.kafka.heap}}} -Xms{{{.kafka.heap}}}"
+      # Fixed, because the data volume is formatted with it: a different id on
+      # a later start would make the broker refuse its own log directory. The
+      # value is the image's own default, a valid base64 UUID.
+      CLUSTER_ID: 5L6g3nShT-eMCtK--X86sw
+    volumes:
+      - kafkadata:/var/lib/kafka/data
+    {{{- if .ports.publish}}}
+    ports:
+      - "{{{port "kafka"}}}:9094"
+    {{{- end}}}
+    networks:
+      - default
+      {{{- if .isolation.enabled}}}
+      - isolated
+      {{{- end}}}
+    restart: {{{.restart_policy}}}
+{{{- if .kafka.ui.enabled}}}
+  kafka-ui:
+    image: {{{.kafka.ui.repository}}}:{{{.kafka.ui.version}}}
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    depends_on:
+      - kafka
+    {{{- if .ports.publish}}}
+    ports:
+      - "{{{port "kafka_ui"}}}:8080"
+    {{{- end}}}
+    networks:
+      - default
+      {{{- if .isolation.enabled}}}
+      - isolated
+      {{{- end}}}
+    restart: {{{.restart_policy}}}
+{{{- end}}}
+{{{- end}}}
