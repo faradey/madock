@@ -269,7 +269,7 @@ see `allow_destructive_commands` in [config.md](config.md). madock-pro ships it 
 * `proxy:rebuild`   Rebuild a proxy server
 
 
-* `proxy:reload`   Gracefully reload nginx configuration without downtime
+* `proxy:reload`   Regenerate the proxy configuration from every project and the general settings, and reload nginx in place without downtime. Runs anywhere: inside a project it renders on that project's behalf, outside one on behalf of a running project. Use it after changing a general proxy setting (rate or connection limits, worker settings); `proxy:rebuild` applies the same and takes the proxy down meanwhile
 
 
 * `proxy:prune`   Prune a proxy server

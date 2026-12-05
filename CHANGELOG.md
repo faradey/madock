@@ -1,3 +1,19 @@
+**v4.6.12**
+
+Changed:
+- **`proxy:reload` regenerates the proxy configuration before it reloads, and runs outside a project.**
+  - It used to run `nginx -s reload` over the `proxy.conf` already on disk, from inside a project only. A changed general setting reached that file only when a project started, and only for that project's server block: a start re-renders its own block and reuses the cached blocks of the others, and the rate and connection limits are written into every block. The one way to apply it to all projects at once was `proxy:rebuild`, which runs compose down and up and takes every project offline meanwhile.
+  - Now it renders the whole file from scratch — every project's block and the preamble that extensions write into, such as madock Pro's realip — refreshes the certificate when the host set changed, and reloads nginx in place. No container is stopped or recreated.
+  - Inside a project it renders on that project's behalf. Anywhere else it uses the first project with running containers. With none running it refuses with exit 1.
+  - A failed reload exits 1 as before, and the configuration is not recorded as applied, so the next start reloads it again.
+  - Checked on a development machine: run from a directory that is not a project, exit 0, the recorded applied hash equals the new `proxy.conf`, and a running project still answers through the proxy.
+
+Tests, each proven by breaking the code:
+- A general setting changed after two projects started reaches both server blocks. Broken by leaving the per-project caches in place: the second block kept the old burst.
+- A failed reload is not recorded as applied. Broken by writing the hash before the reload.
+- Inside a project the reload renders for that project and does not ask docker what runs; outside it takes a running project; with none it refuses. Broken by ignoring the current project.
+- `proxy:reload` is in the list of global commands.
+
 **v4.6.11**
 
 Added:

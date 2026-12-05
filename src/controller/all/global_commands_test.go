@@ -20,6 +20,8 @@ import (
 // matrix and mcp because they answer about the binary — matrix prints the
 // compatibility rules compiled into it; proxy:logs because one proxy serves
 // every project and "why is it answering 502" is asked from wherever one stands;
+// proxy:reload for the same reason, and because the settings it applies — rate
+// limits, realip addresses — are the machine's and change outside any project;
 // project:list because it describes the installation, and the reason to run it is
 // usually that something about the registry is wrong; template:convert because a
 // directory of templates is a directory of templates — refusing to run it outside
@@ -44,6 +46,7 @@ func TestGlobalCommands(t *testing.T) {
 		"project:orphans",
 		"project:remove",
 		"proxy:logs",
+		"proxy:reload",
 		"setup",
 		"system:df",
 		"template:convert",
