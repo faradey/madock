@@ -4,7 +4,9 @@
 // Composer 2.9 blocks packages with a security advisory on create-project,
 // install and update. Since 2026-09-29 that blocks every Magento below 2.4.8:
 // they need league/flysystem 1.x or 2.x, PKSA-w9tt-7782-78jx covers all of
-// them, and no 1.x or 2.x release is fixed. Somebody keeping a 2.4.7 shop on
+// them, and no 1.x or 2.x release is fixed. By 2026-12-06 it blocks every
+// release below 2.4.9 too: they need web-token/jwt-framework 3.x, and
+// advisories cover all of it (setup's composerBlocks). Somebody keeping a 2.4.7 shop on
 // their own machine still has every right to work on it, so setup can be told
 // which advisories this one project accepts — named one by one, never all of
 // them — and they are written into the project's own composer.json, where the
