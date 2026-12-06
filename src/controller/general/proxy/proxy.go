@@ -11,6 +11,7 @@ import (
 	"github.com/faradey/madock/v4/src/helper/cli/fmtc"
 	configs2 "github.com/faradey/madock/v4/src/helper/configs"
 	"github.com/faradey/madock/v4/src/helper/docker"
+	"github.com/faradey/madock/v4/src/helper/paths"
 )
 
 func init() {
@@ -44,10 +45,14 @@ func init() {
 	})
 	command.Register(&command.Definition{
 		Aliases:  []string{"proxy:reload"},
-		Handler:  func() { Execute("reload") },
-		Help:     "Reload proxy config",
+		Handler:  ExecuteReload,
+		Help:     "Regenerate the proxy config and reload it in place, without downtime",
 		Category: "proxy",
 		ArgsType: new(arg_struct.ControllerGeneralProxy),
+		// Global: the configuration it regenerates is the machine's, not the
+		// project's — one proxy for every project, and general settings such
+		// as the rate limits or the realip addresses change outside any of them.
+		Global: true,
 	})
 	command.Register(&command.Definition{
 		Aliases:  []string{"proxy:prune"},
@@ -63,8 +68,9 @@ func init() {
 		Category: "proxy",
 		ArgsType: new(arg_struct.ControllerGeneralProxyLogs),
 		// Global: one proxy serves every project, and "why is it answering 502" is
-		// asked from wherever the person is standing. The other proxy verbs stay
-		// project-scoped because they regenerate the configuration from a project.
+		// asked from wherever the person is standing. start, stop, restart,
+		// rebuild and prune stay project-scoped: they act on the project's own
+		// proxy setting.
 		Global: true,
 	})
 }
@@ -143,24 +149,6 @@ func Execute(flag string) {
 			} else if flag == "rebuild" {
 				docker.DownNginx(args.Force)
 				upErr = docker.UpNginxWithBuild(projectName, true)
-			} else if flag == "reload" {
-				// reload is the one verb that cannot create what it needs: it
-				// execs `nginx -s reload` inside a container that has to
-				// already be running. When it is not, docker fails and the
-				// configuration on disk is simply not applied — printing the
-				// success line below would report the intent instead of what
-				// happened, and the caller (a script, or a person who has just
-				// changed a host) would carry on believing the proxy is
-				// serving the new config.
-				release := docker.HoldProxyConfig()
-				err := docker.ReloadNginx()
-				release()
-				if err != nil {
-					message, todo := reloadRefusal(docker.IsProxyRunning())
-					fmtc.ErrorLn(message)
-					fmtc.ToDoLn(todo)
-					os.Exit(1)
-				}
 			}
 			// docker has already printed why; what is left to say is that
 			// the proxy is down, and to say it with the exit status.
@@ -184,6 +172,62 @@ func Execute(flag string) {
 		fmtc.WarningLn("Set up the project")
 		fmtc.ToDoLn("Run madock setup")
 	}
+}
+
+// ExecuteReload regenerates the shared proxy's configuration and reloads nginx
+// in place. No container is stopped, so no project goes offline.
+//
+// It used to reload only: `nginx -s reload` over whatever proxy.conf was on disk,
+// and from inside a project only. A general setting — the rate or connection
+// limits, the realip addresses madock Pro writes — reached that file only when a
+// project started, or through proxy:rebuild, which takes the proxy down and every
+// project with it.
+//
+// Run inside a project it renders on that project's behalf; anywhere else on
+// behalf of a running one, since the render needs a project that exists.
+func ExecuteReload() {
+	attr.Parse(new(arg_struct.ControllerGeneralProxy))
+
+	inProject := configs2.IsHasConfig("")
+	current := ""
+	if inProject {
+		current = configs2.GetProjectName()
+		if configs2.GetCurrentProjectConfig()["proxy/enabled"] != "true" {
+			fmtc.WarningLn("Proxy service is disabled. Run 'madock service:enable proxy' to enable it")
+			return
+		}
+	}
+	name, ok := reloadTarget(current, func() []string { return paths.GetActiveProjects() })
+	if !ok {
+		fmtc.ErrorLn("No project is running, so the proxy has nothing to serve and was not reloaded")
+		fmtc.ToDoLn("Run madock start in a project, or madock proxy:reload inside one")
+		os.Exit(1)
+	}
+
+	// The reload cannot create what it needs: it execs inside a container that
+	// has to be running already. When it fails, the configuration on disk is
+	// written but not applied, and "Done" would report the intent instead of
+	// what happened — the caller (a script, or a person who has just changed a
+	// host) would carry on believing the proxy serves the new config.
+	if err := docker.RerenderProxy(name); err != nil {
+		message, todo := reloadRefusal(docker.IsProxyRunning())
+		fmtc.ErrorLn(message)
+		fmtc.ToDoLn(todo)
+		os.Exit(1)
+	}
+	fmtc.SuccessLn("Done")
+}
+
+// reloadTarget is whose behalf proxy:reload renders on: the project it runs in,
+// else the first project with containers running, else none.
+func reloadTarget(current string, active func() []string) (string, bool) {
+	if current != "" {
+		return current, true
+	}
+	if running := active(); len(running) > 0 {
+		return running[0], true
+	}
+	return "", false
 }
 
 // reloadRefusal says why a reload failed. A running proxy that fails one has

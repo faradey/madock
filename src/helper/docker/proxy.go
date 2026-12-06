@@ -68,6 +68,59 @@ func RenderProject(projectName string) {
 	project.MakeConf(projectName)
 }
 
+// reloadProxyConf is ReloadNginx, replaceable in tests.
+var reloadProxyConf = ReloadNginx
+
+// RerenderProxy writes the shared proxy's configuration again from every
+// project's and the general configuration, and applies it to the running proxy
+// with an in-place `nginx -s reload`: no container is stopped or recreated, so
+// every project stays reachable.
+//
+// It is a full render, not the incremental one a start does. A start re-renders
+// only the starting project's server block and reuses the cached blocks of the
+// others, which is right for "a project came up" and wrong for "a general setting
+// changed": the rate and connection limits are written into every block, so a
+// changed limit reached a project only when that project itself started. The
+// per-project caches are dropped for this render, and the conf-cache marker is put
+// back as it was, so the next start neither repeats the full render nor behaves
+// like a first start.
+//
+// Before this the only way to apply a general proxy setting at once was
+// proxy:rebuild — compose down and up, every project offline meanwhile — and the
+// proxy otherwise kept the old configuration until some project happened to start.
+//
+// projectName is whose behalf the render runs on: MakeConf allocates ports and
+// creates directories for the name it is given, so it must be a project that
+// exists. The error is the reload's; the files on disk are written either way and
+// apply on the next start of the proxy.
+func RerenderProxy(projectName string) error {
+	defer HoldProxyConfig()()
+
+	confCache := paths.CacheDir() + "/conf-cache"
+	hadMarker := paths.IsFileExist(confCache)
+	if err := ForgetProxyCache(); err != nil {
+		return err
+	}
+	nginx.MakeConf(projectName)
+	if hadMarker {
+		if err := os.WriteFile(confCache, []byte("config cache"), 0755); err != nil {
+			return err
+		}
+	}
+
+	// The certificate names every routed host, as in UpNginxWithBuild.
+	ctxPath := paths.MakeDirsByPath(paths.CtxDir())
+	if !nginx.SslCertCoversCurrentHosts(ctxPath) {
+		nginx.GenerateSslCert(ctxPath, false)
+	}
+
+	if err := reloadProxyConf(); err != nil {
+		return err
+	}
+	writeProxyHash(paths.CacheDir()+"/proxy-conf-hash", proxyConfHash())
+	return nil
+}
+
 // UpNginxWithBuild starts the nginx proxy container with optional rebuild.
 //
 // It returns the error of the `compose up` that should have started it. That
