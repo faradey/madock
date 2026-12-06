@@ -1,3 +1,18 @@
+**v4.6.13**
+
+Changed:
+- **Magento setup warns that Composer refuses every release below 2.4.9, not only below 2.4.8.**
+  - Every 2.4.8 release, 2.4.8 to 2.4.8-p5, requires `web-token/jwt-framework ^3.4`, and packagist's security advisories now cover every 3.x up to 3.4.13, so Composer refuses to resolve it. Setup said nothing for 2.4.8, and the download failed on Composer's error.
+  - Below 2.4.8 the warning named two flysystem advisory ids to accept. They no longer suffice: once they are accepted, jwt-framework blocks the same way. The warning now names jwt-framework for every release below 2.4.9 and flysystem additionally below 2.4.8, and lists no ids, since the set grew from two to twenty in six weeks. Composer names the current ones when it refuses.
+  - `--allow-advisory` is offered only where it is taken. madock Pro refuses the flag, so there the warning ends with "choose 2.4.9 or later".
+  - Measured 2026-12-06 with Composer 2.10.3 at PHP 8.4 (8.3 for 2.4.7-p8), dry-run update of a fresh create-project. 2.4.9 resolves.
+  - [docs/magento.md](docs/magento.md) says the same, and its examples take the ids Composer lists.
+
+Tests, each proven by breaking the code:
+- Every release below 2.4.9 is warned about, 2.4.9 and later are not. Broken by moving the boundary back to 2.4.8: all three tests fail.
+- jwt-framework is named below 2.4.9, flysystem only below 2.4.8. Broken by naming flysystem for every release.
+- `--allow-advisory` is offered only when the edition takes it. Broken by dropping the refusal check.
+
 **v4.6.12**
 
 Changed:
