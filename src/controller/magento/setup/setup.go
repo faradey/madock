@@ -460,23 +460,37 @@ func downloadScript(workdir, edition, version string, sampleData bool, advisorie
 // composerBlocks says why Composer will refuse to install this Magento
 // release, or nothing.
 //
-// Measured on 2026-10-25 against packagist's advisories and repo.magento.com's
-// metadata: every product-community-edition below 2.4.8 requires
-// league/flysystem 1.x or 2.x, and PKSA-w9tt-7782-78jx (published 2026-09-29)
-// covers every flysystem up to 3.35.2 — 1.x and 2.x have no fixed release, the
-// fix is 3.36.0, which only 2.4.8 and later accept (^3.0). Composer 2.8+
-// blocks a package with an advisory, so a download or composer update of an
-// older release fails. Not bypassed: that would mean installing the
-// vulnerable package on purpose, which is the owner's decision, not setup's.
-// An existing project of such a release still starts and runs.
+// Two measurements against packagist's advisories and repo.magento.com's
+// metadata. Composer 2.8+ blocks a package with an advisory, so a download or
+// composer update of such a release fails:
+//
+//   - 2026-10-25: every product-community-edition below 2.4.8 requires
+//     league/flysystem 1.x or 2.x, and PKSA-w9tt-7782-78jx covers every
+//     flysystem up to 3.35.2 — 1.x and 2.x have no fixed release.
+//   - 2026-12-06, Composer 2.10.3: every release below 2.4.9 — 2.4.8 to
+//     2.4.8-p5 included, and 2.4.7-p8 once flysystem's ids are accepted —
+//     requires web-token/jwt-framework ^3.x, and eighteen advisories cover
+//     every 3.x up to 3.4.13. 2.4.9 resolves.
+//
+// Not bypassed: that would mean installing the vulnerable package on purpose,
+// which is the owner's decision, not setup's. The ids are not listed here:
+// the set grew from two to twenty in six weeks, and a list in a hint goes
+// stale silently; Composer names the current ones when it refuses. An
+// existing project of such a release still starts and runs.
 func composerBlocks(version string) string {
-	if version == "" || !versions.AtLeast(version, "2.0.0") || versions.AtLeast(version, "2.4.8") {
+	if version == "" || !versions.AtLeast(version, "2.0.0") || versions.AtLeast(version, "2.4.9") {
 		return ""
 	}
-	return "Composer refuses to install Magento " + version + ": every release below 2.4.8 needs league/flysystem 1.x or 2.x, " +
-		"which advisory PKSA-w9tt-7782-78jx covers with no fixed 1.x or 2.x release (the fix, 3.36.0, needs Magento 2.4.8+). " +
-		"The download below will fail; choose 2.4.8 or later, or accept those advisories for this project on purpose: " +
-		"--allow-advisory PKSA-w9tt-7782-78jx,PKSA-db8d-773v-rd1n."
+	why := "Composer refuses to install Magento " + version + ": every release below 2.4.9 needs web-token/jwt-framework 3.x, " +
+		"which security advisories cover up to its last 3.x release"
+	if !versions.AtLeast(version, "2.4.8") {
+		why += ", and every release below 2.4.8 also needs league/flysystem 1.x or 2.x, which advisory PKSA-w9tt-7782-78jx covers"
+	}
+	why += ". The download below will fail; choose 2.4.9 or later"
+	if composerpolicy.Refusal != nil && composerpolicy.Refusal() != "" {
+		return why + "."
+	}
+	return why + ", or accept the advisories Composer names for this project on purpose: --allow-advisory <id>,<id>…"
 }
 
 // findPresetByName finds a preset by name or keyword

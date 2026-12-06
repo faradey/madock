@@ -37,25 +37,38 @@ madock setup --preset 2.4.8
 A `--preset` that matches no preset is refused before anything is written,
 with the list of presets — it never falls back to the defaults.
 
-### Magento below 2.4.8 and Composer's security advisories
+### Magento below 2.4.9 and Composer's security advisories
 
-Since 2026-09-29 Composer refuses to install **every Magento release below
-2.4.8**. They all require `league/flysystem` 1.x or 2.x; advisory
-`PKSA-w9tt-7782-78jx` covers every flysystem up to 3.35.2, and the only fixed
-release, 3.36.0, is accepted by Magento 2.4.8 and later alone. The first patch
-releases of each line (2.4.4 to -p8, 2.4.5 to -p7, 2.4.6 to -p5, 2.4.7 without a
-patch) are also covered by `PKSA-db8d-773v-rd1n`. Composer 2.9+ blocks such
-packages on `create-project`, `install` and `update`.
+Composer refuses to install **every Magento release below 2.4.9** (measured
+2026-12-06 with Composer 2.10.3). Composer 2.9+ blocks packages with an
+advisory on `create-project`, `install` and `update`. Two packages are behind it:
+
+- **`web-token/jwt-framework` 3.x** — every release below 2.4.9 requires it
+  (2.4.8 to 2.4.8-p5: `^3.4`; 2.4.7: `^3.1`), and eighteen advisories cover
+  every 3.x up to 3.4.13. 2.4.9 resolves.
+- **`league/flysystem` 1.x or 2.x** — every release below 2.4.8 requires it,
+  since 2026-09-29: advisory `PKSA-w9tt-7782-78jx` covers every flysystem up to
+  3.35.2, and the only fixed release, 3.36.0, is accepted by Magento 2.4.8 and
+  later alone. The first patch releases of each line (2.4.4 to -p8, 2.4.5 to
+  -p7, 2.4.6 to -p5, 2.4.7 without a patch) are also covered by
+  `PKSA-db8d-773v-rd1n`.
+
+Setup names this before the download fails. A new project is best started on
+2.4.9 or later.
 
 An **existing** project on such a release is not affected: it starts and runs
 as before; only a new download or a `composer update` stops.
 
 To work on an older release on your own machine anyway, accept those advisories
-for that project, by id:
+for that project, by id. The ids are the ones Composer lists when it refuses —
+they are not repeated here, because the set grows (two in October 2026, twenty
+by December) and a list copied from a page goes stale. Composer names one
+blocked package per run, so a release below 2.4.8 shows flysystem's ids first
+and jwt-framework's after those are accepted:
 
 ```bash
 madock setup --download --platform-version 2.4.7 \
-  --allow-advisory PKSA-w9tt-7782-78jx,PKSA-db8d-773v-rd1n
+  --allow-advisory PKSA-w9tt-7782-78jx,PKSA-db8d-773v-rd1n,<jwt-framework ids>
 ```
 
 madock downloads with `create-project --no-install`, writes the ids into the
@@ -67,7 +80,7 @@ what was written with `madock composer config audit.ignore`.
 **A project already on disk** whose `composer update` or `install` now stops:
 
 ```bash
-madock composer config audit.ignore --json '["PKSA-w9tt-7782-78jx","PKSA-db8d-773v-rd1n"]'
+madock composer config audit.ignore --json '["<id>","<id>"]'   # the ids Composer listed
 madock composer update        # or: madock composer install
 ```
 
@@ -82,7 +95,7 @@ madock setup --platform-version 2.4.7     # without --download
 madock start
 madock composer create-project --no-install --repository-url=https://repo.magento.com/ \
   magento/project-community-edition:2.4.7 .
-madock composer config audit.ignore --json '["PKSA-w9tt-7782-78jx","PKSA-db8d-773v-rd1n"]'
+madock composer config audit.ignore --json '["<id>","<id>"]'   # the ids Composer listed
 madock composer install
 ```
 
