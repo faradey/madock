@@ -8,7 +8,7 @@
 // the one direction the matrix can answer, a version above its line, and for a
 // tool the matrix calls NotCompatible with that release.
 //
-// A warning, never a refusal (Indemorio IND-6): whoever pinned a version past
+// A warning, never a refusal: whoever pinned a version past
 // the line may know something the matrix does not, and a start that refused
 // would take an environment down over a judgement call.
 package matrixcheck

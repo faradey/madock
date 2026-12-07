@@ -13,7 +13,7 @@ import (
 // TestAWorkerCommandWithShellSyntaxRunsWhole — a worker's command ran as
 // `sh -c "exec <command>"`, so `a; b` and `a && b` stopped after a, and
 // `set -a; . ./.env; …` failed on `exec set`: shell syntax worked only when
-// wrapped in a second `sh -c` by hand (Indemorio IND-11). Every part of such a
+// wrapped in a second `sh -c` by hand. Every part of such a
 // command now runs, and the worker stays up on its last one.
 func TestAWorkerCommandWithShellSyntaxRunsWhole(t *testing.T) {
 	p := newProject(t, "e2eworkershell")

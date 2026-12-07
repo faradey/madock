@@ -160,7 +160,7 @@ try {
         // The engine the project runs, not always Elasticsearch: every Magento
         // 2.4.8+ project runs OpenSearch, and an env.php naming
         // elasticsearch:9200 there sent setup:upgrade to a host that does not
-        // exist ("No alive nodes", found by the Indemorio engine, 2026-10-25).
+        // exist ("No alive nodes", found by a tool that drives madock, 2026-10-25).
         if (($projectConfig["search/opensearch/enabled"] ?? "") === "true") {
             $env["system"]["default"]["catalog"]["search"]["engine"] = "opensearch";
             $env["system"]["default"]["catalog"]["search"]["opensearch_server_hostname"] = "opensearch";

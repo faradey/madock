@@ -10,8 +10,8 @@ import (
 
 // TestDbExecuteJSONIsOneDocument — db:execute --json answered the bare array
 // of rows, the one --json command outside {success, data}, so a caller reading
-// success got nothing and one reading data got nothing either (found by the
-// Indemorio engine, 2026-10-23). And a query that fails must answer
+// success got nothing and one reading data got nothing either (found by a
+// tool that drives madock, 2026-10-23). And a query that fails must answer
 // {"success": false}, not half an array.
 func TestDbExecuteJSONIsOneDocument(t *testing.T) {
 	p := newProject(t, "e2edbjson")

@@ -11,8 +11,8 @@ import (
 )
 
 // TestAnImportedMagentoGetsItsOwnVersionAndItsSearchEngine — an existing
-// 2.4.8-p5 shop set up with `--platform magento2`, the way the Indemorio
-// engine imports one (found 2026-10-25):
+// 2.4.8-p5 shop set up with `--platform magento2`, the way a tool
+// that drives madock imports one (found 2026-10-25):
 //
 //   - naming the platform skipped reading the version from the code, so the
 //     shop got the newest release's PHP (8.5), which its lock refuses;
