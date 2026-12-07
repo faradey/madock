@@ -44,7 +44,7 @@ func warnUnknownKeys(projectName, path, body string, values map[string]string, d
 	for _, key := range names {
 		fmtc.WarningLn("  " + key)
 	}
-	fmtc.ToDoLn("A misspelt or retired name, a setting of a newer madock, or one of madock-pro. Check the name against `madock config:list`.")
+	fmtc.ToDoLn("A misspelt or retired name, or a setting of a newer madock or of an extension. Check the name against `madock config:list`.")
 }
 
 var warnedUnknownKeys sync.Map

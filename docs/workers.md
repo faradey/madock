@@ -121,6 +121,6 @@ What it reports is the state after the restart, not the fact that a restart was 
 
 ## When this is not enough
 
-`worker` gives you restart-on-exit and nothing more, which is what most projects need. For several copies of one program, per-program logs, a hot reload without a rebuild, or a status command that asks the supervisor rather than docker, madock-pro has [`supervisor`](https://github.com/faradey/madock-pro) — the same idea with a process manager inside the container.
+`worker` gives you restart-on-exit and nothing more, which is what most projects need. For several copies of one program, per-program logs, a hot reload without a rebuild, or a status command that asks the supervisor rather than docker, an extension built on madock can add `supervisor` — the same idea with a process manager inside the container.
 
 The platform-specific worker services that predate this — Shopware's `messenger`, Sylius's `messenger`, Saleor's `worker` — are unchanged and keep their own keys.

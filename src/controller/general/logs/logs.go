@@ -64,7 +64,7 @@ func Execute() {
 	// a flag that is accepted and does nothing is the failure this whole area
 	// kept producing.
 	if args.File {
-		fmtc.ErrorLn("Reading persisted log files is a madock-pro feature.")
+		fmtc.ErrorLn("Reading persisted log files is not part of this edition.")
 		fmtc.ToDoLn("In this edition `madock logs` shows the container's own stream, which docker deletes with the container.")
 
 		return

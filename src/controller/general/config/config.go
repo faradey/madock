@@ -306,7 +306,7 @@ func keepOutOnThisMachine(projectName string, names []string, activeScope string
 	if !configs.LayerExtensionRegistered() {
 		fmtc.ErrorLn("This edition cannot keep a key out on this machine.")
 		fmtc.ToDoLn("The project's committed .madock/config.xml wins every key it declares. " +
-			"Removing one from there, or madock-pro, are the two ways.")
+			"Remove the key from there.")
 		return
 	}
 

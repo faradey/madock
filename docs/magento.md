@@ -106,8 +106,8 @@ id accepts that one advisory and nothing else: with another id accepted the
 flysystem install stays blocked (the e2e `TestAnAcceptedAdvisoryLetsComposerInstallPastIt`).
 
 This is a decision to run a package with a known vulnerability, and it is
-yours to make on your machine. **madock Pro refuses `--allow-advisory`**: it
-runs servers, where that package is exactly what must stay out — upgrade to
+yours to make on your machine. **A build that runs servers may refuse
+`--allow-advisory`**: on a server that package is exactly what must stay out — upgrade to
 2.4.8 or later there.
 
 ## Workflow

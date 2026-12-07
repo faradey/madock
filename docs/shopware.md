@@ -374,7 +374,7 @@ user inside the container co-edit runtime files without permission churn.
 Default: **on** for all platforms. Applies to PHP-FPM, interactive shells,
 and non-interactive `bash -c` invocations (via `BASH_ENV`).
 
-Disable (e.g. for prod-like servers via *madock pro*):
+Disable (e.g. for prod-like servers):
 
 ```xml
 <permissions>

@@ -255,7 +255,7 @@ entry named is not a project of its own — source gone, link broken, or path in
 It leaves volumes and images alone, so the exemption cannot destroy data
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;An installation can forbid this command, and `prune --with-volumes` with it —
-see `allow_destructive_commands` in [config.md](config.md). madock-pro ships it forbidden
+see `allow_destructive_commands` in [config.md](config.md).
 
 * `proxy:start`   Start a proxy server
 
@@ -363,7 +363,7 @@ see `allow_destructive_commands` in [config.md](config.md). madock-pro ships it 
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`--preset`   Use a preset of the platform, by its version or name (e.g. '2.4.8', 'lts'); `madock matrix --platform <platform>` lists them. One that matches none is refused
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`--allow-advisory`   Magento download only: security advisory ids Composer may install past for this project (see [Magento below 2.4.9](magento.md#magento-below-249-and-composers-security-advisories)). Refused by madock Pro
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`--allow-advisory`   Magento download only: security advisory ids Composer may install past for this project (see [Magento below 2.4.9](magento.md#magento-below-249-and-composers-security-advisories))
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`--platform`   Platform (magento2, shopify, custom, etc.)
 

@@ -56,12 +56,12 @@ deliberate:
 - **The first layer differs from every other project's**, so this project no
   longer shares the heavy layers with them on the same machine.
 
-Nothing in the list is enforced. The names below are what madock and madock-pro
+Nothing in the list is enforced. The names below are what madock and extensions built on it
 rely on, and removing one is the project's decision.
 
 ## What stops working without a name
 
-Checked against the madock and madock-pro code on 2026-10-07.
+Checked against the code on 2026-10-07.
 
 ### php image
 
@@ -71,8 +71,8 @@ Checked against the madock and madock-pro code on 2026-10-07.
 | `software-properties-common` | nothing in the php image since the PHP repository moved from `add-apt-repository ppa:ondrej/php` to packages.sury.org; it stays in the default list |
 | `ca-certificates` | every HTTPS download during the build: the packages.sury.org keyring and repository, the composer installer, NodeSource, ionCube |
 | `curl` | the packages.sury.org keyring in the same layer — the build fails, and no PHP package can be installed; the ionCube download (`php/ioncube/enabled`), NodeSource (`nodejs/embedded/enabled`), the Magento Cloud CLI and n98-magerun downloads |
-| `msmtp` | `mail()` — PHP's `sendmail_path` (`php/sendmail/enabled`), and madock-pro's `mail:setup` |
-| `procps` | madock-pro's SSH access: the sidecar is built on the application image and runs `pgrep` |
+| `msmtp` | `mail()` — PHP's `sendmail_path` (`php/sendmail/enabled`), and an extension's `mail:setup` |
+| `procps` | SSH access added by an extension: the sidecar is built on the application image and runs `pgrep` |
 | `libmcrypt-dev` | the pecl mcrypt build for PHP 7.2–8.3 |
 | extension `cli` | composer's installer and every `madock cli php …` |
 | extension `fpm` | the container's own process — `php-fpm<version>` is its command |
@@ -85,5 +85,5 @@ Checked against the madock and madock-pro code on 2026-10-07.
 |---|---|
 | `locales` | `locale-gen` in the same layer — the build fails without it |
 | `ca-certificates`, `curl` | NodeSource, when `nodejs/embedded/enabled` is on |
-| `procps` | madock-pro's SSH access, as above |
+| `procps` | SSH access added by an extension, as above |
 | `build-essential` | native modules of `pip` and `gem` installs |

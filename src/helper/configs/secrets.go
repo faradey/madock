@@ -147,7 +147,7 @@ func reportCiphertextOf(projectName string, conf map[string]string) {
 func reportEncryptedWithoutProvider(projectName, key string) {
 	secretReportOnce.Do(func() {
 		fmtc.WarningErrLn("A secret in the configuration of project " + projectName + " is encrypted and this edition has no key: " + key)
-		fmtc.WarningErrLn("  It was written by madock-pro. madock passes the stored ciphertext on as it is, so a")
+		fmtc.WarningErrLn("  It was written by a build that holds a key. madock passes the stored ciphertext on as it is, so a")
 		fmtc.WarningErrLn("  database or a mail relay reading it will refuse it and blame its own credentials.")
 		fmtc.WarningErrLn("  Set the value again with `madock config:set` to store it in plain text here.")
 	})
