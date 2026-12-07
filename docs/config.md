@@ -78,7 +78,7 @@ When a project starts relying on something new, say which madock it needs, in
 An older madock then refuses every project command and names the version to
 update to; `madock version` and the other global commands still run. madock
 never writes this key and never creates the file for it — it is the project's
-statement. madock-pro reads `madock_pro/min_version` the same way.
+statement.
 
 Support for old names and old syntax lasts until the next major release and is
 removed in it; `src/helper/deprecation/deprecation.go` lists what is kept and
@@ -223,8 +223,8 @@ file first. It stops a mistake, not a person.
 
 The default is `true`: on a laptop, projects are created and removed all day, and
 a guard that gets in the way there is a guard people learn to switch off.
-madock-pro ships it as `false`, because that edition is the one that runs on
-servers — and the file still has the last word there, so a machine that needs it
+A build made to run on
+servers can ship it as `false` — and the file still has the last word there, so a machine that needs it
 does not need a different binary.
 
 ## Key Configuration Options
@@ -324,7 +324,7 @@ An upload has to pass three limits, and the smallest one wins:
 | Key | Default | What it is | Applied by |
 |---|---|---|---|
 | `db/memory` | `768M` | the database's budget, divided between its buffers in `my.cnf` | db restart |
-| `db/flush_log_at_trx_commit` | `0` | `innodb_flush_log_at_trx_commit` in `my.cnf`, MySQL and MariaDB. `0` writes the redo log about once a second, so a crash of the machine loses up to a second of acknowledged commits; `1` makes each commit durable before it returns; `2` survives the database crashing but not the machine. madock Pro defaults to `1` | db restart |
+| `db/flush_log_at_trx_commit` | `0` | `innodb_flush_log_at_trx_commit` in `my.cnf`, MySQL and MariaDB. `0` writes the redo log about once a second, so a crash of the machine loses up to a second of acknowledged commits; `1` makes each commit durable before it returns; `2` survives the database crashing but not the machine. A machine that runs production can say `1` | db restart |
 | `search/opensearch/heap` | `1g` | the JVM heap | search recreate |
 | `search/opensearch/memory_limit` | `2512m` | the container's limit | search recreate |
 | `search/elasticsearch/heap` | `800m` | the JVM heap | search recreate |
@@ -375,7 +375,7 @@ read stops the proxy, and the proxy serves every project on the machine; check
 
 | Key | Default | What it is |
 |---|---|---|
-| `snapshot/engine` | `tar` | what `snapshot:create`, `snapshot:restore` and `project:clone` copy the databases (`dbdata`, `dbdata2`) with. `tar` stops the project and archives the data directory. Any other value is an engine a build registers — madock Pro adds them; a value this build does not have is refused, not copied with `tar` |
+| `snapshot/engine` | `tar` | what `snapshot:create`, `snapshot:restore` and `project:clone` copy the databases (`dbdata`, `dbdata2`) with. `tar` stops the project and archives the data directory. Any other value is an engine a build registers; a value this build does not have is refused, not copied with `tar` |
 | `snapshot/live` | `auto` | `auto`: an engine whose snapshot is atomic keeps the project running; `stop`: the project is stopped for every snapshot. A project with named volumes the engine leaves to `tar` (search index, Grafana, persisted Redis/RabbitMQ) is stopped either way |
 | `snapshot/keep` | `0` | how many snapshots the project holds; after each `snapshot:create` the oldest are removed beyond it. `0` is no limit. A snapshot its engine will not drop (a clone lives on it) is kept |
 | `clone/muted` | `false` | `true` on a copy that must not act as its source: cron off (and `cron:enable` refused), `mail()` to mailpit. `project:clone --muted` sets it |

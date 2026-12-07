@@ -30,17 +30,37 @@ const osVersionBefore470 = "22.04"
 // its registry config, where `config:set` writes too, and keeps it until
 // somebody changes it.
 //
-// A project is left alone when anything already states its os/version:
+// Where the pin goes, and why it is safe there, follows from how a project's
+// config is put together (configs.GetProjectConfigOnly, then buildProjectConfig):
+// each layer only fills keys the layers before it left unset, in this order —
 //
-//   - projects/config.xml — `config:set --global` put it there for the whole
-//     installation, and it goes on applying to every project
-//   - the installation's config.xml, when it says something other than the new
-//     default. A copy of the shipped file says the new default after the
-//     upgrade and is not anybody's choice; any other value is
-//   - the project's registry config or its own .madock/config.xml, in any scope.
-//     Any scope, not just the active one: the registry layer wins over the
-//     project's own file, so a pin written into the registry would silently
-//     override a value the project keeps for a scope it switches to later
+//  1. the project's own .madock/config.xml (its active scope over its default)
+//  2. the registry config (its active scope over its default)
+//  3. projects/config.xml, then the installation's config.xml, then the
+//     shipped defaults
+//
+// So a value in the registry's default scope cannot override anything the
+// project states for itself — in its own file, or in an active registry scope
+// — and every scope that states nothing inherits it. It only stands in for the
+// defaults, which is exactly the job.
+//
+// A project is left alone only when the pin would change something:
+//
+//   - the registry's default scope already states os/version — that is
+//     somebody's answer, and nothing to do must mean no diff
+//   - projects/config.xml states it (`config:set --global`), or the
+//     installation's config.xml says something other than the new default: the
+//     installation decides for every project, and a registry pin would sit
+//     above it and override it. A copy of the shipped file says the new default
+//     after the upgrade and is nobody's choice
+//
+// 4.7.0 read the layer order backwards — as if the registry beat the project's
+// own file — and so also left alone a project whose own file stated os/version
+// in any scope, and a project whose registry records no path. Both were
+// unnecessary, and two of those cases were harmful: a value kept only for a
+// scope that is not active, and a project with no recorded path whose own file
+// states nothing, both fell through to the new default and moved to 26.04.
+// That is why this runs again for an installation already on 4.7.0.
 //
 // The project's own .madock/config.xml is never written. It is committed to
 // the project's repository, and this is not a rename that has to follow a key.
@@ -51,22 +71,11 @@ func V470() {
 	}
 
 	for _, entry := range configs.ListProjectsIn(execDir) {
-		switch entry.State {
-		case configs.ProjectBrokenLink, configs.ProjectBrokenConfig:
-			continue
-		case configs.ProjectNoPath:
-			// Its own .madock/config.xml cannot be found, so whether it states
-			// os/version cannot be known — and a pin in the registry would win
-			// over a value it does state. Following the new default is what
-			// happens without this migration; overriding a deliberate value is
-			// worse than that.
+		if entry.State == configs.ProjectBrokenLink || entry.State == configs.ProjectBrokenConfig {
 			continue
 		}
 		registry := filepath.Join(execDir, "projects", entry.Name, "config.xml")
-		if statesOSVersion(registry) {
-			continue
-		}
-		if entry.Path != "" && statesOSVersion(filepath.Join(entry.Path, ".madock", "config.xml")) {
+		if registryDefaultStatesOSVersion(registry) {
 			continue
 		}
 		pinOSVersion(registry)
@@ -90,29 +99,19 @@ func installationStatesOSVersion(execDir string) bool {
 	return value != "" && value != shipped
 }
 
-// statesOSVersion reports whether a config file sets os/version in any scope.
-func statesOSVersion(path string) bool {
-	if !paths.IsFileExist(path) {
-		return false
-	}
+// registryDefaultStatesOSVersion reports whether a registry config's default
+// scope already sets os/version — the one place the pin would go.
+func registryDefaultStatesOSVersion(path string) bool {
 	parsed, err := configs.ParseXmlFileSafe(path)
 	if err != nil {
-		// Unreadable: nothing can be known about it, and writing next to a
-		// broken file is not this migration's business.
+		// Unreadable: writing it back would lose what it holds.
 		return true
 	}
-	for key, value := range parsed {
-		_, rest, ok := scopeOf(key)
-		if ok && rest == "os/version" && strings.TrimSpace(value) != "" {
-			return true
-		}
-	}
-	return false
+	return strings.TrimSpace(parsed["scopes/default/os/version"]) != ""
 }
 
-// pinOSVersion writes the old default into a registry config's default scope.
-// The default scope reaches every other scope that does not set its own, and
-// none does — statesOSVersion checked.
+// pinOSVersion writes the old default into a registry config's default scope,
+// where it stands in for the defaults and for nothing else.
 func pinOSVersion(path string) {
 	parsed := configs.ParseXmlFile(path)
 	parsed["scopes/default/os/version"] = osVersionBefore470

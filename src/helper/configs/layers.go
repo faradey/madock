@@ -109,8 +109,8 @@ var errNoLayerExtension = layerExtensionMissing{}
 type layerExtensionMissing struct{}
 
 func (layerExtensionMissing) Error() string {
-	return "keeping a key out on this machine is a madock-pro feature. " +
-		"In this edition the project's committed .madock/config.xml wins every key it declares"
+	return "keeping a key out on this machine is not available in this edition. " +
+		"The project's committed .madock/config.xml wins every key it declares"
 }
 
 // ConfigByScope resolves one scope out of a parsed configuration file, the way

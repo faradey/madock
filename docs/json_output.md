@@ -237,7 +237,7 @@ Image sizes are unique sizes: a layer shared between images is counted once.
 `reclaimable_bytes` is what no container uses — for volumes that is data, not
 cache.
 
-Freeing the space is madock Pro's `disk:clean`; madock itself only reports.
+Freeing the space is left to an extension; madock itself only reports.
 
 ### matrix
 

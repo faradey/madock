@@ -22,7 +22,7 @@ type ControllerGeneralSetup struct {
 	PlatformEdition     string `arg:"--platform-edition" help:"Platform edition"`
 	PlatformVersion     string `arg:"--platform-version" help:"Platform version"`
 	Preset              string `arg:"--preset" help:"Use a preset of the platform, by its version or its name (e.g. '2.4.8', 'lts'); 'madock matrix --platform <platform>' lists them. A preset that matches none is refused"`
-	AllowAdvisory       string `arg:"--allow-advisory" help:"Magento download only: security advisory ids Composer may install past for this project, comma-separated (e.g. PKSA-w9tt-7782-78jx). Written into the project's composer.json as audit.ignore. Never all advisories; refused by madock Pro"`
+	AllowAdvisory       string `arg:"--allow-advisory" help:"Magento download only: security advisory ids Composer may install past for this project, comma-separated (e.g. PKSA-w9tt-7782-78jx). Written into the project's composer.json as audit.ignore. Never all advisories"`
 	Language            string `arg:"-l,--language" help:"Primary language (php, nodejs, python, golang, ruby, none)"`
 	Php                 string `arg:"--php" help:"PHP version"`
 	Python              string `arg:"--python" help:"Python version (custom platform, language python)"`
@@ -107,7 +107,7 @@ type ControllerGeneralConfigUnset struct {
 	attr.Arguments
 	Name    []string `arg:"-n,--name" help:"Parameter name. May be given more than once"`
 	Global  bool     `arg:"-g,--global" help:"Also remove it from the installation-wide config (config.xml and projects/config.xml), which every project reads"`
-	Machine bool     `arg:"-m,--machine" help:"Keep the key out on this machine, even when the project's committed .madock/config.xml sets it (madock-pro)"`
+	Machine bool     `arg:"-m,--machine" help:"Keep the key out on this machine, even when the project's committed .madock/config.xml sets it (not available in every edition)"`
 }
 
 type ControllerGeneralDbExport struct {
@@ -284,7 +284,7 @@ type ControllerGeneralDbInfo struct {
 
 type ControllerGeneralConfigList struct {
 	attr.Arguments
-	Origin bool `arg:"-o,--origin" help:"Say which file each value comes from, and what this machine keeps out (madock-pro)"`
+	Origin bool `arg:"-o,--origin" help:"Say which file each value comes from, and what this machine keeps out"`
 }
 
 type ControllerGeneralTemplateConvert struct {

@@ -27,15 +27,15 @@ func TestWithoutAnExtensionTheLayersMergeUnchanged(t *testing.T) {
 
 // The flag has to say what it cannot do. A command that accepts `--machine`,
 // prints nothing and changes nothing is worse than one that refuses.
-func TestTheFlagSaysWhichEditionDoesIt(t *testing.T) {
+func TestTheFlagSaysThisEditionCannotDoIt(t *testing.T) {
 	RegisterLayerExtension(nil)
 
 	err := DeclareLayerKeyRemoved("someproject", "nginx/hosts/www", "default")
 	if err == nil {
 		t.Fatal("a community build accepted a declaration it cannot honour")
 	}
-	if !strings.Contains(err.Error(), "madock-pro") {
-		t.Errorf("the refusal does not name the edition: %v", err)
+	if !strings.Contains(err.Error(), "not available in this edition") {
+		t.Errorf("the refusal does not say this edition cannot do it: %v", err)
 	}
 	if keys := LayerKeysRemoved("someproject"); keys != nil {
 		t.Errorf("a community build reported keys kept out: %v", keys)

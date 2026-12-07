@@ -89,7 +89,7 @@ default for every platform. They nest the way `config.xml` does:
 | `memcached/memory` | Memcached's cache size, in megabytes with no unit |
 
 These are budgets, not container limits. Every other container limit — CPU and
-memory for any service — is madock Pro's `resources:*`.
+memory for any service — is left to an extension.
 
 A budget is applied when a project's configuration is read, **never written
 into it**, so a change reaches every project of that platform at its next
