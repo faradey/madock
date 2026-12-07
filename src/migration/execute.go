@@ -65,7 +65,10 @@ func Execute(oldAppVersion string) {
 	if olderThan(oldAppVersion, "3.9.8") {
 		versions.V398()
 	}
-	if olderThan(oldAppVersion, "4.7.0") {
+	// 4.7.1, not 4.7.0: the 4.7.0 version of this migration skipped projects it
+	// should have pinned, so it runs again on installations already on 4.7.0.
+	// It is safe to repeat: a project it pinned is left alone the second time.
+	if olderThan(oldAppVersion, "4.7.1") {
 		versions.V470()
 	}
 }

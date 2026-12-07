@@ -1,3 +1,21 @@
+**v4.7.1**
+
+Fixed:
+- **The 4.7.0 migration that keeps existing projects on Ubuntu 22.04 skipped two kinds of project, which then moved to 26.04 at their next rebuild:**
+  - a project that stated `os/version` only for a scope that is not active;
+  - a project whose registry records no path.
+- The migration was written as if the registry config overrode the project's own `.madock/config.xml`. It is the other way round: each layer only fills what the layers before it left unset, and the project's own file comes first. The 4.7.0 notes repeat the mistake ("a registry value would override it").
+- What it does now: it writes `22.04` into the registry's default scope of every project, unless that scope already states `os/version` or the installation decides it (`projects/config.xml`, or an installation `config.xml` that differs from the shipped default). A value written there only stands in for the defaults, so it cannot override anything a project states for itself.
+- It runs again on installations already on 4.7.0, and a project it pinned is left alone the second time. A project of the two kinds above that was rebuilt on 26.04 under 4.7.0 goes back to 22.04 at its next rebuild; set `os/version` to `26.04` to keep it.
+
+Tests, each proven by breaking the code. Every one reads the outcome through the project config madock builds, not through which file was written:
+- The two cases above build on 22.04. Run against the 4.7.0 logic, both fail and report 26.04.
+- A project relying on the default is pinned, and its own file is untouched. Broken by never writing the pin.
+- A value already in the registry is kept, with no diff. Broken by ignoring it.
+- `projects/config.xml` still decides. Broken by ignoring it.
+- The installation's `config.xml` decides only when it differs from the shipped default. Broken by letting any value decide.
+- A second run changes nothing. A control test checks that, without the migration, a project builds on the shipped default.
+
 **v4.7.0**
 
 Changed:
