@@ -126,7 +126,7 @@ func rowsFile(w *output.Writer) *os.File {
 
 // answerRows writes {"success": true, "data": <the rows>}. db:execute answered
 // the bare array until 4.5.17, the one --json command outside the response
-// format every other one follows (found by the Indemorio engine, 2026-10-23).
+// format every other one follows (found by a tool that drives madock, 2026-10-23).
 func answerRows(w *output.Writer, rows *os.File) {
 	if _, err := rows.Seek(0, 0); err != nil {
 		w.Fail("%v", err)

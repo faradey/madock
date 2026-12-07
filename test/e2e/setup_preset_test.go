@@ -11,7 +11,7 @@ import (
 // TestAnUnmatchedPresetIsRefused — `setup -y --preset magento-247`, the example
 // the help gave, matched no preset, and setup warned and went on with manual
 // configuration; under -y that is the defaults, so a script asking for 2.4.7
-// got 2.4.9 (found by the Indemorio engine, 2026-10-25). Refused now, before
+// got 2.4.9 (found by a tool that drives madock, 2026-10-25). Refused now, before
 // anything is written, naming the presets that exist.
 func TestAnUnmatchedPresetIsRefused(t *testing.T) {
 	p := newProject(t, "e2epreset")

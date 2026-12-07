@@ -13,7 +13,7 @@ import (
 
 // TestStatusListsAWorkerThatStopped — a worker that refused to start used to be
 // missing from `madock status` altogether, because `compose ps` lists running
-// containers only: the role looked absent, not failed (Indemorio IND-11). A
+// containers only: the role looked absent, not failed. A
 // stopped worker-<name> is now listed with its state and exit code, in the text
 // and in --json; other stopped services stay out as before.
 func TestStatusListsAWorkerThatStopped(t *testing.T) {

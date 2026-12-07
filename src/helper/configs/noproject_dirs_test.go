@@ -9,7 +9,7 @@ import (
 // Asking from a directory that is no project leaves nothing in the
 // installation. It created projects/<dir>/docker/{nginx,php} for every such
 // directory, so a `config:set --global` from a home directory registered an
-// empty project shell named after it (Indemorio IND-14).
+// empty project shell named after it.
 func TestAQuestionOutsideAProjectCreatesNothing(t *testing.T) {
 	tmpExec := t.TempDir()
 	t.Setenv("MADOCK_EXEC_DIR", tmpExec)

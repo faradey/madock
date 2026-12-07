@@ -4,7 +4,7 @@ import "testing"
 
 // One program is exec'd; anything the shell has to interpret is left to it.
 // `exec a && b` never runs b, and `exec set -a; …` fails on exec set — the
-// Indemorio engine's workers load their .env exactly that way (IND-11).
+// workers of a tool that drives madock load their .env exactly that way.
 func TestAWorkerCommandWithShellSyntaxIsNotExeced(t *testing.T) {
 	for cmd, want := range map[string]string{
 		"php artisan queue:work redis":                    "exec php artisan queue:work redis",

@@ -38,7 +38,7 @@ type Definition struct {
 	// outside a project all the same, by the check that guards the project half
 	// of the command, so on a fresh server — the one place nothing is a project
 	// yet — madock Pro's `machine/zfs/root` and `snapshot/engine` could not be set
-	// through madock at all (Indemorio IND-14). Exact tokens only, and nothing
+	// through madock at all. Exact tokens only, and nothing
 	// after a `--`, the rule --help and --json follow.
 	GlobalWith []string
 

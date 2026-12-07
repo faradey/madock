@@ -21,8 +21,7 @@ func init() {
 }
 
 // A snapshot an engine took leaves engine.json alone in its directory, so
-// size_bytes is a few dozen bytes for gigabytes of database (Indemorio
-// IND-15). The engine's own figure comes back as engine_bytes; an engine that
+// size_bytes is a few dozen bytes for gigabytes of database. The engine's own figure comes back as engine_bytes; an engine that
 // cannot say gives none, rather than a zero that reads as an empty snapshot.
 func TestAnEngineSnapshotReportsTheEnginesSize(t *testing.T) {
 	dir := snapshotDir(t)

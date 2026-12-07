@@ -237,8 +237,8 @@ func reset() {
 //
 // Extension point for madock-pro: a snapshot an engine took leaves only
 // engine.json in its directory, so the size madock sums from the directory is
-// the size of that marker — a few dozen bytes for a snapshot of gigabytes
-// (Indemorio IND-15). An engine that implements this reports the real figure,
+// the size of that marker — a few dozen bytes for a snapshot of gigabytes.
+// An engine that implements this reports the real figure,
 // which --json gives as engine_bytes.
 type Sizer interface {
 	SnapshotBytes(p Project, ref string) (int64, error)

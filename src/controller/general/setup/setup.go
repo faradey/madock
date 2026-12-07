@@ -115,7 +115,7 @@ func Execute() {
 		// --platform named, no version: the version is still the code's. It
 		// was not read at all here, so `setup --platform magento2` on a
 		// 2.4.8-p5 shop got the newest release's defaults — PHP 8.5, which the
-		// shop's lock refuses (found by the Indemorio engine, 2026-10-25). A
+		// shop's lock refuses (found by a tool that drives madock, 2026-10-25). A
 		// version given on the command line is left alone: the platform's
 		// handler would otherwise prefer the detected one.
 		detection := detect.Detect(paths.GetRunDirPath())

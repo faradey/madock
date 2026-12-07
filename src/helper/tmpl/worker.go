@@ -16,7 +16,7 @@ var shellSyntax = regexp.MustCompile("[;&|<>`\\n]|\\$\\(|^\\s*(set|cd|export|sou
 // and gets the signals compose sends. A command with shell syntax in it cannot
 // be: `exec a && b` replaces the shell with a and never runs b, and
 // `exec set -a; . ./.env; php artisan queue:work` fails on `exec set`. Found by
-// the Indemorio engine (IND-11), whose workers load their .env first. Those
+// a tool that drives madock, whose workers load their .env first. Those
 // are run by the shell as written.
 //
 // The result goes inside a double-quoted YAML string that compose then reads,

@@ -12,7 +12,7 @@ import (
 // setup warned "not found, proceeding with manual configuration" and went on,
 // and under --yes manual configuration is the defaults: `--preset magento-247`
 // — the example the help itself gave, which matches nothing — installed
-// Magento 2.4.9 without a word (found by the Indemorio engine, 2026-10-25). A
+// Magento 2.4.9 without a word (found by a tool that drives madock, 2026-10-25). A
 // script names a preset to get that preset; anything else is a refusal.
 func Unmatched(name, platform string) string {
 	var lines []string
