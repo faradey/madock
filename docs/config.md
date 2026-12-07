@@ -235,6 +235,7 @@ does not need a different binary.
 | `nginx/enabled` | Give the project a web server — see below | `true` |
 | `language` | Programming language for custom platform (`php`, `nodejs`, `python`, `golang`, `ruby`, `none`) | `php` |
 | `timezone` | Container timezone | `UTC` |
+| `os/version` | Ubuntu release of the images madock builds itself (php, python, ruby, none). Projects that existed before 4.7.0 and never set it were pinned to `22.04` by the upgrade, in their registry config; setting it is how one moves | `26.04` |
 | `php/enabled` | Enable PHP container | `false` (set `true` by setup for PHP-based platforms) |
 | `php/version` | PHP version | `8.2` |
 | `nodejs/enabled` | Standalone Node.js container | `false` |
@@ -245,9 +246,9 @@ does not need a different binary.
 | `nodejs/browser_libs` | Install the shared libraries a headless browser needs, in the standalone Node.js container | `false` |
 | `nodejs/embedded/browser_libs` | The same for the application container, whatever its language (needs `nodejs/embedded/enabled`) | `false` |
 | `php/browser_libs` | Old name of `nodejs/embedded/browser_libs`, still read | `false` |
-| `python/version` | Python version (custom platform) | `3.12` |
+| `python/version` | Python version (custom platform), installed by uv as a prebuilt CPython. Empty keeps the distribution's `python3` | `3.12` (written by setup) |
 | `go/version` | Go version (custom platform) | `1.22` |
-| `ruby/version` | Ruby version (custom platform) | `3.3` |
+| `ruby/version` | Ruby version (custom platform), compiled by ruby-build: a series (`3.3`) takes its newest stable release, an exact version is taken as given. Empty keeps the distribution's Ruby | `3.3` (written by setup) |
 | `output/quiet` | Hold back Docker's own output on the commands that have a quiet mode; a failed step prints its error, and a long output's bulk goes to a file. For agents and scripts reading the output — see [quiet_mode.md](quiet_mode.md) | `false` |
 
 ## Limits, php.ini, memory and the proxy

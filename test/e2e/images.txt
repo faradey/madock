@@ -29,7 +29,7 @@
 # missing here is a pull that is still being paid for.
 
 axllent/mailpit:v1.31.0
-ubuntu:22.04
+ubuntu:26.04
 
 # Added 2026-08-29 from the first run of the list above, which is exactly what
 # the "Images this job actually used" step is for: the shards reported three

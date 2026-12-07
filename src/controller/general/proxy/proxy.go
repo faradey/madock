@@ -9,6 +9,7 @@ import (
 	"github.com/faradey/madock/v4/src/helper/cli/arg_struct"
 	"github.com/faradey/madock/v4/src/helper/cli/attr"
 	"github.com/faradey/madock/v4/src/helper/cli/fmtc"
+	"github.com/faradey/madock/v4/src/helper/cli/output"
 	configs2 "github.com/faradey/madock/v4/src/helper/configs"
 	"github.com/faradey/madock/v4/src/helper/docker"
 	"github.com/faradey/madock/v4/src/helper/paths"
@@ -44,11 +45,12 @@ func init() {
 		ArgsType: new(arg_struct.ControllerGeneralProxy),
 	})
 	command.Register(&command.Definition{
-		Aliases:  []string{"proxy:reload"},
-		Handler:  ExecuteReload,
-		Help:     "Regenerate the proxy config and reload it in place, without downtime",
-		Category: "proxy",
-		ArgsType: new(arg_struct.ControllerGeneralProxy),
+		Aliases:    []string{"proxy:reload"},
+		Handler:    ExecuteReload,
+		Help:       "Regenerate the proxy config and reload it in place, without downtime. Supports --json (-j): data.reloaded, and on failure data.reason (no_project_running, proxy_disabled, proxy_not_running, reload_refused)",
+		Category:   "proxy",
+		ArgsType:   new(arg_struct.ControllerGeneralProxy),
+		JSONOutput: true,
 		// Global: the configuration it regenerates is the machine's, not the
 		// project's — one proxy for every project, and general settings such
 		// as the rate limits or the realip addresses change outside any of them.
@@ -185,23 +187,98 @@ func Execute(flag string) {
 //
 // Run inside a project it renders on that project's behalf; anywhere else on
 // behalf of a running one, since the render needs a project that exists.
+//
+// With --json stdout carries one document (output.Writer's contract): on
+// success data.reloaded is true; on failure data.reason says which failure it
+// was, so a program never has to read the sentence meant for a person.
 func ExecuteReload() {
-	attr.Parse(new(arg_struct.ControllerGeneralProxy))
+	args := attr.Parse(new(arg_struct.ControllerGeneralProxy)).(*arg_struct.ControllerGeneralProxy)
+	var w *output.Writer
+	if args.Json {
+		w = output.Begin()
+	}
 
-	inProject := configs2.IsHasConfig("")
-	current := ""
-	if inProject {
-		current = configs2.GetProjectName()
-		if configs2.GetCurrentProjectConfig()["proxy/enabled"] != "true" {
-			fmtc.WarningLn("Proxy service is disabled. Run 'madock service:enable proxy' to enable it")
+	res := reload(reloadDeps{
+		project: func() (string, bool) {
+			if !configs2.IsHasConfig("") {
+				return "", true
+			}
+			return configs2.GetProjectName(), configs2.GetCurrentProjectConfig()["proxy/enabled"] == "true"
+		},
+		active:       paths.GetActiveProjects,
+		rerender:     docker.RerenderProxy,
+		proxyRunning: docker.IsProxyRunning,
+	})
+
+	if res.Reason == "" {
+		if w != nil {
+			w.Print(ReloadJSON{Reloaded: true, Project: res.Project})
 			return
 		}
+		fmtc.SuccessLn("Done")
+		return
 	}
-	name, ok := reloadTarget(current, func() []string { return paths.GetActiveProjects() })
+	if w != nil {
+		w.FailWith(ReloadJSON{Reason: res.Reason, Project: res.Project}, "%s", res.Message)
+		return
+	}
+	fmtc.ErrorLn(res.Message)
+	fmtc.ToDoLn(res.ToDo)
+	os.Exit(1)
+}
+
+// The values of data.reason in proxy:reload --json. They are an interface: a
+// program branches on them (a server tool that runs the reload before any
+// project has started treats no_project_running as "nothing to apply yet").
+// They are never renamed; a new failure gets a new value. The sentences beside
+// them are for people and may be reworded freely.
+const (
+	ReasonNoProjectRunning = "no_project_running"
+	ReasonProxyDisabled    = "proxy_disabled"
+	ReasonProxyNotRunning  = "proxy_not_running"
+	ReasonReloadRefused    = "reload_refused"
+)
+
+// ReloadJSON is the data of proxy:reload --json, on success and on failure.
+type ReloadJSON struct {
+	Reloaded bool   `json:"reloaded"`
+	Reason   string `json:"reason,omitempty"`
+	Project  string `json:"project,omitempty"` // whose behalf the render ran on
+}
+
+// reloadDeps is what the reload asks the machine, replaceable in tests.
+type reloadDeps struct {
+	// project is the project the command runs in ("" outside one) and whether
+	// the proxy is enabled for it.
+	project      func() (name string, proxyEnabled bool)
+	active       func() []string
+	rerender     func(project string) error
+	proxyRunning func() bool
+}
+
+// reloadResult is what happened: Reason is empty on success.
+type reloadResult struct {
+	Reason  string
+	Message string
+	ToDo    string
+	Project string
+}
+
+// reload decides and does the reload; ExecuteReload only says the outcome.
+func reload(d reloadDeps) reloadResult {
+	current, enabled := d.project()
+	if current != "" && !enabled {
+		// It used to warn and exit 0: a reload that did not happen read as one
+		// that did, to a script and to the exit status alike.
+		return reloadResult{Reason: ReasonProxyDisabled, Project: current,
+			Message: "Proxy service is disabled for this project, so nothing was reloaded",
+			ToDo:    "Run madock service:enable proxy to enable it"}
+	}
+	name, ok := reloadTarget(current, d.active)
 	if !ok {
-		fmtc.ErrorLn("No project is running, so the proxy has nothing to serve and was not reloaded")
-		fmtc.ToDoLn("Run madock start in a project, or madock proxy:reload inside one")
-		os.Exit(1)
+		return reloadResult{Reason: ReasonNoProjectRunning,
+			Message: "No project is running, so the proxy has nothing to serve and was not reloaded",
+			ToDo:    "Run madock start in a project, or madock proxy:reload inside one"}
 	}
 
 	// The reload cannot create what it needs: it execs inside a container that
@@ -209,13 +286,16 @@ func ExecuteReload() {
 	// written but not applied, and "Done" would report the intent instead of
 	// what happened — the caller (a script, or a person who has just changed a
 	// host) would carry on believing the proxy serves the new config.
-	if err := docker.RerenderProxy(name); err != nil {
-		message, todo := reloadRefusal(docker.IsProxyRunning())
-		fmtc.ErrorLn(message)
-		fmtc.ToDoLn(todo)
-		os.Exit(1)
+	if err := d.rerender(name); err != nil {
+		running := d.proxyRunning()
+		message, todo := reloadRefusal(running)
+		reason := ReasonReloadRefused
+		if !running {
+			reason = ReasonProxyNotRunning
+		}
+		return reloadResult{Reason: reason, Message: message, ToDo: todo, Project: name}
 	}
-	fmtc.SuccessLn("Done")
+	return reloadResult{Project: name}
 }
 
 // reloadTarget is whose behalf proxy:reload renders on: the project it runs in,

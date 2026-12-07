@@ -320,6 +320,37 @@ words in the error, and takes what it had made with it: the project directory,
 its runtime, its containers, volumes and networks, and the directory beside the
 source when the clone created it.
 
+### proxy:reload
+
+Regenerates the shared proxy's configuration and reloads nginx in place; the
+nginx output goes to stderr. Success:
+
+```json
+{"success": true, "data": {"reloaded": true, "project": "shop"}}
+```
+
+`project` is the project the render ran on behalf of. A failure exits 1 and
+says which failure it was in `data.reason`:
+
+```json
+{"success": false, "error": "No project is running, so the proxy has nothing to serve and was not reloaded", "data": {"reloaded": false, "reason": "no_project_running"}}
+```
+
+| `reason` | Meaning |
+|---|---|
+| `no_project_running` | Run outside a project with no project running: there is nothing to render on behalf of. On a fresh server this means "nothing to apply yet" |
+| `proxy_disabled` | Run in a project whose proxy is off (`proxy/enabled`) |
+| `proxy_not_running` | The proxy container is down; `madock proxy:start` |
+| `reload_refused` | nginx rejected the new configuration and keeps serving the previous one |
+
+Branch on `reason`, never on `error`: the reasons are never renamed and a new
+failure gets a new value, while the sentence is written for people and may
+change.
+
+```bash
+madock proxy:reload --json | jq -r '.data.reason // "reloaded"'
+```
+
 ### project:list — no envelope
 
 `project:list --json` is the one exception: it prints a bare array, one object

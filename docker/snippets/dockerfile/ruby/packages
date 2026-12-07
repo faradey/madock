@@ -1,3 +1,35 @@
+# The Ruby the project asked for, not the one the distribution carries.
+#
+# Until 4.7.0 this was `apt-get install ruby-full`, and ruby/version was asked
+# by setup, written into the config and read by nothing: the image got whatever
+# Ruby the Ubuntu release shipped. ruby-build compiles the release asked for,
+# on any Ubuntu and either architecture; the layer is cached, so the minutes it
+# takes are paid once per version, not per rebuild.
+#
+# A version may be given as a series ("3.3") or exactly ("3.3.8"). A series
+# takes its newest stable release that this ruby-build knows, which is why
+# ruby-build is pinned: the same tag resolves "3.3" the same way on every build.
+#
+# A project that names no version keeps the distribution's Ruby, as before.
+{{{- if .ruby.version}}}
+RUN set -eux; \
+    apt-get install -y autoconf patch libssl-dev libyaml-dev libreadline-dev zlib1g-dev libgmp-dev libffi-dev libncurses-dev; \
+    git clone --depth 1 --branch v20261204.1 https://github.com/rbenv/ruby-build.git /tmp/ruby-build; \
+    PREFIX=/usr/local /tmp/ruby-build/install.sh; \
+    rm -rf /tmp/ruby-build; \
+    want="{{{.ruby.version}}}"; \
+    if ruby-build --definitions | grep -qx "$want"; then \
+        full="$want"; \
+    else \
+        full="$(ruby-build --definitions | grep -E "^$(printf '%s' "$want" | sed 's/\./\\./g')\.[0-9]+$" | sort -V | tail -1)"; \
+    fi; \
+    [ -n "$full" ] || { echo "madock: ruby/version asks for $want, which this ruby-build does not know"; exit 1; }; \
+    MAKE_OPTS="-j$(nproc)" ruby-build "$full" /usr/local; \
+    rm -rf /tmp/ruby-build.*; \
+    got="$(ruby -e 'print RUBY_VERSION')"; \
+    [ "$got" = "$full" ] || { echo "madock: ruby/version asks for $want ($full), the image got $got"; exit 1; }
+{{{- else}}}
 RUN apt-get install -y ruby-full
+{{{- end}}}
 
 RUN gem install bundler

@@ -159,9 +159,27 @@ func (t *ConfigLines) Set(name, value string) {
 	}
 }
 
+// isProjectName reports whether a name can be a directory under projects/. The
+// base name of a filesystem root is not: "/" on Unix, "\" on Windows, and "."
+// for an empty path.
+func isProjectName(name string) bool {
+	return name != "" && name != "." && name != ".." && !strings.ContainsAny(name, `/\`)
+}
+
 func IsHasConfig(projectName string) bool {
 	if projectName == "" {
 		projectName = GetProjectName()
+	}
+
+	// The filesystem root is never a project. Its base name is "/" itself, so
+	// the runtime config path below came out as projects///config.xml — that is,
+	// projects/config.xml, the installation's own settings, which exists on
+	// every installation. Every command run from `/` then took the root for a
+	// registered project: proxy:reload set up a CA and answered "the proxy is
+	// not running" instead of "no project is running" (measured on a server,
+	// 2026-12-07, madock 4.6.13).
+	if !isProjectName(projectName) {
+		return false
 	}
 
 	runtimeConfigPath := paths.GetExecDirPath() + "/projects/" + projectName + "/config.xml"

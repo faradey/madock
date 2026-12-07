@@ -111,6 +111,29 @@ func goldenCases() []goldenCase {
 			},
 		},
 		{
+			// The Python the project names, installed by uv. Before 4.7.0
+			// python/version was read by nothing and the image got the
+			// distribution's python3.
+			name: "custom-python-version",
+			overrides: map[string]string{
+				"platform":       "custom",
+				"language":       "python",
+				"php/enabled":    "false",
+				"python/version": "3.12",
+			},
+		},
+		{
+			// The Ruby the project names, compiled by ruby-build; same story
+			// as Python.
+			name: "custom-ruby-version",
+			overrides: map[string]string{
+				"platform":     "custom",
+				"language":     "ruby",
+				"php/enabled":  "false",
+				"ruby/version": "3.3",
+			},
+		},
+		{
 			// Two databases. The credentials of the second one are its own —
 			// reading them from db/* is a defect this pins.
 			name: "magento2-db2",

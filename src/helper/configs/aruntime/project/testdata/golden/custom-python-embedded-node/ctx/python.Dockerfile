@@ -38,11 +38,27 @@ RUN apt-get clean && apt-get -y --allow-releaseinfo-change update && apt-get ins
 # tzdata the link dangles, exactly as it did when it was written first.
 RUN ln -snf /usr/share/zoneinfo/UTC /etc/localtime && echo UTC > /etc/timezone
 
+# The Python the project asked for, not the one the distribution carries.
+#
+# Until 4.7.0 this was `apt-get install python3`, and python/version was asked
+# by setup, written into the config and read by nothing: the image got 3.10 on
+# Ubuntu 22.04 and 3.14 on 26.04, whatever the project said. uv installs a
+# prebuilt CPython (python-build-standalone) of any release from 3.8 on, for
+# amd64 and arm64 alike, in seconds and on any Ubuntu — a PPA would tie the
+# offer to the releases somebody packaged for this exact distribution.
+#
+# uv is copied from its own image at a pinned tag: the same binary on every
+# build, and nothing piped from the network into a shell.
+#
+# A project that names no version keeps the distribution's Python, as before:
+# setup writes python/version for every custom Python project, so only one
+# written by hand or before setup asked lands here.
 RUN apt-get install -y \
     python3 \
     python3-pip \
     python3-venv \
     python3-dev
+
 
 # The image is checked for the Node it was asked for, not for "a Node".
 #
