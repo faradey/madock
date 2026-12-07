@@ -218,8 +218,11 @@ func SyncProxyFiles() ([]string, error) {
 	// services: that is the path whose stdin was seen to reach the container.
 	out, err := exec.Command("docker", "compose", "-f", paths.ProxyDockerCompose(), "ps", "-q", "nginx").Output()
 	id := strings.TrimSpace(string(out))
-	if err != nil || id == "" {
+	if err != nil {
 		return nil, fmt.Errorf("the proxy container is not running (%v)", err)
+	}
+	if id == "" {
+		return nil, fmt.Errorf("the proxy container is not running")
 	}
 	return syncMounts(execRun("exec", "-i", id), mounts, readOnlyWait)
 }
