@@ -1,3 +1,16 @@
+**v4.6.14**
+
+Added:
+- **`proxy:reload --json`.** stdout carries one document, with the exit status agreeing with `success`, like the other commands that take `--json`.
+  - On success: `data.reloaded` is `true`, and `data.project` names the project the render ran on behalf of.
+  - On failure: `data.reloaded` is `false` and `data.reason` says which failure it was: `no_project_running`, `proxy_disabled`, `proxy_not_running` or `reload_refused`. These values are for programs and are never renamed; a new failure gets a new value. The sentences printed for people may be reworded.
+  - The reason for it: a tool that runs the reload on a server before any project has started has to tell "nothing to apply yet" from a failed reload. Without `--json` the only way was to match the English sentence in stdout.
+
+Changed:
+- **`proxy:reload` inside a project whose proxy is disabled exits 1.** It used to warn and exit 0, so a reload that did not happen read as one that did.
+
+Tests, each proven by breaking the code: every outcome has its own reason (renaming `no_project_running`, giving a stopped proxy `reload_refused`, and dropping the disabled-proxy check each fail it); the JSON field names are fixed.
+
 **v4.6.13**
 
 Changed:

@@ -269,7 +269,7 @@ see `allow_destructive_commands` in [config.md](config.md). madock-pro ships it 
 * `proxy:rebuild`   Rebuild a proxy server
 
 
-* `proxy:reload`   Regenerate the proxy configuration from every project and the general settings, and reload nginx in place without downtime. Runs anywhere: inside a project it renders on that project's behalf, outside one on behalf of a running project. Use it after changing a general proxy setting (rate or connection limits, worker settings); `proxy:rebuild` applies the same and takes the proxy down meanwhile
+* `proxy:reload`   Regenerate the proxy configuration from every project and the general settings, and reload nginx in place without downtime. Runs anywhere: inside a project it renders on that project's behalf, outside one on behalf of a running project. Use it after changing a general proxy setting (rate or connection limits, worker settings); `proxy:rebuild` applies the same and takes the proxy down meanwhile. With `--json` stdout carries one document: `{"success": true, "data": {"reloaded": true, "project": "<name>"}}`, or `{"success": false, "error": "…", "data": {"reloaded": false, "reason": "…"}}` with exit 1. `data.reason` is meant for programs and is never renamed: `no_project_running` (nothing to render on behalf of), `proxy_disabled` (run in a project whose proxy is off), `proxy_not_running` (the proxy container is down), `reload_refused` (nginx rejected the configuration and keeps serving the previous one)
 
 
 * `proxy:prune`   Prune a proxy server
