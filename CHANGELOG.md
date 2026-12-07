@@ -1,15 +1,44 @@
-**v4.6.14**
+**v4.7.0**
+
+Changed:
+- **New projects are built on Ubuntu 26.04.** `os/version` defaults to `26.04` instead of `22.04`. It is the base of every image madock builds itself: php, python, ruby and none.
+  - Measured on a clean VM before the change, with each image built by `madock setup`:
+    - every PHP version madock offers (8.6, 8.5, 8.4, 8.3, 8.2, 8.1, 8.0, 7.4) builds and runs `php -v`;
+    - python, ruby and none build;
+    - so does a php image with Node from NodeSource and the headless-browser libraries.
+- **The custom python and ruby images install the version the project names.** Until now `python/version` and `ruby/version` were asked by setup, written into the config and read by nothing: the image got the distribution's interpreter, Python 3.10 and Ruby 3.0 on 22.04.
+  - Python comes from uv (pinned 0.13.13) as a prebuilt CPython; `python3`, `python` and `pip` point at it, and `venv` works.
+  - Ruby is compiled by ruby-build (pinned v20261204.1). A series such as `3.3` takes its newest stable release; an exact `3.3.8` is taken as given.
+  - Each build checks that it got the version asked for and fails with both versions named if not.
+  - A project with no `python/version` or `ruby/version` keeps the distribution's interpreter, as before.
+  - **An existing custom python or ruby project changes interpreter at its next rebuild** if setup wrote a version for it — every one set up by madock has one, 3.12 or 3.3 unless chosen otherwise. A virtualenv made with the old interpreter has to be recreated.
+  - Measured on 26.04, each built by `madock setup` on a clean VM: Python 3.14, 3.13, 3.12 and 3.11 in 28–41 s each, `pip` and `venv` working; Ruby 3.4, 3.3, 3.2 and 3.1 in 169–300 s each, bundler installed (2.6.9 on 3.1, 4.1.1 on the others). The compile is paid once per version: the layer is cached.
+- **`proxy:reload` inside a project whose proxy is disabled exits 1.** It used to warn and exit 0, so a reload that did not happen read as one that did.
 
 Added:
+- **Existing projects stay on the Ubuntu they were built on.** On the first run of 4.7.0 a migration writes `os/version` `22.04` into the registry config of every project that relied on the old default. Their next rebuild produces the same operating system as the last one. To move a project, set `os/version`.
+  - A project is left alone when something already states its `os/version`:
+    - `projects/config.xml` (`config:set --global`);
+    - the installation's `config.xml`, when it says something other than the new default;
+    - the project's registry config or its own `.madock/config.xml`, in any scope.
+  - A project whose registry records no path is left alone too: its own file cannot be read, and a registry value would override it.
+  - The project's own `.madock/config.xml` is never written.
+- **`setup --python`, `--ruby` and `--go`**, like `--php`: a custom project in one line, without the prompt. `setup -y` used to write the default every time.
 - **`proxy:reload --json`.** stdout carries one document, with the exit status agreeing with `success`, like the other commands that take `--json`.
   - On success: `data.reloaded` is `true`, and `data.project` names the project the render ran on behalf of.
   - On failure: `data.reloaded` is `false` and `data.reason` says which failure it was: `no_project_running`, `proxy_disabled`, `proxy_not_running` or `reload_refused`. These values are for programs and are never renamed; a new failure gets a new value. The sentences printed for people may be reworded.
   - The reason for it: a tool that runs the reload on a server before any project has started has to tell "nothing to apply yet" from a failed reload. Without `--json` the only way was to match the English sentence in stdout.
 
-Changed:
-- **`proxy:reload` inside a project whose proxy is disabled exits 1.** It used to warn and exit 0, so a reload that did not happen read as one that did.
+Fixed:
+- **madock run from `/` took the filesystem root for a registered project.** The base name of `/` is `/`, so the project's config path came out as `projects/config.xml` — the installation's own settings, present on every installation. Every command run from `/` acted on a project called `/`: `proxy:reload` created a CA, asked certutil a question, and answered "the proxy is not running" instead of "no project is running". Seen on a server running 4.6.13. The root is now never a project; run from `/`, `proxy:reload --json` answers `no_project_running`, and with a project running, reloads it.
+- `proxy:reload` with the proxy stopped printed `the proxy container is not running (<nil>)` on stderr.
 
-Tests, each proven by breaking the code: every outcome has its own reason (renaming `no_project_running`, giving a stopped proxy `reload_refused`, and dropping the disabled-proxy check each fail it); the JSON field names are fixed.
+Tests, each proven by breaking the code:
+- The migration: an unpinned project is pinned and its own file is untouched (broken by not writing the pin); a value in a scope that is not active stops the pin (broken by checking only the default scope); `projects/config.xml` stops it (broken by ignoring it); the installation's `config.xml` stops it only when it disagrees with the shipped default (broken by letting any value stop it); a project with no recorded path is left alone (broken by dropping that case).
+- `proxy:reload --json`: every outcome has its own reason (renaming `no_project_running`, giving a stopped proxy `reload_refused`, and dropping the disabled-proxy check each fail it); the JSON field names are fixed.
+- Rendered images for a project naming Python 3.12 and one naming Ruby 3.3 are pinned as golden files. Broken by installing a fixed 3.14 and by never taking the Ruby branch: both fail.
+- `setup --python`, `--ruby` and `--go` write the version given. Broken by ignoring `--python`.
+- The filesystem root is not a project, and asking from it creates nothing in the installation. Broken by dropping the check: the test reports project name `/`, exactly as on the server.
 
 **v4.6.13**
 

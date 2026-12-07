@@ -25,6 +25,9 @@ type ControllerGeneralSetup struct {
 	AllowAdvisory       string `arg:"--allow-advisory" help:"Magento download only: security advisory ids Composer may install past for this project, comma-separated (e.g. PKSA-w9tt-7782-78jx). Written into the project's composer.json as audit.ignore. Never all advisories; refused by madock Pro"`
 	Language            string `arg:"-l,--language" help:"Primary language (php, nodejs, python, golang, ruby, none)"`
 	Php                 string `arg:"--php" help:"PHP version"`
+	Python              string `arg:"--python" help:"Python version (custom platform, language python)"`
+	Ruby                string `arg:"--ruby" help:"Ruby version (custom platform, language ruby)"`
+	Go                  string `arg:"--go" help:"Go version (custom platform, language golang)"`
 	Db                  string `arg:"--db" help:"DB version"`
 	DbType              string `arg:"--db-type" help:"DB engine: mariadb, mysql, postgresql, mongodb"`
 	Composer            string `arg:"--composer" help:"Composer version"`

@@ -163,19 +163,34 @@ func setupNodeJsTools(toolsDefVersions *versions.ToolsVersions, args *arg_struct
 	}
 }
 
-func setupPythonTools(toolsDefVersions *versions.ToolsVersions, _ *arg_struct.ControllerGeneralSetup) {
+// The three below take a version from the command line the way --php does, so
+// a script or an agent can set up a project in one line. Until 4.7.0 there was
+// no flag, and `setup -y` always wrote the default.
+func setupPythonTools(toolsDefVersions *versions.ToolsVersions, args *arg_struct.ControllerGeneralSetup) {
+	if args.Python != "" {
+		toolsDefVersions.Python = args.Python
+		return
+	}
 	defVersions := languages.GetDefaultVersions("python")
 	toolsDefVersions.Python = defVersions["python/version"]
 	tools.PythonVersion(&toolsDefVersions.Python)
 }
 
-func setupGolangTools(toolsDefVersions *versions.ToolsVersions, _ *arg_struct.ControllerGeneralSetup) {
+func setupGolangTools(toolsDefVersions *versions.ToolsVersions, args *arg_struct.ControllerGeneralSetup) {
+	if args.Go != "" {
+		toolsDefVersions.Golang = args.Go
+		return
+	}
 	defVersions := languages.GetDefaultVersions("golang")
 	toolsDefVersions.Golang = defVersions["go/version"]
 	tools.GoVersion(&toolsDefVersions.Golang)
 }
 
-func setupRubyTools(toolsDefVersions *versions.ToolsVersions, _ *arg_struct.ControllerGeneralSetup) {
+func setupRubyTools(toolsDefVersions *versions.ToolsVersions, args *arg_struct.ControllerGeneralSetup) {
+	if args.Ruby != "" {
+		toolsDefVersions.Ruby = args.Ruby
+		return
+	}
 	defVersions := languages.GetDefaultVersions("ruby")
 	toolsDefVersions.Ruby = defVersions["ruby/version"]
 	tools.RubyVersion(&toolsDefVersions.Ruby)

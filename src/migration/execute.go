@@ -65,4 +65,7 @@ func Execute(oldAppVersion string) {
 	if olderThan(oldAppVersion, "3.9.8") {
 		versions.V398()
 	}
+	if olderThan(oldAppVersion, "4.7.0") {
+		versions.V470()
+	}
 }

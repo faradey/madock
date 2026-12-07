@@ -43,7 +43,7 @@
             </output>
             <os>
                 <name>ubuntu</name>
-                <version>22.04</version>
+                <version>26.04</version>
             </os>
             <!-- The application container of a project in another language than
                  php — none, python and ruby build it on the ubuntu header, golang
