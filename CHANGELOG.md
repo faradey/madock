@@ -1,15 +1,15 @@
 **v4.7.2**
 
 Changed:
-- **The changelog and the code comments say what was found and when, not which outside project found it.** Eight changelog entries and eighteen comments named a private project that drives madock, or its ticket numbers. They now read "found by a tool that drives madock" with the date, or simply state the case. No behaviour changes.
-- A test reads every file git tracks, comments included, and fails on such a name or ticket number. Proven by putting a project name with its ticket, and then the ticket number alone, back into a comment: each fails the test.
+- **Changelog entries and code comments say what was found and when, not who reported it.** No behaviour changes. A test reads every tracked file and keeps it that way; proven by putting a reporter's name back into a comment.
 
 **v4.7.1**
 
+Upgrading:
+- **Coming from 4.7.0, a project that was rebuilt on Ubuntu 26.04 by mistake goes back to 22.04 at its next rebuild.** That is a project which stated `os/version` only for a scope that is not active, or one whose registry records no path; the 4.7.0 migration skipped both. Set `os/version` to `26.04` to keep it. Every other project keeps what it runs.
+
 Fixed:
-- **The 4.7.0 migration that keeps existing projects on Ubuntu 22.04 skipped two kinds of project, which then moved to 26.04 at their next rebuild:**
-  - a project that stated `os/version` only for a scope that is not active;
-  - a project whose registry records no path.
+- **The 4.7.0 migration that keeps existing projects on Ubuntu 22.04 skipped two kinds of project, which then moved to 26.04 at their next rebuild:** a project that stated `os/version` only for a scope that is not active, and a project whose registry records no path.
 - The migration was written as if the registry config overrode the project's own `.madock/config.xml`. It is the other way round: each layer only fills what the layers before it left unset, and the project's own file comes first. The 4.7.0 notes repeat the mistake ("a registry value would override it").
 - What it does now: it writes `22.04` into the registry's default scope of every project, unless that scope already states `os/version` or the installation decides it (`projects/config.xml`, or an installation `config.xml` that differs from the shipped default). A value written there only stands in for the defaults, so it cannot override anything a project states for itself.
 - It runs again on installations already on 4.7.0, and a project it pinned is left alone the second time. A project of the two kinds above that was rebuilt on 26.04 under 4.7.0 goes back to 22.04 at its next rebuild; set `os/version` to `26.04` to keep it.
@@ -23,8 +23,7 @@ Tests, each proven by breaking the code. Every one reads the outcome through the
 - A second run changes nothing. A control test checks that, without the migration, a project builds on the shipped default.
 
 Changed:
-- **Messages, help texts, the changelog and the docs describe what madock does and name no other build.** Seven messages and two help texts (`config:unset --machine`, `config:list --origin`, `setup --allow-advisory`) said which build a feature belongs to; they now say what happens here. Where a feature is not part of madock, the message says it is not available in this edition.
-- A test walks every string literal and struct tag under `src/` (comments excluded), `CHANGELOG.md`, `README.md` and `docs/*.md`, and fails on such a name. Proven by putting one back into a help text and into a docs heading: each fails the test.
+- **Messages, help texts and the docs describe what madock does.** Seven messages and the help of `config:unset --machine`, `config:list --origin` and `setup --allow-advisory` now say what happens here; where a feature is not part of madock, the message says it is not available in this edition. A test over every string literal, struct tag, the changelog, the README and the docs keeps it so; proven by breaking a help text and a docs heading.
 
 **v4.7.0**
 
