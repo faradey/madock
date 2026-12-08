@@ -132,12 +132,7 @@ func renameInConfig(path string) {
 		return
 	}
 
-	generic := make(map[string]interface{}, len(parsed))
-	for key, value := range parsed {
-		generic[key] = value
-	}
-
-	_ = os.WriteFile(path, []byte(configs.RenderXml(generic)), 0644)
+	_ = os.WriteFile(path, []byte(configs.RenderParsedConfig(parsed)), 0644)
 }
 
 // renameKey moves one key within every scope the file holds, and reports

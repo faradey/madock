@@ -1,3 +1,13 @@
+**v4.7.3**
+
+Fixed:
+- **The 4.7.0 migration that keeps existing projects on Ubuntu 22.04 wrote encrypted passwords back in plain text.** It read each registry config with the parser, which decrypts, and wrote the result without encrypting it again, so on an installation with a secrets provider every encrypted value of every project it pinned landed in that project's registry config in plain text. Found on a live server on 2026-12-08. The 3.9.8 key renames wrote the same way, and so did `scope:set` and `scope:add`. All three now encrypt secrets before writing. Without a provider nothing is encrypted and nothing changes.
+- An installation already on 4.7.0–4.7.2 with a provider keeps whatever the migration wrote: the migration does not run again. Re-encrypt a registry config by setting any value in it with `madock config:set`, which writes it back through the encrypting path.
+
+Tests, each proven by breaking the code:
+- The os/version pin and the key renames, run against a config holding an encrypted password with a provider installed, leave it encrypted in the file and readable through the parser. Broken by writing the parsed values as read: both fail with the password in plain text.
+- `scope:set` and `scope:add` leave an encrypted password encrypted. Broken the same way: both fail.
+
 **v4.7.2**
 
 Changed:

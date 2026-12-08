@@ -116,11 +116,28 @@ func SaveInFile(file string, data map[string]string, activeScope string) {
 	}
 }
 
-// RenderXml turns a flat key map back into the config file format.
+// RenderParsedConfig turns a config read with ParseXmlFile back into the file
+// format, with every secret encrypted again.
 //
-// Shared with the migrations, which need to write a config file without going
-// through SaveInFile's scope merging: a rename moves a key rather than setting
-// one, and merging would leave both spellings in the file.
+// The migrations write a config file without going through SaveInFile's scope
+// merging: a rename moves a key rather than setting one, and merging would leave
+// both spellings in the file. They read it with ParseXmlFile, which decrypts, so
+// rendering that map as it is writes every secret in plain text. It did: the
+// 4.7.0 os/version pin and the 3.9.8 key renames both wrote the decrypted
+// passwords of every project they touched into its registry config, found on a
+// live server on 2026-12-08. With no provider installed nothing is encrypted
+// and the map is written as read.
+func RenderParsedConfig(parsed map[string]string) string {
+	data := make(map[string]interface{}, len(parsed))
+	for key, value := range parsed {
+		data[key] = encryptIfSecret(key, value)
+	}
+	return RenderXml(data)
+}
+
+// RenderXml turns a flat key map back into the config file format. It writes
+// values as given; a map that came from ParseXmlFile goes through
+// RenderParsedConfig instead.
 func RenderXml(data map[string]interface{}) string {
 	w := &bytes.Buffer{}
 	w.WriteString(xml.Header)
