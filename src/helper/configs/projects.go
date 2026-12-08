@@ -585,10 +585,14 @@ func GetScopes(projectName string) map[string]string {
 	return scopes
 }
 
+// saveProjectConfig writes back a config read with ParseXmlFile. That read
+// decrypts, so every secret is encrypted again here: without it `scope:set`
+// and `scope:add` wrote the project's passwords into its registry config in
+// plain text, the same fault as the 4.7.0 migration (found 2026-12-08).
 func saveProjectConfig(configPath string, config map[string]string) bool {
 	resultData := make(map[string]any)
 	for key, value := range config {
-		resultData[key] = value
+		resultData[key] = encryptIfSecret(key, value)
 	}
 	resultMapData := SetXmlMap(resultData)
 	w := &bytes.Buffer{}

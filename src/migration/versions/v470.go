@@ -116,9 +116,5 @@ func pinOSVersion(path string) {
 	parsed := configs.ParseXmlFile(path)
 	parsed["scopes/default/os/version"] = osVersionBefore470
 
-	generic := make(map[string]interface{}, len(parsed))
-	for key, value := range parsed {
-		generic[key] = value
-	}
-	_ = os.WriteFile(path, []byte(configs.RenderXml(generic)), configs.ConfigFilePermissions)
+	_ = os.WriteFile(path, []byte(configs.RenderParsedConfig(parsed)), configs.ConfigFilePermissions)
 }
