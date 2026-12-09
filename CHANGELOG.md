@@ -1,3 +1,11 @@
+**v4.7.4**
+
+Fixed:
+- **`project:clone` opened owner-only files to others.** It copied the source project's registry directory with the process umask, so a file only its owner could read arrived in the clone readable by the group or by everyone: the registry config and any key or credentials file kept beside it. Each file now keeps the source's permissions, and the clone's registry config is never looser than madock itself writes one. Clones made earlier keep what they got: `chmod 600` the files in `projects/<clone>/` whose originals are owner-only.
+
+Tests, proven by breaking the code:
+- Copying a registry directory keeps each file's permissions and holds the config to the configured limit. Broken by ignoring the source's permissions: every case fails. Broken by dropping the limit: the loose config stays loose.
+
 **v4.7.3**
 
 Fixed:

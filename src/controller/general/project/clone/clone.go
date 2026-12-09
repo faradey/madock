@@ -261,13 +261,8 @@ func Execute() {
 	currentDest := paths.MakeDirsByPath(exPath + "/projects/" + projectName + "/")
 	dest := paths.MakeDirsByPath(exPath + "/projects/" + cloneName + "/")
 	configs.PrepareDirsForProject(cloneName)
-	files := paths.GetFilesRecursively(currentDest)
-	for _, val := range files {
-		paths.MakeDirsByPath(dest + strings.Replace(strings.Replace(val, currentDest, "", -1), "/"+filepath.Base(val), "", -1))
-		err := paths.Copy(val, dest+strings.Replace(val, currentDest, "", -1))
-		if err != nil {
-			logger.Fatal(err)
-		}
+	if err := copyRegistry(currentDest, dest); err != nil {
+		logger.Fatal(err)
 	}
 
 	paths.MakeDirsByPath(clonePath)
