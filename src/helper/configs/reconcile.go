@@ -79,7 +79,7 @@ func ReconcileRemovedProjectKeys(projectName string) (ReconcileResult, error) {
 
 	snapshotFile := projectDir + "/" + snapshotFileName
 	if !paths.IsFileExist(snapshotFile) {
-		if err := paths.Copy(projectFile, snapshotFile); err != nil {
+		if err := paths.CopyWithMode(projectFile, snapshotFile, ConfigFilePermissions); err != nil {
 			return ReconcileResult{}, err
 		}
 		return ReconcileResult{Baseline: true}, nil
@@ -97,7 +97,9 @@ func ReconcileRemovedProjectKeys(projectName string) (ReconcileResult, error) {
 		}
 	}
 
-	if err := paths.Copy(projectFile, snapshotFile); err != nil {
+	// Held to the config mode on every run, so a snapshot an earlier madock left
+	// readable by the group is narrowed the next time it is refreshed.
+	if err := paths.CopyWithMode(projectFile, snapshotFile, ConfigFilePermissions); err != nil {
 		return result, err
 	}
 	CleanCache()
