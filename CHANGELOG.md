@@ -1,3 +1,12 @@
+**v4.7.5**
+
+Fixed:
+- **A project's first registry config took the umask's permissions, not the ones madock writes configs with.** The first time madock runs in a project whose repository carries `.madock/config.xml`, it copies that file into `projects/<name>/config.xml`. The copy was made with the process umask, and every later write keeps the mode a file already has, so where configs are meant to be owner-only the registry config stayed readable by the group or by everyone. The same copy wrote `project-config-snapshot.xml`. Both now get the configured config mode; a snapshot left loose by an earlier version is narrowed the next time it is refreshed. A registry config already registered keeps its mode: `chmod` it by hand.
+
+Tests, proven by breaking the code:
+- A first registration and the config snapshot are written with the configured mode. Broken by going back to the plain copy: both fail with `644`, and a loose snapshot stays `664`.
+- The copy helper sets the mode on a new file and narrows an existing one. Broken by dropping its `chmod`: the existing file stays `664`.
+
 **v4.7.4**
 
 Fixed:

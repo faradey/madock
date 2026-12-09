@@ -226,7 +226,9 @@ func IsHasConfig(projectName string) bool {
 
 	PrepareDirsForProject(projectName)
 	if !paths.IsFileExist(runtimeConfigPath) && inProjectConfigExists {
-		err := paths.Copy(paths.GetRunDirPath()+"/.madock/config.xml", runtimeConfigPath)
+		// With the mode madock writes configs with: a plain copy takes the
+		// umask's, and every later write keeps whatever mode the file has.
+		err := paths.CopyWithMode(paths.GetRunDirPath()+"/.madock/config.xml", runtimeConfigPath, ConfigFilePermissions)
 		if err != nil {
 			logger.Println(err)
 			return false

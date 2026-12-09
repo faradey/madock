@@ -298,6 +298,38 @@ func Copy(srcpath, dstpath string) (err error) {
 	return err
 }
 
+// CopyWithMode copies a file and gives the copy exactly mode, whatever the
+// umask and whether or not the destination existed. Copy leaves a new file at
+// the umask's mercy, which is wrong for anything holding secrets: a config that
+// madock writes owner-only would arrive readable by the group.
+//
+// The mode is set before the content goes in, so the copy is never readable by
+// more than it ends up being.
+func CopyWithMode(srcpath, dstpath string, mode os.FileMode) (err error) {
+	r, err := os.Open(srcpath)
+	if err != nil {
+		return err
+	}
+	defer r.Close()
+
+	w, err := os.OpenFile(dstpath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if c := w.Close(); err == nil {
+			err = c
+		}
+	}()
+	// OpenFile applies the umask to a new file and leaves an existing one alone.
+	if err = w.Chmod(mode); err != nil {
+		return err
+	}
+
+	_, err = io.Copy(w, r)
+	return err
+}
+
 func CopyDir(dst, src string) error {
 	src, err := filepath.EvalSymlinks(src)
 	if err != nil {

@@ -1,7 +1,6 @@
 package clone
 
 import (
-	"io"
 	"os"
 	"path/filepath"
 
@@ -34,36 +33,9 @@ func copyRegistry(from, to string) error {
 		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 			return err
 		}
-		if err := copyWithMode(file, dest, mode); err != nil {
+		if err := paths.CopyWithMode(file, dest, mode); err != nil {
 			return err
 		}
 	}
 	return nil
-}
-
-// copyWithMode sets the mode before the content goes in, so the copy is never
-// readable by more than it will end up being.
-func copyWithMode(from, to string, mode os.FileMode) (err error) {
-	source, err := os.Open(from)
-	if err != nil {
-		return err
-	}
-	defer source.Close()
-
-	target, err := os.OpenFile(to, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode)
-	if err != nil {
-		return err
-	}
-	defer func() {
-		if closeErr := target.Close(); err == nil {
-			err = closeErr
-		}
-	}()
-	// OpenFile applies the umask to a new file and leaves an existing one alone.
-	if err = target.Chmod(mode); err != nil {
-		return err
-	}
-
-	_, err = io.Copy(target, source)
-	return err
 }
