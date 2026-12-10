@@ -9,9 +9,31 @@ This functionality will be particularly useful in the case of a major platform u
 
 The default scope is "default"
 
-To add a new scope or switch to another scope, execute the command `madock scope:set {scope_name}`
+```bash
+madock scope:add dev-upgrade     # create a scope and make it the active one
+madock scope:set default         # switch to a scope that already exists
+madock scope:list                # the scopes of the project (--json for a program)
+madock rebuild                   # apply the active scope's settings
+```
 
-To display a list of all scopes for the project, use the command `madock scope:list`
+`scope:set` only switches: for a name that is not a scope yet it answers
+"There is no such scope" — create it with `scope:add` first. `scope:add` refuses
+a name that already exists.
+
+A scope is a second Docker Compose project, named `<project>-<scope>`, with its
+own containers and volumes. That is why each scope has its own database, and
+why `scope:add` refuses a name under which another project of this machine
+already runs: the scope's first start would take over that project's containers
+and volumes.
+
+After `scope:add` or `scope:set`, `madock config:set` writes into the active
+scope, so the two environments are configured separately:
+
+```bash
+madock scope:add dev-upgrade
+madock config:set --name php/version --value 8.4
+madock rebuild
+```
 
 
 Scope settings are inherited in this order  

@@ -23,7 +23,7 @@ This project is written in Golang and distributed under the MIT License.
 * **Custom project** as a separate service (PHP, Node.js, Python, Go, Ruby)
 * **Shopware** as a separate service. Learn [more](docs/shopware.md)
 * **PrestaShop** as a separate service. Learn [more](docs/prestashop.md)
-* **WooCommerce** as a separate service (WordPress + WooCommerce + WP-CLI)
+* **WooCommerce** as a separate service (WordPress + WooCommerce + WP-CLI). Learn [more](docs/woocommerce.md)
 * **Medusa.js** as a separate service (Node.js backend + auto-provisioned Next.js storefront + PostgreSQL + Redis, optional Meilisearch). Learn [more](docs/medusa.md)
 * **Saleor** as a separate service (Python 3.12 + PostgreSQL + Redis + uvicorn, optional Celery worker and Saleor Dashboard). Learn [more](docs/saleor.md)
 * **Spree Commerce** as a separate service (Ruby on Rails admin + auto-provisioned Next.js storefront + PostgreSQL + Redis, optional Sidekiq worker). Learn [more](docs/spree.md)
@@ -52,7 +52,9 @@ This project is written in Golang and distributed under the MIT License.
 * Memcached [more](docs/memcached.md)
 * Apache Kafka (KRaft, optional Kafbat UI) on the custom platform [more](docs/kafka.md)
 * Custom commands [more](docs/custom_commands.md)
+* Clone a project, from its current state or from a snapshot [more](docs/project_clone.md)
 * MCP Server for AI assistants (Claude Code, Cursor, VS Code) [more](docs/mcp.md)
+* A coding assistant in a container of its own: Claude Code, or opencode with a model you run yourself, sandboxed [more](docs/ai_assistants.md)
 * Quiet mode for AI agents and scripts: Docker's progress output stays out of the agent's context; a failure shows its error, with a long log's bulk in a file (`-q`, or `output/quiet` as the default) [more](docs/quiet_mode.md)
 
 ## IDE Plugins
@@ -261,6 +263,9 @@ IMPORTANT: Please, read all items before starting work.
 
 ## More Documentation
 
+* [Commands](docs/commands.md) — every command, with its options
+* [Configuration reference](docs/config_reference.md) — every setting, with its default
+* [Version matrix](docs/version_matrix.md) — which PHP, database and search engine go with which platform version (`madock matrix`)
 * [Deployment Guide](docs/deployment-guide.md) (Setup existing projects on macOS, Linux, Windows)
 * [JSON Output](docs/json_output.md)
 * [VSCODE + Xdebug Setup](docs/xdebug_vscode.md)
@@ -271,6 +276,7 @@ IMPORTANT: Please, read all items before starting work.
 * [Docker Compose override](docs/docker_compose_override.md)
 * [Database import, export, synchronization, phpmyadmin](docs/database.md)
 * [Media synchronization](docs/media.md)
+* [Remote server (SSH) settings](docs/ssh_example.md) for database, media and file synchronization
 * [Cron](docs/cron.md)
 * [Workers](docs/workers.md) — long-running processes as services, any platform
 * [ENV variables](docs/env.md)
