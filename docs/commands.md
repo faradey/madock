@@ -333,9 +333,9 @@ More: [config.md](config.md#settings-that-belong-to-the-installation-not-the-pro
 
 ### `project:orphans`
 
-List docker volumes, networks and images, and projects/&lt;name&gt; directories, left by projects the registry no longer knows; --remove &lt;name&gt; takes one project's docker resources away. Supports --json (-j) output.
+List docker volumes, networks and images, and projects/&lt;name&gt; directories, left by projects the registry no longer knows; --remove &lt;name&gt; takes one project's docker resources away, its stopped containers first. Supports --json (-j) output.
 
-Lists what removed projects left behind: docker volumes, networks and images, and `projects/<name>` directories of the installation. Removes nothing by itself. `--remove <name>` takes one project's docker resources away (add `--force` to do it rather than be told what it would remove) and obeys `allow_destructive_commands`. A source that could not be read is reported as `unknown`, with a non-zero exit — never as "nothing left".
+Lists what removed projects left behind: docker volumes, networks and images, and `projects/<name>` directories of the installation. Removes nothing by itself. `--remove <name>` takes one project's docker resources away (add `--force` to do it rather than be told what it would remove) and obeys `allow_destructive_commands`. Stopped containers this installation made for the project go first, so a project whose run was killed after its registry entry was gone can be cleaned up; a running container, or a stopped one made by another madock installation, refuses the whole removal. Up to 4.7.7 any container under the name refused it. A source that could not be read is reported as `unknown`, with a non-zero exit — never as "nothing left".
 
 ### `compress`
 
