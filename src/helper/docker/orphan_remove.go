@@ -3,9 +3,11 @@ package docker
 import (
 	"fmt"
 	"os/exec"
+	"path/filepath"
 	"strings"
 
 	"github.com/faradey/madock/v4/src/helper/configs"
+	"github.com/faradey/madock/v4/src/helper/paths"
 )
 
 // The removal half of project:orphans: what is left of one forgotten project,
@@ -24,31 +26,91 @@ import (
 
 // OrphanRemoval is what `project:orphans --remove` takes away for one project.
 type OrphanRemoval struct {
-	Project  string       `json:"project"`
-	Volumes  []string     `json:"volumes"`
-	Networks []string     `json:"networks"`
-	Images   []PruneImage `json:"images"`
+	Project string `json:"project"`
+	// Containers are stopped ones only: a running container is a refusal.
+	Containers []string     `json:"containers"`
+	Volumes    []string     `json:"volumes"`
+	Networks   []string     `json:"networks"`
+	Images     []PruneImage `json:"images"`
 }
 
 // Empty reports whether nothing labelled with the project is left.
 func (r OrphanRemoval) Empty() bool {
-	return len(r.Volumes) == 0 && len(r.Networks) == 0 && len(r.Images) == 0
+	return len(r.Containers) == 0 && len(r.Volumes) == 0 && len(r.Networks) == 0 && len(r.Images) == 0
 }
+
+// orphanContainer is one container carrying a project's compose label.
+type orphanContainer struct {
+	Name  string
+	State string
+	// WorkingDir is the compose working_dir label: the directory of the
+	// docker-compose.yml the container was made from.
+	WorkingDir string
+}
+
+// stopped reports whether docker rm takes the container without --force.
+// Anything else — running, paused, restarting, being removed — is somebody's.
+func (c orphanContainer) stopped() bool {
+	switch c.State {
+	case "exited", "created", "dead":
+		return true
+	}
+	return false
+}
+
+// composeWorkingDirLabel is where compose records the directory it ran from.
+const composeWorkingDirLabel = "com.docker.compose.project.working_dir"
 
 // OrphanRemovalRefusal says why the resources labelled madock_<project> may not
 // be removed, or "" when they may. known is the set of names the registry holds,
 // as for FindOrphans.
 //
 // Refused: a name not written as project:orphans prints it, a label a
-// registered project runs under in any of its scopes, and a label any
-// container — running or stopped — still carries. A docker that cannot be
-// asked is a refusal too: "no containers" is not something to assume before a
-// volume is deleted.
+// registered project runs under in any of its scopes, a label a container
+// still runs under, and a stopped container this installation did not make.
+// A docker that cannot be asked is a refusal too: "no containers" is not
+// something to assume before a volume is deleted.
+//
+// Stopped containers used to be a refusal as well, and that left a project
+// whose run was killed with no way out: its registry entry and directory were
+// gone, so project:remove did not know it, and project:orphans would not
+// touch it while its containers stood. A stopped container made from this
+// installation's runtime directory for a name the registry no longer holds is
+// the leftover itself, and goes first in the removal.
+//
+// The working directory is what keeps that from reaching further. Another
+// madock installation on the same docker — a second checkout, a build run
+// with MADOCK_EXEC_DIR, a test installation — has its own registry, and a
+// project it knows looks forgotten from here. Its stopped containers carry its
+// runtime directory, not ours, and are refused.
 func OrphanRemovalRefusal(project string, known map[string]bool) string {
-	return orphanRemovalRefusal(project, known, configs.RegisteredScopesRead, containersLabelled)
+	return orphanRemovalRefusal(project, known, configs.RegisteredScopesRead, containersLabelled, madeHere)
 }
 
-func orphanRemovalRefusal(project string, known map[string]bool, scopes func(string) ([]string, bool), containers func(label string) ([]string, error)) string {
+// madeHere reports whether dir is under this installation's runtime projects
+// directory, comparing real paths: the binary is often reached through a link.
+func madeHere(dir string) bool {
+	return underDir(dir, paths.RuntimeProjects())
+}
+
+func underDir(dir, root string) bool {
+	if dir == "" || root == "" {
+		return false
+	}
+	if real, err := filepath.EvalSymlinks(dir); err == nil {
+		dir = real
+	}
+	if real, err := filepath.EvalSymlinks(root); err == nil {
+		root = real
+	}
+	rel, err := filepath.Rel(filepath.Clean(root), filepath.Clean(dir))
+	if err != nil || rel == "." {
+		return false
+	}
+	return rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && !filepath.IsAbs(rel)
+}
+
+func orphanRemovalRefusal(project string, known map[string]bool, scopes func(string) ([]string, bool), containers func(label string) ([]orphanContainer, error), ours func(dir string) bool) string {
 	// As printed, because that is the only spelling that is certain. Compose
 	// drops what it does not keep, so `Shop,V2` would quietly become shopv2 — a
 	// different project than the one typed — and a removal is the last place to
@@ -63,33 +125,67 @@ func orphanRemovalRefusal(project string, known map[string]bool, scopes func(str
 	}
 
 	label := "madock_" + project
-	names, err := containers(label)
+	found, err := containers(label)
 	if err != nil {
 		return "Could not ask docker which containers carry " + label + ", so nothing is removed: " + err.Error()
 	}
-	if len(names) > 0 {
-		return "Containers still carry " + label + ": " + strings.Join(names, ", ") +
-			". Something runs under this name, or did and kept its containers; its volumes are not left behind. " +
-			"Stop and remove those containers first if they are really nobody's"
+	var running, foreign []string
+	for _, c := range found {
+		switch {
+		case !c.stopped():
+			running = append(running, c.Name+" ("+c.State+")")
+		case !ours(c.WorkingDir):
+			dir := c.WorkingDir
+			if dir == "" {
+				dir = "no working directory label"
+			}
+			foreign = append(foreign, c.Name+" ("+dir+")")
+		}
+	}
+	if len(running) > 0 {
+		return "Containers still run under " + label + ": " + strings.Join(running, ", ") +
+			". Something uses this name; nothing is removed. Stop it first if it is really nobody's"
+	}
+	if len(foreign) > 0 {
+		return "Stopped containers under " + label + " were not made by this installation: " + strings.Join(foreign, ", ") +
+			". Another madock installation may still know this project; nothing is removed. " +
+			"Run project:orphans --remove from the installation that made them"
 	}
 
 	return ""
 }
 
-// containersLabelled names every container, running or stopped, whose compose
+// containersLabelled lists every container, running or stopped, whose compose
 // project label is label.
-func containersLabelled(label string) ([]string, error) {
+func containersLabelled(label string) ([]orphanContainer, error) {
 	out, err := exec.Command("docker", "ps", "-a",
 		"--filter", "label="+composeLabel+"="+label,
-		"--format", "{{.Names}}").Output()
+		"--format", "{{.Names}}\t{{.State}}\t{{.Label \""+composeWorkingDirLabel+"\"}}").Output()
 	if err != nil {
 		return nil, fmt.Errorf("docker ps: %w", err)
 	}
-	return strings.Fields(string(out)), nil
+	return parseOrphanContainers(string(out)), nil
+}
+
+func parseOrphanContainers(out string) []orphanContainer {
+	var list []orphanContainer
+	for _, line := range strings.Split(out, "\n") {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		f := strings.SplitN(line, "\t", 3)
+		for len(f) < 3 {
+			f = append(f, "")
+		}
+		list = append(list, orphanContainer{Name: strings.TrimSpace(f[0]), State: strings.TrimSpace(f[1]), WorkingDir: strings.TrimSpace(f[2])})
+	}
+	return list
 }
 
 // PlanOrphanRemoval lists what is left of project on this machine. It removes
-// nothing. Call it after OrphanRemovalRefusal has answered "".
+// nothing. Call it after OrphanRemovalRefusal has answered "". A docker that
+// cannot be asked about containers here yields a plan without them, and the
+// volume removal that follows is refused by docker for any volume in use.
 func PlanOrphanRemoval(project string, known map[string]bool) OrphanRemoval {
 	var images []string
 	ids := map[string]PruneImage{}
@@ -97,7 +193,8 @@ func PlanOrphanRemoval(project string, known map[string]bool) OrphanRemoval {
 		images = append(images, img.id+"\t"+img.project)
 		ids[img.id] = PruneImage{ID: img.id, Name: img.name}
 	}
-	return orphanRemovalPlan(project,
+	found, _ := containersLabelled("madock_" + project)
+	return orphanRemovalPlan(project, found,
 		dockerLines("volume", "ls"),
 		dockerLines("network", "ls"),
 		images, ids, known, configs.RegisteredScopesRead)
@@ -105,9 +202,18 @@ func PlanOrphanRemoval(project string, known map[string]bool) OrphanRemoval {
 
 // orphanRemovalPlan keeps, of what docker listed, the orphans of project — by
 // orphansOf, the rule project:orphans lists by, and nothing looser. Images
-// arrive as "<id>\t<label>" and are looked up in ids.
-func orphanRemovalPlan(project string, volumes, networks, images []string, ids map[string]PruneImage, known map[string]bool, scopes func(string) ([]string, bool)) OrphanRemoval {
+// arrive as "<id>\t<label>" and are looked up in ids. Containers arrive
+// already filtered by label; only stopped ones are planned, and only for a
+// project orphansOf would list at all.
+func orphanRemovalPlan(project string, containers []orphanContainer, volumes, networks, images []string, ids map[string]PruneImage, known map[string]bool, scopes func(string) ([]string, bool)) OrphanRemoval {
 	plan := OrphanRemoval{Project: project}
+	if readRegistryKeys(known, scopes).takenBy(project) == "" {
+		for _, c := range containers {
+			if c.stopped() {
+				plan.Containers = append(plan.Containers, c.Name)
+			}
+		}
+	}
 	for _, o := range orphansOf("volume", volumes, known, scopes) {
 		if o.Project == project {
 			plan.Volumes = append(plan.Volumes, o.Name)
@@ -126,11 +232,24 @@ func orphanRemovalPlan(project string, volumes, networks, images []string, ids m
 	return plan
 }
 
-// RemoveOrphans removes a plan: volumes, then networks, then images, each on
-// its own, and says what docker refused. A refusal is reported, never forced —
-// a volume a container took since the plan was read is in use, and that is the
-// answer.
+// RemoveOrphans removes a plan: stopped containers, then volumes, networks and
+// images, each on its own, and says what docker refused. A refusal is reported,
+// never forced — a container started since the plan was read is running, a
+// volume a container took is in use, and that is the answer. When a container
+// is refused nothing else is touched: its volumes are still its own.
 func RemoveOrphans(plan OrphanRemoval) (removed int, refused []string) {
+	for _, name := range plan.Containers {
+		// No -f: docker refuses a container that runs, which is the second
+		// check after the refusal, against one started in between.
+		if out, err := exec.Command("docker", "rm", name).CombinedOutput(); err != nil {
+			refused = append(refused, "container "+name+": "+lastLines(string(out), 1))
+			continue
+		}
+		removed++
+	}
+	if len(refused) > 0 {
+		return removed, refused
+	}
 	for _, name := range plan.Volumes {
 		if out, err := exec.Command("docker", "volume", "rm", name).CombinedOutput(); err != nil {
 			refused = append(refused, "volume "+name+": "+lastLines(string(out), 1))

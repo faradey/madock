@@ -18,7 +18,7 @@ func init() {
 		Aliases:    []string{"project:orphans"},
 		JSONOutput: true,
 		Handler:    Execute,
-		Help:       "List docker volumes, networks and images, and projects/<name> directories, left by projects the registry no longer knows; --remove <name> takes one project's docker resources away. Supports --json (-j) output",
+		Help:       "List docker volumes, networks and images, and projects/<name> directories, left by projects the registry no longer knows; --remove <name> takes one project's docker resources away, its stopped containers first. Supports --json (-j) output",
 		Category:   "project",
 		// Global for the same reason project:list is: it describes the
 		// installation rather than a project, and the reason to run it is
@@ -156,6 +156,9 @@ func remove(project string, force bool, known map[string]bool) {
 		fmtc.WarningLn("Removing what is left of '" + project + "':")
 	} else {
 		fmtc.WarningLn("This would remove what is left of '" + project + "':")
+	}
+	for _, name := range plan.Containers {
+		fmt.Printf("  %-9s %s (stopped)\n", "container", name)
 	}
 	for _, name := range plan.Volumes {
 		fmt.Printf("  %-8s %s\n", "volume", name)

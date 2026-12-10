@@ -4,6 +4,7 @@ package e2e
 
 import (
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -55,11 +56,24 @@ func TestOrphansRemoveTakesOnlyAForgottenProject(t *testing.T) {
 	requireContains(t, out, "e2eorphlive", "the refusal should name the registered project")
 	requireVolume(t, liveData, true, "after --remove of the registered project's name")
 
-	// A container under the label means somebody still runs, or ran, there.
+	// A stopped container another installation made: that installation may
+	// still know the project, so its data stays.
 	out, err = live.tryRun(2*time.Minute, "project:orphans", "--remove", "e2eorphheld", "--force")
-	requireStatusOne(t, err, out, "--remove while a container carries the label")
+	requireStatusOne(t, err, out, "--remove while another installation's container carries the label")
 	requireContains(t, out, "e2eorphheld-c", "the refusal should name the container")
 	requireVolume(t, heldData, true, "after --remove refused for a container")
+
+	// A run killed after its registry entry went: stopped containers this
+	// installation made, and their volume. They go, containers first.
+	killedData := labelledVolume(t, "madock_e2eorphkilled")
+	killed := labelledContainerFrom(t, "madock_e2eorphkilled", filepath.Join(live.execDir, "aruntime", "projects", "e2eorphkilled"), killedData)
+	out = live.run(2*time.Minute, "project:orphans", "--remove", "e2eorphkilled")
+	requireContains(t, out, killed, "the listing should name the stopped container")
+	live.run(2*time.Minute, "project:orphans", "--remove", "e2eorphkilled", "--force")
+	if ids := dockerIDs(t, "ps", "-aq", "--filter", "name=^"+killed+"$"); len(ids) > 0 {
+		t.Errorf("stopped container %s survived --remove --force", killed)
+	}
+	requireVolume(t, killedData, false, "after --remove --force of a killed run")
 
 	// Without --force it only says what would go.
 	out = live.run(2*time.Minute, "project:orphans", "--remove", "e2eorphgone")
@@ -101,6 +115,20 @@ func labelledContainer(t *testing.T, label string) {
 	name := strings.TrimPrefix(label, "madock_") + "-c"
 	dockerMust(t, "create", "--name", name, "--label", "com.docker.compose.project="+label, "alpine:3", "true")
 	t.Cleanup(func() { _ = exec.Command("docker", "rm", "-f", name).Run() })
+}
+
+// labelledContainerFrom creates, and does not start, a container carrying label
+// and the working directory compose would record for dir, with volume mounted:
+// what a killed run leaves of a project.
+func labelledContainerFrom(t *testing.T, label, dir, volume string) string {
+	t.Helper()
+	name := strings.TrimPrefix(label, "madock_") + "-c"
+	dockerMust(t, "create", "--name", name,
+		"--label", "com.docker.compose.project="+label,
+		"--label", "com.docker.compose.project.working_dir="+dir,
+		"-v", volume+":/data", "alpine:3", "true")
+	t.Cleanup(func() { _ = exec.Command("docker", "rm", "-f", name).Run() })
+	return name
 }
 
 func dockerMust(t *testing.T, args ...string) {

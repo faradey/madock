@@ -1,3 +1,14 @@
+**v4.7.8**
+
+Fixed:
+- **`project:orphans --remove` could not clean up a project whose run was killed.** When a run dies after the project's directory and registry entry are gone — a full disk, a killed process — its stopped containers stay behind. `project:remove` no longer knows the project, and `project:orphans --remove` refused while any container carried its label, so no madock command could remove them. Now stopped containers that this installation made (their compose working directory is under its `aruntime/projects`) are removed first, followed by volumes, networks and images. A running, paused or restarting container still refuses the whole removal. So does a stopped container made by another madock installation on the same docker, because that installation may still know the project. Containers are removed without `--force`, and if docker refuses one, nothing else is touched.
+
+Tests, proven by breaking the code:
+- A running, paused, restarting or removing container among stopped ones refuses the removal. Broken by treating every state as stopped: the refusal test and the plan test fail.
+- A stopped container whose working directory lies outside this installation's runtime, or which has none, refuses the removal. Broken by skipping that check: the test fails for all four directories.
+- A registered project's containers are never planned, even with the refusal taken out. Broken by planning containers regardless of the registry: the plan test fails.
+- The e2e test `TestOrphansRemoveTakesOnlyAForgottenProject` now also removes a killed run's stopped container and its volume, and still refuses a container that carries no working directory of this installation.
+
 **v4.7.7**
 
 Fixed:
