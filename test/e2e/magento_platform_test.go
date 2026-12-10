@@ -49,17 +49,35 @@ func TestMagentoInstallsAndAnswers(t *testing.T) {
 
 	// Explicit versions rather than a preset: a preset is a moving target, and a
 	// test that silently follows it cannot tell "the newest stack broke" from
-	// "the preset changed under us". 2.4.8 with the stack its own release notes
-	// name.
+	// "the preset changed under us".
+	//
+	// No released Magento installs as it is (measured 2026-12-10, Composer
+	// 2.10.3): below 2.4.9 web-token/jwt-framework 3.x is covered by eighteen
+	// advisories, and 2.4.9 needs predis/predis 2.x, which two cover. 2.4.9 is
+	// the one where the set is small and known — with exactly these two
+	// accepted it resolves — so it is installed through --allow-advisory, the
+	// way a user is told to. Should Composer refuse again, it names the next
+	// ids in this test's output; take them from there, do not guess them.
 	p.run(45*time.Minute, "setup", "-y", "-d", "-i",
 		"--platform=magento2",
-		"--platform-version=2.4.8",
+		"--platform-version="+magentoE2EVersion,
 		"--php=8.4",
 		"--db=11.4",
 		"--search-engine=OpenSearch",
-		"--search-engine-version=2.19.0",
+		"--search-engine-version=2.19.1",
 		"--hosts=e2emagento.test",
+		"--allow-advisory="+strings.Join(magentoE2EAdvisories, ","),
 	)
+
+	// The accepted ids live in the project, where a later composer update
+	// keeps them and anybody can see the decision.
+	composerJSON, err := os.ReadFile(filepath.Join(p.runDir, "composer.json"))
+	if err != nil {
+		t.Fatalf("the project's composer.json: %v", err)
+	}
+	for _, id := range magentoE2EAdvisories {
+		requireContains(t, string(composerJSON), id, "an accepted advisory in the project's audit.ignore")
+	}
 
 	// The install writes the store's own files, so their absence means the
 	// download half succeeded and the install half did not — which is a
@@ -74,7 +92,7 @@ func TestMagentoInstallsAndAnswers(t *testing.T) {
 	// working directory, and prints the version of the store that was just
 	// installed.
 	version := p.run(5*time.Minute, "magento", "--version")
-	requireContains(t, version, "2.4.8", "the version bin/magento reports")
+	requireContains(t, version, magentoE2EVersion, "the version bin/magento reports")
 	t.Logf("bin/magento said: %s", strings.TrimSpace(version))
 	t.Logf("the installed project: %s", describeTree(t, p.runDir))
 
@@ -92,6 +110,12 @@ func TestMagentoInstallsAndAnswers(t *testing.T) {
 		t.Errorf("something answered 200 on the storefront, but it does not look like Magento:\n%s", firstLines(body, 20))
 	}
 }
+
+// The release the Magento test installs, and the advisories Composer must be
+// told to accept for it (see TestMagentoInstallsAndAnswers).
+const magentoE2EVersion = "2.4.9"
+
+var magentoE2EAdvisories = []string{"PKSA-f9j7-4qg7-xnh7", "PKSA-b567-hr8h-6y87"}
 
 // platformTestsEnabled reports whether the caller asked for the tests that
 // install a real store. They pull hundreds of megabytes and take minutes each,

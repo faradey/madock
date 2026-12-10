@@ -37,15 +37,19 @@ madock setup --preset 2.4.8
 A `--preset` that matches no preset is refused before anything is written,
 with the list of presets — it never falls back to the defaults.
 
-### Magento below 2.4.9 and Composer's security advisories
+### Magento and Composer's security advisories
 
-Composer refuses to install **every Magento release below 2.4.9** (measured
-2026-12-06 with Composer 2.10.3). Composer 2.9+ blocks packages with an
-advisory on `create-project`, `install` and `update`. Two packages are behind it:
+Composer refuses to install **every released Magento** (measured 2026-12-10
+with Composer 2.10.3). Composer 2.9+ blocks packages with an advisory on
+`create-project`, `install` and `update`. Three packages are behind it:
 
+- **`predis/predis` 2.x** — 2.4.9 requires `^2.0`, and two advisories,
+  `PKSA-f9j7-4qg7-xnh7` and `PKSA-b567-hr8h-6y87`, cover every 2.x release; the
+  first fixed release is 3.7.1. With exactly those two accepted, 2.4.9
+  resolves. 2.4.10 (in pre-release) requires `^3.5` and is not affected.
 - **`web-token/jwt-framework` 3.x** — every release below 2.4.9 requires it
   (2.4.8 to 2.4.8-p5: `^3.4`; 2.4.7: `^3.1`), and eighteen advisories cover
-  every 3.x up to 3.4.13. 2.4.9 resolves.
+  every 3.x up to 3.4.13.
 - **`league/flysystem` 1.x or 2.x** — every release below 2.4.8 requires it,
   since 2026-09-29: advisory `PKSA-w9tt-7782-78jx` covers every flysystem up to
   3.35.2, and the only fixed release, 3.36.0, is accepted by Magento 2.4.8 and
@@ -53,18 +57,23 @@ advisory on `create-project`, `install` and `update`. Two packages are behind it
   -p7, 2.4.6 to -p5, 2.4.7 without a patch) are also covered by
   `PKSA-db8d-773v-rd1n`.
 
-Setup names this before the download fails. A new project is best started on
-2.4.9 or later.
+Setup names this before the download fails. For 2.4.9 it prints the exact
+flag; the newest release is the one with the fewest advisories to accept:
+
+```bash
+madock setup --download --platform-version 2.4.9 \
+  --allow-advisory PKSA-f9j7-4qg7-xnh7,PKSA-b567-hr8h-6y87
+```
 
 An **existing** project on such a release is not affected: it starts and runs
 as before; only a new download or a `composer update` stops.
 
-To work on an older release on your own machine anyway, accept those advisories
-for that project, by id. The ids are the ones Composer lists when it refuses —
-they are not repeated here, because the set grows (two in October 2026, twenty
-by December) and a list copied from a page goes stale. Composer names one
-blocked package per run, so a release below 2.4.8 shows flysystem's ids first
-and jwt-framework's after those are accepted:
+To work on an older release, accept its advisories the same way. The ids are
+the ones Composer lists when it refuses — for releases below 2.4.9 they are
+not repeated here, because the set grows (two in October 2026, twenty by
+December) and a list copied from a page goes stale. Composer names one blocked
+package per run, so a release below 2.4.8 shows flysystem's ids first and
+jwt-framework's after those are accepted:
 
 ```bash
 madock setup --download --platform-version 2.4.7 \
@@ -107,8 +116,9 @@ flysystem install stays blocked (the e2e `TestAnAcceptedAdvisoryLetsComposerInst
 
 This is a decision to run a package with a known vulnerability, and it is
 yours to make on your machine. **A build that runs servers may refuse
-`--allow-advisory`**: on a server that package is exactly what must stay out — upgrade to
-2.4.8 or later there.
+`--allow-advisory`**: on a server that package is exactly what must stay out.
+There a new download waits for a Magento release whose dependencies have fixed
+versions (2.4.10 requires predis `^3.5`).
 
 ## Workflow
 
