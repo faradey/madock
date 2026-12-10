@@ -1,4 +1,18 @@
-**Unreleased**
+**v4.7.7**
+
+Fixed:
+- **Setup told a Magento 2.4.9 download nothing, and Composer refuses it.** 2.4.9 requires `predis/predis ^2.0`, and two advisories, `PKSA-f9j7-4qg7-xnh7` and `PKSA-b567-hr8h-6y87`, now cover every 2.x release; the first fixed one is 3.7.1. As of 2026-12-10 (Composer 2.10.3) no released Magento installs as it is. Setup now warns for 2.4.9 too, names predis and both ids, and gives the exact `--allow-advisory` value — with those two accepted 2.4.9 resolves. 2.4.10, which requires predis `^3.5`, is not warned about.
+- The warning for releases below 2.4.9 no longer sends the reader to "2.4.9 or later", which Composer refuses as well.
+
+Tests, proven by breaking the code:
+- 2.4.9 and 2.4.9-p1 are warned about, 2.4.10 is not. Broken by moving the boundary back to 2.4.9: four tests fail.
+- No warning recommends a release that is blocked too. Broken by restoring "choose 2.4.9 or later": the test fails for 2.4.8 and 2.4.7.
+- The 2.4.9 hint is the whole flag. Broken by printing one id: "the hinted value does not parse as two ids".
+- An edition that refuses `--allow-advisory` is not offered it for 2.4.9 either. Broken by skipping that check: the test fails.
+- The Magento platform test installs 2.4.9 through `--allow-advisory` with the two predis ids and checks they land in the project's `audit.ignore`; it installed 2.4.8, which eighteen jwt-framework advisories block. Green on a test VM (2.4.9 installed, the storefront answered 200). Broken by not writing the ids into the project's composer.json: Composer refuses on predis and the test fails.
+
+Documentation:
+- `docs/magento.md`: the section is now "Magento and Composer's security advisories" (it covered releases below 2.4.9 only) and gives the 2.4.9 command.
 
 Tests:
 - **The Shopware platform test is removed.** It installed a pinned Shopware release from public packages, and Composer stops installing a release the day a security advisory names it: the pin was moved four times between August and December 2026, the test was skipped once, and it failed the full run behind 4.7.6 on advisory data alone. Nothing it failed on was madock's. Installing Shopware (`setup --download --install`) is no longer proven by any run; the Shopware CLI tests in the suite stay.
