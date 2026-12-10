@@ -1,3 +1,13 @@
+**Unreleased**
+
+Documentation:
+- **Every command is documented.** `docs/commands.md` lists all 90 with their options, taken from what `madock help` and `madock <command> --help` print. Seven had no mention anywhere: `claude`, `opencode`, `open`, `compress`, `uncompress`, `project:orphans`, `wp`. `compress` now says what it does before anybody runs it: it archives the project directory and then deletes the files.
+- **Every setting is documented.** `docs/config_reference.md` lists the 291 keys of the default configuration with their defaults, read from the config the binary carries; 158 of them were in no document.
+- New pages: `docs/woocommerce.md` (the one platform that had none) and `docs/ai_assistants.md` (`claude`, and the `opencode` sandbox: what it can and cannot reach).
+- `docs/scopes.md` said `scope:set` creates a scope. It only switches — a new name is answered "There is no such scope" — and `scope:add` creates one.
+- `llms.txt` named settings and a command that do not exist (`nginx/ssl`, `search/engine`, `db/phpmyadmin`, `magento/cloud`, `cron/jobs/d0`, `remote_sync`) and missed six platforms. Rewritten from the command list and the default configuration.
+- README links the pages nothing led to: the version matrix, cloning a project, the remote server settings.
+
 **v4.7.5**
 
 Fixed:

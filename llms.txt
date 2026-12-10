@@ -1,220 +1,140 @@
 # madock
 
-> madock is a Docker-based local development environment tool written in Go. It automates project setup with Docker Compose, supports multiple simultaneous projects via an nginx proxy, and provides platform-specific workflows for Magento 2, Shopware, Shopify, PrestaShop, WooCommerce, and custom (PHP/Node.js/Python/Go/Ruby) projects.
+> madock is a Docker-based local development environment, one binary written in Go. It sets a project up with Docker Compose, runs many projects at once behind one nginx proxy, and has platform workflows for Magento 2, Shopware, Shopify, BigCommerce, PrestaShop, WooCommerce, Medusa.js, Saleor, Spree, Sylius, and custom projects in PHP, Node.js, Python, Go or Ruby.
+
+## Rules for an agent
+
+- **Ask the binary first.** `madock help` lists every command; `madock <command> --help` explains one **without running it**. The exception is deliberate: pass-through commands (`composer`, `magento`, `cli`, `node`, `wp` and the other platform CLIs) hand `--help` to the program they run.
+- **Do not talk to the containers with `docker` directly.** Use `madock status`, `madock logs`, `madock cli`, `madock db:execute`. madock knows the project's container names, users and working directory.
+- **Commands are project-scoped**: run them in the project's directory. These run anywhere: `setup`, `project:list`, `project:clone`, `project:orphans`, `system:df`, `proxy:reload`, `proxy:logs`, `version`, `help`, `matrix`, `mcp`, `config:set --global`.
+- **`--json` (`-j`) is honoured only by the commands that say so in `help`.** Any other command refuses it rather than print text a parser would choke on. See `docs/json_output.md`.
+- **`-q` / `--quiet`** on the commands that build or start containers keeps Docker's progress out of your context; a failed step still prints its error. `output/quiet=true` makes it the default. See `docs/quiet_mode.md`.
+- **An exit code of 2 from a check means "could not tell"**, not "fine" (`cron:status`).
+- **Destructive**: `project:remove` deletes the project directory too; `prune --with-volumes` deletes the database; `install` reruns the platform installer over an existing database; `db:import` and `snapshot:restore` replace data; `compress` archives the project directory and then deletes its files. `allow_destructive_commands=false` in the installation's config refuses the first two.
+- **A configuration change takes effect on `madock rebuild`** (`start` or `restart` when no image changes). `madock rebuild --changed` touches only the services the change belongs to.
 
 ## Commands
 
-All commands are run as `madock <command>`.
+The full reference, with every option, is `docs/commands.md`.
 
-### Project Lifecycle
-- `setup` — interactive project setup (auto-detects platform). Flags: `--platform`, `--language`, `--yes`, `--download`, `--install`
-- `start` — start containers
-- `stop` — stop containers
-- `restart` — restart containers
-- `rebuild` — rebuild containers (recreates docker-compose and Dockerfiles)
-- `status` — show container status (supports `--json`)
-- `install` — install platform (Magento/Shopware/PrestaShop)
-- `project:remove` — remove project (flags: `--force`, `--name`)
+### Lifecycle
+- `setup` — make the current directory a project. Interactive; flags answer its questions: `--platform`, `--platform-version`, `--preset`, `--language`, `--php`, `--db`, `--db-type`, `--hosts`, `--download`, `--install`, `--sample-data`, `--yes`
+- `start`, `stop`, `restart`, `rebuild` (`--changed`)
+- `status` (`--all`, `--json`), `info` (`--format=text|json|md|xml`), `info:ports`
+- `install` — install the platform into the containers
+- `open` (`--service`) — open the project in the browser
+- `prune` (`--with-volumes`), `system:df`
+- `version`, `help`, `matrix` (`--platform`) — the compatibility rules and presets
 
-### Shell & Execution
-- `bash` — open shell in container (flags: `--service`, `--user`, `--shell`)
-- `cli` — execute command in container
-- `composer` — run composer command
-- `node` — run node/npm command
-
-### Platform-Specific CLI Commands
-
-Each platform has its own CLI command(s). Use the one matching the project's platform:
-
-| Command | Aliases | Platform | What it runs |
-|---------|---------|----------|--------------|
-| `magento` | `m` | Magento 2 | `php bin/magento <args>` |
-| `n98` | — | Magento 2 | n98-magerun2 |
-| `magento-cloud` | `cloud` | Magento 2 | Magento Cloud CLI |
-| `wp` | — | WooCommerce | WP-CLI |
-| `shopware` | `sw` | Shopware | `php bin/console <args>` |
-| `shopware:bin` | `sw:b` | Shopware | `bin/<args>` (e.g. build-js.sh) |
-| `shopify` | `sy` | Shopify | execute command in workdir |
-| `shopify:web` | `sy:w` | Shopify | execute command in `web/` |
-| `shopify:web:frontend` | `sy:w:f` | Shopify | execute command in `web/frontend/` |
-| `prestashop` | `ps` | PrestaShop | `php bin/console <args>` |
-
-### Database
-- `db:import` — import database
-- `db:export` — export database
-- `db:info` — show database connection info (supports `--json`)
-
-### Configuration
-- `config:set` — set a config option
-- `config:list` — list configuration (supports `--json`)
-- `config:cache:clean` / `c:c:c` — clean config cache
-
-### Cron
-- `cron:enable` — enable cron
-- `cron:disable` — disable cron
-- `cron:status` — read-only: is the daemon running and how many jobs are installed (exit 0 healthy, 1 problem, 2 could not tell)
-
-### Debug
-- `debug:enable` — enable the debugger for every runtime the project has: PHP (Xdebug) and Node (`--inspect`, on a port from the registry, shown by `info:ports`). Node needs `nodejs/script_type=command`: a package script runs through yarn/npm, which take the inspector port themselves
-- `debug:disable` — disable it again
-- `debug:profile:enable` — enable profiler
-- `debug:profile:disable` — disable profiler
-
-### Scopes (multi-site)
-- `scope:add <name>` — add scope
-- `scope:list` — list scopes
-- `scope:set` — set active scope
-
-### Snapshots
-- `snapshot:create` — create snapshot (flag: `--name`)
-- `snapshot:restore` — restore snapshot
-
-### Proxy
-- `proxy:start` — start nginx proxy
-- `proxy:stop` — stop proxy
-- `proxy:restart` — restart proxy
-- `proxy:rebuild` — rebuild proxy
-- `proxy:reload` — reload proxy config
-- `proxy:prune` — prune proxy
+### Projects on the machine
+- `project:list` (`--running`, `--stale`), `project:clone --name <new> --domain-suffix=-copy` (`--from <snapshot>`, `--muted`, `--no-start`, `--path`), `project:remove`, `project:orphans` (`--remove <name>`)
+- `compress`, `uncompress`
 
 ### Services
-- `service:enable` — enable a service
-- `service:disable` — disable a service
-- `service:restart` — restart one service, leaving the rest of the project running
+- `service:list`, `service:enable <name>`, `service:disable <name>`, `service:restart <name>`
 
-### Other
-- `logs [service]` — show container logs; `madock logs php` or `madock logs --service php`
-- `open` — open project in browser (flag: `--service`)
-- `ssl:rebuild` — rebuild SSL certificates
-- `remote_sync` — synchronize with remote (db, files, media)
-- `c:f` / `flush_cache` — flush cache (flag: `--user`)
-- `prune` — prune Docker resources (flag: `--with-volumes`)
-- `patch:create` — create patch file (flags: `--file`, `--name`, `--title`, `--force`)
-- `diff` — show diff between platform versions (flags: `--platform`, `--old`, `--new`)
+### Inside the containers
+- `bash` (`--service`, `--user`), `cli [--service <name>] <command>`, `logs [<service>]`
+- `composer`, `node`
+- `c:f` — Magento: flush the cache and remove generated files
+
+### Platform CLIs
+| Command | Aliases | Platform | Runs |
+|---|---|---|---|
+| `magento` | `m` | Magento 2 | `bin/magento` |
+| `n98` | — | Magento 2 | n98-magerun2 (`magento/n98magerun/enabled`) |
+| `magento-cloud` | `cloud` | Magento 2 | Magento Cloud CLI (`magento/cloud/enabled`) |
+| `mftf`, `mftf:init` | — | Magento 2 | MFTF (`magento/mftf/enabled`) |
+| `shopware` | `sw` | Shopware | `bin/console` |
+| `shopware:bin` | `sw:b` | Shopware | an executable from `bin/` |
+| `shopware:cli` | `sw:cli` | Shopware | shopware-cli (`shopware/cli/enabled`) |
+| `shopware:consume` | `sw:c` | Shopware | a messenger consumer in the foreground |
+| `shopify` | `sy` | Shopify | Shopify CLI in the project directory |
+| `shopify:web`, `shopify:web:frontend` | `sy:w`, `sy:w:f` | Shopify | a command in `web/`, `web/frontend/` |
+| `bigcommerce` | `bc` | BigCommerce | a command in the project's main container |
+| `prestashop` | `ps` | PrestaShop | `bin/console` |
+| `wp` | — | WooCommerce | WP-CLI |
+| `medusa`, `saleor`, `spree`, `sylius` | — | their platform | the platform's CLI |
+
+`patch:create --file <path> --name <name>` makes a composer patch from a changed vendor file. `diff --platform <p> --old <version|path> --new <version|path>` writes what changed between two platform versions.
+
+### Database
+- `db:info`, `db:execute` (`db:e`), `db:export`, `db:import`
+- `remote:sync:db`, `remote:sync:media`, `remote:sync:file` — copy from the remote server named under `ssh/*`
+
+### Configuration
+- `config:list` (`--json`), `config:set --name <key> --value <value>` (`--global` for the machine), `config:unset --name <key>`, `config:cache:clean` (`c:c:c`)
+- `scope:add <name>` (create and activate), `scope:set <name>` (switch to an existing one), `scope:list`
+- `cron:enable`, `cron:disable`, `cron:status`
+- `debug:enable`, `debug:disable`, `debug:profile:enable`, `debug:profile:disable` — Xdebug, and Node's inspector
+- `template:convert` — rewrite a project's own docker templates to the current syntax
+
+### Snapshots, proxy, SSL
+- `snapshot:create` (`--name`), `snapshot:list`, `snapshot:restore` (`--name`), `snapshot:remove`
+- `proxy:start`, `proxy:stop`, `proxy:restart`, `proxy:reload` (no downtime), `proxy:rebuild`, `proxy:logs`, `proxy:prune`
+- `ssl:rebuild` — the local certificates
+
+### AI assistants
+- `claude` — Claude Code in a container of the project (`claude/enabled`)
+- `opencode` — opencode in a sandbox, with a model you run yourself (`opencode/enabled`)
+- `mcp` — MCP server, so an assistant can drive madock (`docs/mcp.md`)
 
 ## Configuration
 
-Config is stored in `.madock/config.xml` (project-level) as hierarchical XML with `/`-separated keys.
+Keys are `/`-separated paths into XML: `php/ini/memory_limit` is `<php><ini><memory_limit>`. Every key with its default is in `docs/config_reference.md`; `madock config:list` prints what a project has.
 
-### Core Settings
-- `platform` — magento2, shopware, shopify, prestashop, custom
-- `language` — php, nodejs, python, golang, ruby, none
-- `workdir` — working directory inside container (e.g. `/var/www/html`)
-- `public_dir` — public directory path
-- `timezone` — timezone setting
+Files, later wins:
 
-### PHP
-- `php/version` — PHP version (e.g. 8.2)
-- `php/composer/version` — Composer version
-- `php/xdebug/enabled` — enable Xdebug (true/false)
-- `php/xdebug/mode` — Xdebug mode (debug/profile)
-- `php/xdebug/ide_key` — IDE key for debugging
-- `php/ioncube/enabled` — enable ionCube loader
+1. the defaults compiled into the binary
+2. `<installation>/config.xml`, `<installation>/projects/config.xml` — the machine. `config:set --global` writes the second
+3. `<installation>/projects/<project>/config.xml` — one project on this machine. `config:set` writes it
+4. `<project>/.madock/config.xml` — the project, committed to its repository. Edited by hand; madock never writes it
 
-### Database
-- `db/type` — mysql, postgresql, or mongodb
-- `db/repository` — Docker image (e.g. mariadb)
-- `db/version` — database version
-- `db/database` — database name
-- `db/user` — database user
-- `db/password` — database password
-- `db/root_password` — root password
-- `db/phpmyadmin` — enable phpMyAdmin (true/false)
-- `db/pgadmin` — enable pgAdmin (true/false)
-- `db/mongo_express` — enable Mongo Express (true/false)
-- `db2/enabled` — enable second database (always MySQL)
+`<installation>` is the directory the binary is in. `config:set` accepts only keys that exist and names the reason when it refuses one.
 
-### Search Engine
-- `search/engine` — elasticsearch or opensearch
-- `search/elasticsearch/enabled`, `search/elasticsearch/version`
-- `search/opensearch/enabled`, `search/opensearch/version`
+### Keys worth knowing
+- `platform`, `language` (custom projects), `workdir`, `public_dir`, `timezone`, `os/version`
+- `nginx/enabled`, `nginx/ssl/enabled`, `nginx/hosts/<code>/name`, `nginx/max_body_size`
+- `php/enabled`, `php/version`, `php/composer/version`, `php/ini/*`, `php/fpm/*`, `php/xdebug/enabled`, `php/xdebug/mode`, `php/ioncube/enabled`
+- `db/enabled`, `db/type` (`mysql`, `postgresql`, `mongodb`), `db/repository`, `db/version`, `db/database`, `db/user`, `db/password`, `db/root_password`, `db/memory`, `db/phpmyadmin/enabled`, `db/pgadmin/enabled`, `db/mongo_express/enabled`; `db2/*` for a second MySQL database
+- `nodejs/enabled` (a container of its own), `nodejs/embedded/enabled` (node inside the application container), `nodejs/version`, `nodejs/script`, `nodejs/script_type`, `nodejs/env`, `nodejs/yarn/enabled`
+- `search/opensearch/enabled`, `search/elasticsearch/enabled`, `search/meilisearch/enabled`, each with `version`; `heap` and `memory_limit` for the first two
+- `redis/enabled`, `valkey/enabled`, `memcached/enabled`, `rabbitmq/enabled`, `kafka/enabled`, `varnish/enabled`, `grafana/enabled`; `redis/persist`, `valkey/persist`, `rabbitmq/persist` keep the data in a volume
+- `cron/enabled`; jobs are `<cron><jobs><job>…</job></jobs></cron>`, one complete crontab line each
+- `worker/*` — long-running processes as services (`docs/workers.md`)
+- `ssh/host`, `ssh/port`, `ssh/username`, `ssh/auth_type`, `ssh/key_path`, `ssh/site_root_path` — the remote for `remote:sync:*`
+- `magento/admin_user`, `magento/admin_password`, `magento/admin_email`, `magento/admin_frontname` — the admin the installer creates, on every platform; `magento/cloud/enabled`, `magento/mftf/enabled`, `magento/n98magerun/enabled`
+- `snapshot/engine`, `snapshot/live`, `snapshot/keep`, `clone/muted`
+- `isolation/enabled`, `ports/publish`, `restart_policy`, `output/quiet`
+- `proxy/*` — the shared proxy, one per machine; set with `--global`, apply with `madock proxy:start`
+- `custom_commands/<name>/alias`, `custom_commands/<name>/origin`
+- `activeScope`; a scope's overrides live under `<scopes><name>`
+- `madock/min_version` — in a project's `.madock/config.xml`: an older madock refuses the project
 
-### Redis
-- `redis/enabled` — enable Redis
-- `redis/version` — Redis version
-- `redis/persist` — `true` gives Redis a named volume, carried by snapshots and clones (default `false`; same key for `valkey/`)
+## How it fits together
 
-### Node.js
-- `nodejs/enabled` — enable Node.js container
-- `nodejs/version` — Node.js version
-- `nodejs/yarn/enabled` — enable Yarn
+1. `madock setup` registers the directory as a project and writes its configuration.
+2. `start` and `rebuild` render `docker-compose.yml` and the Dockerfiles from templates into `<installation>/aruntime/projects/<project>/`. Do not edit the rendered files: copy a template under `<project>/.madock/docker/` to change it (`docs/customizations.md`), or add a compose override (`docs/docker_compose_override.md`).
+3. One nginx proxy per machine routes by host name to each project's own containers.
+4. Containers are named `<container_name_prefix><project>[-<scope>]-<service>-1`; the prefix is `madock_`.
 
-### RabbitMQ
-- `rabbitmq/enabled` — enable RabbitMQ
-- `rabbitmq/version` — RabbitMQ version
-- `rabbitmq/user`, `rabbitmq/password` — credentials
-- `rabbitmq/persist` — `true` gives RabbitMQ a named volume and a fixed hostname, carried by snapshots and clones (default `false`)
+Compose services, by the names `--service` and `logs` take: `php` (or `app`, `nodejs`, `python`, `golang`, `ruby` for a non-PHP project), `nginx`, `db`, `db2`, `redisdb`, `valkeydb`, `memcached`, `opensearch`, `elasticsearch`, `rabbitmq`, `varnish`, `kafka`, `grafana`, `phpmyadmin`, `worker`, `claude`, `opencode`.
 
-### Nginx
-- `nginx/ssl` — enable SSL (true/false)
-- `nginx/hosts/{code}/name` — domain name (multiple hosts supported)
-
-### Varnish
-- `varnish/enabled` — enable Varnish cache
-
-### Cron
-- `cron/enabled` — enable cron
-- `cron/jobs/d0`, `cron/jobs/d1`, ... — custom cron job entries
-
-### Magento-Specific
-- `magento/admin_user`, `magento/admin_password` — admin credentials
-- `magento/admin_email`, `magento/admin_frontname` — admin URL path
-- `magento/locale`, `magento/currency`, `magento/timezone`
-- `magento/cloud` — Magento Cloud mode
-- `magento/mftf` — enable MFTF testing
-- `magento/n98magerun` — enable n98-magerun
-
-### Scopes
-- `scopes/{scope_name}/{option}` — scope-specific config overrides
-- `activeScope` — currently active scope (default: "default")
-
-### Custom Commands
-- `custom_commands/{name}/alias` — command alias
-- `custom_commands/{name}/origin` — command to execute
-
-## Supported Platforms
-
-- **Magento 2** (`platform: magento2`) — full support: setup, install, cron, cache, admin, cloud, MFTF, n98-magerun. CLI: `magento`, `n98`, `cloud`
-- **Shopware** (`platform: shopware`) — setup, install, cron. CLI: `shopware`, `shopware:bin`
-- **Shopify** (`platform: shopify`) — setup with Node.js support. CLI: `shopify`, `shopify:web`, `shopify:web:frontend`
-- **PrestaShop** (`platform: prestashop`) — setup, install. CLI: `prestashop`
-- **WooCommerce** (`platform: woocommerce`) — setup, install, WP-CLI integration. CLI: `wp`
-- **Custom** (`platform: custom`) — any language (PHP, Node.js, Python, Go, Ruby) with configurable services
-
-## Architecture
-
-### How It Works
-1. `madock setup` creates `.madock/config.xml` with project settings
-2. On `start`/`rebuild`, madock generates `docker-compose.yml` from embedded templates
-3. An nginx proxy routes requests by domain to the correct project containers
-4. Multiple projects run simultaneously, each with its own containers and network
-
-### Docker Services
-Each project can use: php, nginx, db (MySQL/MariaDB/PostgreSQL/MongoDB), db2, redis, valkey, elasticsearch, opensearch, rabbitmq, varnish, nodejs, mailpit, phpmyadmin, pgadmin, mongo_express, grafana, kibana.
-
-### Container Naming
-Containers are named: `{container_name_prefix}{project_name}-{service}-1`
-
-### Project Structure
-- `.madock/config.xml` — project configuration
-- `docker-compose.yml` — generated Docker Compose file (do not edit manually)
-- `docker-compose.override.yml` — local overrides (user-editable)
-
-### Extension Points
-madock supports enterprise extensions via hooks registered in `init()`:
-- `command.Register()` — register new commands
-- `command.AddBefore()` / `command.AddAfter()` — lifecycle hooks on existing commands
-- `command.Use()` — global middleware
-- Platform/setup/service registries for custom platform support
-
-## Build
+## Build and test
 
 ```bash
 go build -o madock .
-go test ./...
+go test -count=1 ./...
 ```
 
-## Optional
+The end-to-end suite runs in a VM of its own: `docs/testing.md`.
 
-- [README](https://github.com/faradey/madock/blob/main/README.md): Full README with installation instructions and screenshots
-- [ENTERPRISE_HOOKS.md](https://github.com/faradey/madock/blob/main/ENTERPRISE_HOOKS.md): API reference for all 18 extension points
+## Where to read more
+
+- `docs/commands.md` — every command and option
+- `docs/config_reference.md`, `docs/config.md` — every setting; how configuration is layered
+- `docs/workflow.md` — the day-to-day workflow
+- `docs/json_output.md`, `docs/quiet_mode.md`, `docs/mcp.md`, `docs/ai_assistants.md` — for scripts and assistants
+- `docs/database.md`, `docs/snapshot.md`, `docs/project_clone.md`, `docs/cron.md`, `docs/workers.md`
+- one page per platform: `docs/magento.md`, `docs/shopware.md`, `docs/shopify.md`, `docs/bigcommerce.md`, `docs/prestashop.md`, `docs/woocommerce.md`, `docs/medusa.md`, `docs/saleor.md`, `docs/spree.md`, `docs/sylius.md`
+- `CHANGELOG.md` — what changed in each version
