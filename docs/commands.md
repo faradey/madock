@@ -339,15 +339,15 @@ Lists what removed projects left behind: docker volumes, networks and images, an
 
 ### `compress`
 
-Compress project files.
+Archive the project directory into madock_compressed_project.zip and delete the files it archived. Nothing is deleted unless the archive was written and read back whole.
 
-**Archives the project directory into `madock_compressed_project.zip` and then deletes every other file and directory in it.** It is for putting a project you are not working on away to save disk space, not for backups: the archive does not keep file permissions or symbolic links, and the files are removed even when writing the archive reported an error. Check the archive before relying on it; keep the code in git. `uncompress` reverses it.
+**Archives the project directory into `madock_compressed_project.zip` and then deletes every other file and directory in it.** It is for putting a project you are not working on away to save disk space; it is not a backup, and the database is not in it. Nothing is deleted unless the archive was written and read back whole: a file that cannot be read, or a full disk, ends the command with the files untouched. The archive keeps file permissions and symbolic links. A project that is already compressed is refused. `uncompress` reverses it. Before 4.7.6 the files were deleted even when the archive had failed, and permissions and links were lost.
 
 ### `uncompress`
 
-Uncompress project files.
+Restore the project directory from madock_compressed_project.zip and remove the archive.
 
-Extracts `madock_compressed_project.zip` in the project directory and removes the archive when every file was written.
+Restores the project directory from `madock_compressed_project.zip`, with permissions and links, and removes the archive when everything was written. On a failure the archive is kept.
 
 ## Services
 

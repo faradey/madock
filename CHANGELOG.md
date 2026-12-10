@@ -1,4 +1,15 @@
-**Unreleased**
+**v4.7.6**
+
+Fixed:
+- **`madock compress` deleted the project's files even when the archive had not been written.** It archives the project directory into `madock_compressed_project.zip` and then removes everything else. Every error on the way — the archive that could not be created, a file that could not be read, a write that failed on a full disk — was printed and stepped over, and the files were removed all the same. Now the archive is written under a temporary name, read back, and compared with what was walked; only then is anything deleted. Any failure ends the command with exit 1 and the files untouched.
+- **A project restored with `uncompress` had lost its permissions and its symbolic links.** An executable came back as a plain file, a link to a file as a copy of it, a link to a directory not at all. The archive now keeps modes and links, and `uncompress` restores them; an archive made by an earlier version still restores as before.
+- `compress` refuses a project that is already compressed instead of writing an archive of the archive over it, and refuses a socket, device or pipe it could not archive.
+- `uncompress` keeps the archive when it fails, as it always removed it only on success, and now says so and exits 1.
+
+Tests, proven by breaking the code:
+- Nothing is deleted when a file cannot be archived. Broken by going on to the delete after a failed write, as the old code did: the test fails with "compress reported success with a file it could not read".
+- A compressed project comes back as it was — modes, links, an empty directory. Broken by writing entries without their file mode: the test fails on the first restored directory.
+- A second `compress` is refused, and an entry named `../x` is refused by `uncompress`. Broken by removing each check: "a second compress wrote over the archive", "an entry named ../escaped.txt was accepted".
 
 Documentation:
 - **Every command is documented.** `docs/commands.md` lists all 90 with their options, taken from what `madock help` and `madock <command> --help` print. Seven had no mention anywhere: `claude`, `opencode`, `open`, `compress`, `uncompress`, `project:orphans`, `wp`. `compress` now says what it does before anybody runs it: it archives the project directory and then deletes the files.
