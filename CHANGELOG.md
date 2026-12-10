@@ -1,3 +1,8 @@
+**Unreleased**
+
+Tests:
+- **The Shopware platform test is removed.** It installed a pinned Shopware release from public packages, and Composer stops installing a release the day a security advisory names it: the pin was moved four times between August and December 2026, the test was skipped once, and it failed the full run behind 4.7.6 on advisory data alone. Nothing it failed on was madock's. Installing Shopware (`setup --download --install`) is no longer proven by any run; the Shopware CLI tests in the suite stay.
+
 **v4.7.6**
 
 Fixed:
