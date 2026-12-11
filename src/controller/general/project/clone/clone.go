@@ -88,6 +88,48 @@ type rollback struct {
 	// storage takes back what the snapshot engine is giving the clone; nil
 	// until armStorage, and for an engine that cannot.
 	storage func() error
+	// link is the clone's directory once linkCode is about to turn it into a
+	// link to the code in the engine's storage; linkMode is the mode of the
+	// directory it replaced. See noteLink.
+	link     string
+	linkMode os.FileMode
+}
+
+// noteLink records the clone's directory before linkCode replaces it with a
+// link to the code in the engine's storage. A directory this run created goes
+// with path; one that was there before is somebody's, and the undo puts it
+// back empty instead of leaving a link into storage it has just removed —
+// the next clone of that name was refused with "is a symlink to …, which does
+// not exist" (found 2026-12-11 by the zfs clone undo e2e test).
+func (r *rollback) noteLink(dir string) {
+	info, err := os.Lstat(dir)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.link = dir
+	if err == nil && info.IsDir() {
+		r.linkMode = info.Mode().Perm()
+	}
+}
+
+// unlink takes the link back out and, for a directory that was there before
+// the clone, puts the directory back.
+func (r *rollback) unlink() {
+	if r.link == "" {
+		return
+	}
+	info, err := os.Lstat(r.link)
+	if err != nil || info.Mode()&os.ModeSymlink == 0 {
+		return
+	}
+	if err := os.Remove(r.link); err != nil {
+		fmtc.WarningLn("The clone's link to its code is left: " + err.Error())
+		return
+	}
+	if !r.ownsPath && r.linkMode != 0 {
+		if err := os.Mkdir(r.link, r.linkMode); err != nil {
+			fmtc.WarningLn("The clone's directory " + r.link + " could not be put back: " + err.Error())
+		}
+	}
 }
 
 // armStorage makes the undo take back the storage e is about to give clone:
@@ -168,6 +210,7 @@ func (r *rollback) remove() {
 			fmtc.WarningLn("The clone's snapshot engine storage is left: " + err.Error())
 		}
 	}
+	r.unlink()
 	_ = os.RemoveAll(paths.GetExecDirPath() + "/projects/" + r.name + "/")
 	_ = os.RemoveAll(paths.NewProjectPaths(r.name).RuntimeDir())
 	// Best effort, as the removals above: the undo goes on to the end. The
@@ -380,6 +423,7 @@ func Execute() {
 	}
 	if codeEngine != nil {
 		if dir := snapshotengine.CodeDirOf(codeEngine, clone); dir != "" {
+			undo.noteLink(clonePath)
 			if err := linkCode(clonePath, dir); err != nil {
 				refuse(w, err.Error())
 			}
