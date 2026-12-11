@@ -128,6 +128,23 @@ type SnapshotCloner interface {
 	CloneSnapshot(src Project, ref string, dst Project) error
 }
 
+// CloneDiscarder is an engine that can take back the storage Clone or
+// CloneSnapshot gave a new project — a zfs dataset, a btrfs subvolume, a
+// reflinked directory — when project:clone fails or is interrupted after it.
+// Without it the undo removed the clone's containers, directory and registry
+// entry and left that storage behind, and the next clone of the same name was
+// refused as already existing.
+type CloneDiscarder interface {
+	// HasStorage reports whether p has storage of this engine already, by the
+	// same test Clone uses to refuse an existing one. The undo takes back only
+	// storage that was not there before the clone began.
+	HasStorage(p Project) (bool, error)
+	// DiscardClone removes p's storage, and what Clone made only for it. A
+	// storage that is gone already is not an error. It never removes what
+	// depends on the storage: that is somebody else's data.
+	DiscardClone(p Project) error
+}
+
 // CodeHolder is an engine that can keep the project's code in its storage too.
 // CodeDir answers where, for this project; "" means the code is not there and
 // madock archives the files with tar as before.

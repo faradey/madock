@@ -85,6 +85,31 @@ type rollback struct {
 	mu   sync.Mutex
 	done bool
 	kept bool
+	// storage takes back what the snapshot engine is giving the clone; nil
+	// until armStorage, and for an engine that cannot.
+	storage func() error
+}
+
+// armStorage makes the undo take back the storage e is about to give clone:
+// a zfs dataset, a btrfs subvolume, a reflinked directory. Called before the
+// engine's Clone or CloneSnapshot, and only when clone has no such storage yet
+// — one that was there already is not this run's to remove.
+//
+// The undo used to leave it: measured 2026-12-11 on a zfs machine, 5 SIGTERMs
+// of 5 left the clone's dataset, project:orphans listed it, and the next clone
+// of that name was refused with "dataset … already exists".
+func (r *rollback) armStorage(e any, clone snapshotengine.Project) {
+	d, ok := e.(snapshotengine.CloneDiscarder)
+	if !ok {
+		return
+	}
+	held, err := d.HasStorage(clone)
+	if err != nil || held {
+		return
+	}
+	r.mu.Lock()
+	r.storage = func() error { return d.DiscardClone(clone) }
+	r.mu.Unlock()
 }
 
 // keep says the clone is made and nothing is to be undone. False when the undo
@@ -136,6 +161,13 @@ var discard = docker.Discard
 
 func (r *rollback) remove() {
 	discard(r.name)
+	// After the containers, which have it mounted; before the directories, so
+	// a failure here is still reported while the rest goes on.
+	if r.storage != nil {
+		if err := r.storage(); err != nil {
+			fmtc.WarningLn("The clone's snapshot engine storage is left: " + err.Error())
+		}
+	}
 	_ = os.RemoveAll(paths.GetExecDirPath() + "/projects/" + r.name + "/")
 	_ = os.RemoveAll(paths.NewProjectPaths(r.name).RuntimeDir())
 	// Best effort, as the removals above: the undo goes on to the end. The
@@ -308,6 +340,7 @@ func Execute() {
 	clone := snapshotengine.Project{Name: cloneName, Conf: cloneProjectConf}
 	if from.dir != "" {
 		if from.engine != nil {
+			undo.armStorage(from.engine, clone)
 			if err := from.engine.CloneSnapshot(snapshotengine.Project{Name: projectName, Conf: projectConf}, from.ref, clone); err != nil {
 				refuse(w, fmt.Sprintf("%s clone of snapshot %s: %v", from.engineName, filepath.Base(from.dir), err))
 			}
@@ -327,6 +360,7 @@ func Execute() {
 			}
 		}
 	} else if engine != nil {
+		undo.armStorage(engine, clone)
 		if err := create.CloneWithEngine(engine, engineName, projectConf, projectName, clone, dest); err != nil {
 			refuse(w, err.Error())
 		}
