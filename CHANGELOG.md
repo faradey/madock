@@ -1,3 +1,14 @@
+**v4.7.9**
+
+Fixed:
+- **An interrupted `project:clone` left the clone's snapshot engine storage behind.** The undo removed the clone's containers, project directory, runtime and registry entry, but not the zfs dataset, btrfs subvolume or reflinked directory an engine had made for it. Measured on a zfs machine: 5 SIGTERMs out of 5 left the dataset, `project:orphans` listed it, and the next clone of the same name was refused with "dataset … already exists". Snapshot engines can now implement `snapshotengine.CloneDiscarder`. The undo calls it after the containers are gone, and only for storage that did not exist when the clone began; storage that was already there is left alone. If the removal fails, the undo warns and carries on.
+
+Tests, proven by breaking the code:
+- `TestTheUndoTakesBackTheClonesStorage` fails when the undo does not call the engine.
+- `TestTheUndoLeavesStorageThatWasThereBefore` fails when storage that existed before the clone is removed as well.
+- `TestAKeptCloneKeepsItsStorage` checks that a finished clone keeps its storage after a later undo and sweep.
+- Not covered: the two calls in `Execute` that arm the undo before the engine clones, since `Execute` needs a project.
+
 **v4.7.8**
 
 Fixed:
