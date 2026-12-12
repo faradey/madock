@@ -28,6 +28,8 @@ func TestMain(m *testing.M) {
 		switch kind {
 		case "Fatal":
 			Fatal("ended by", kind)
+		case "Fatalf":
+			Fatalf("ended by %s", kind)
 		case "Fatalln":
 			Fatalln("ended by", kind)
 		}
@@ -44,7 +46,7 @@ func TestMain(m *testing.M) {
 //
 // The exit cannot happen in-process, so the test binary runs itself.
 func TestEveryFatalRunsTheHooks(t *testing.T) {
-	for _, kind := range []string{"Fatal", "Fatalln"} {
+	for _, kind := range []string{"Fatal", "Fatalf", "Fatalln"} {
 		out := filepath.Join(t.TempDir(), "hook")
 		cmd := exec.Command(os.Args[0], "-test.run=^$")
 		cmd.Env = append(os.Environ(), fatalHelperEnv+"="+kind, fatalHelperEnv+"_OUT="+out)

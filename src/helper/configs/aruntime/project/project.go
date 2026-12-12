@@ -3,7 +3,6 @@ package project
 import (
 	"errors"
 	"fmt"
-	"log"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -46,7 +45,7 @@ func MakeConf(projectName string) {
 	src := paths.MakeDirsByPath(pp.RuntimeDir()) + "/src"
 	if _, err := os.Lstat(src); err == nil {
 		if err := os.Remove(src); err != nil {
-			log.Fatalf("failed to unlink: %+v", err)
+			logger.Fatalf("failed to unlink: %+v", err)
 		}
 	}
 	err := os.Symlink(projectConf["path"], src)
@@ -283,7 +282,7 @@ func makePhpDockerfiles(projectName, withXdebug, withoutXdebug string) {
 
 func write(destination, content string) {
 	if err := os.WriteFile(destination, []byte(content), 0755); err != nil {
-		log.Fatalf("Unable to write file: %v", err)
+		logger.Fatalf("Unable to write file: %v", err)
 	}
 }
 

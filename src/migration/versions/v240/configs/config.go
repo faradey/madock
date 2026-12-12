@@ -1,9 +1,10 @@
 package configs
 
 import (
-	"log"
 	"os"
 	"strings"
+
+	"github.com/faradey/madock/v4/src/helper/logger"
 )
 
 type ConfigLines struct {
@@ -43,7 +44,7 @@ func (t *ConfigLines) AddRawLine(value string) {
 func (t *ConfigLines) Save() {
 	err := os.WriteFile(t.EnvFile, []byte(strings.Join(t.Lines, "\n")), 0755)
 	if err != nil {
-		log.Fatalf("Unable to write file: %v", err)
+		logger.Fatalf("Unable to write file: %v", err)
 	}
 }
 

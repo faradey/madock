@@ -4,12 +4,12 @@ import (
 	"archive/zip"
 	"fmt"
 	"io"
-	"log"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/faradey/madock/v4/src/helper/cli/attr"
+	"github.com/faradey/madock/v4/src/helper/logger"
 	"github.com/faradey/madock/v4/src/helper/paths"
 )
 
@@ -25,7 +25,7 @@ func Unzip() {
 	}
 	defer func() {
 		if err := r.Close(); err != nil {
-			log.Fatal(err)
+			logger.Fatal(err)
 		}
 		if isOk {
 			os.Remove(basePath + archiveName)
@@ -53,7 +53,7 @@ func Unzip() {
 			}
 			defer func() {
 				if err := rc.Close(); err != nil {
-					log.Fatal(err)
+					logger.Fatal(err)
 				}
 			}()
 			/*fmt.Println(filepath.Dir(path))
@@ -68,7 +68,7 @@ func Unzip() {
 			}
 			defer func() {
 				if err := f.Close(); err != nil {
-					log.Fatal(err)
+					logger.Fatal(err)
 				}
 			}()
 

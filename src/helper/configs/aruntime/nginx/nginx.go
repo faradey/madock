@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"bytes"
 	"fmt"
-	"log"
 	"os"
 	"os/exec"
 	"os/user"
@@ -390,7 +389,7 @@ func makeProxy(projectName string) {
 	allFileData = proxytransform.Apply(allFileData)
 	err := os.WriteFile(nginxFile, []byte(allFileData), 0755)
 	if err != nil {
-		log.Fatalf("Unable to write file: %v", err)
+		logger.Fatalf("Unable to write file: %v", err)
 	}
 	/* END Create nginx default configuration for Magento2 */
 }
@@ -612,7 +611,7 @@ func GenerateSslCert(ctxPath string, force bool) {
 
 		err := os.WriteFile(ctxPath+"/madock.ca.ext", []byte(extFileContent), 0755)
 		if err != nil {
-			log.Fatalf("Unable to write file: %v", err)
+			logger.Fatalf("Unable to write file: %v", err)
 		}
 
 		WriteSslOptions(ctxPath)
@@ -808,6 +807,6 @@ func WriteSslOptions(ctxPath string) {
 		"ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384") + "\";"
 
 	if err := os.WriteFile(ctxPath+"/options-ssl-nginx.conf", []byte(content), 0755); err != nil {
-		log.Fatalf("Unable to write file: %v", err)
+		logger.Fatalf("Unable to write file: %v", err)
 	}
 }
