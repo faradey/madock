@@ -131,6 +131,20 @@ func Fatalln(v ...any) {
 	log.Fatalln(v...)
 }
 
+// Fatalf is Fatal with a format. The standard library's log.Fatalf ended the
+// process at once — past the hooks, and past a signal's undo running on
+// another goroutine: project:clone, interrupted by SIGTERM, went on writing
+// the clone's runtime files while the undo removed them, met the missing
+// directory in log.Fatalf and exited before the undo reached the clone's
+// storage: 2 runs in 5 left a zfs dataset behind (an e2e run on a zfs host,
+// 2026-12-12). Through here it waits for that undo.
+func Fatalf(format string, v ...any) {
+	msg := fmt.Sprintf(format, v...)
+	debugger(msg)
+	runFatalHooks(msg)
+	log.Fatal(msg)
+}
+
 func Println(v ...any) {
 	debugger(v...)
 	log.Println(v...)

@@ -3,7 +3,6 @@ package configs
 import (
 	"bytes"
 	"encoding/xml"
-	"log"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -112,7 +111,7 @@ func SaveInFile(file string, data map[string]string, activeScope string) {
 
 	err := os.WriteFile(file, []byte(RenderXml(resultData)), ConfigFilePermissions)
 	if err != nil {
-		log.Fatalf("Unable to write file: %v", err)
+		logger.Fatalf("Unable to write file: %v", err)
 	}
 }
 

@@ -1,3 +1,12 @@
+**v4.7.11**
+
+Fixed:
+- **An interrupted `project:clone` could still leave its snapshot engine storage behind.** SIGTERM starts the undo on one goroutine while the clone keeps writing its runtime files on another. When the undo removed the runtime directory first, the writer failed and ended the process through the standard library's `log.Fatalf`, which exits on the spot. It did not wait for the undo, so the clone's storage stayed. Measured on a zfs machine: 2 interrupted clones out of 5 left the dataset behind, both stopped at the runtime writer. Eleven calls to the standard `log.Fatal`, `Fatalf` and `Fatalln` outside the logger now go through `logger.Fatal` or the new `logger.Fatalf`. These run the exit hooks and wait for a signal's undo to finish. The calls were in the runtime writers (project, nginx), the config loader, `remote_sync`, `uncompress` and a v240 migration.
+
+Tests, proven by breaking the code:
+- `TestEveryFatalRunsTheHooks` now covers `Fatalf`. It fails when `Fatalf` skips the hooks.
+- `TestNothingEndsThroughTheStandardLogFatal` parses every Go file under `src` and fails on a standard `log.Fatal*` call outside the logger. With the runtime writer's two calls put back, it names both lines.
+
 **v4.7.10**
 
 Fixed:

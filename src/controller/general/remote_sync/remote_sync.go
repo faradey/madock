@@ -12,7 +12,6 @@ import (
 	"golang.org/x/crypto/ssh/terminal"
 	"image/jpeg"
 	"io"
-	"log"
 	"net"
 	"os"
 	"path/filepath"
@@ -455,7 +454,7 @@ func RunCommand(conn *ssh.Client, cmd string) string {
 	out, err := sess.CombinedOutput(cmd)
 	if err != nil {
 		fmt.Println(string(out))
-		log.Fatalf("cmd.Run() failed with %s\n", err)
+		logger.Fatalf("cmd.Run() failed with %s\n", err)
 	}
 
 	return string(out)
