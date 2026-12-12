@@ -1,3 +1,12 @@
+**v4.7.10**
+
+Fixed:
+- **An interrupted `project:clone` into a directory that already existed left a broken link there.** When a snapshot engine keeps the code in its storage, the clone's directory becomes a link to the code. The undo removes that storage, but the link stayed. Because the directory was there before, the undo treated it as somebody else's and left it alone. The next clone of the same name was refused with "is a symlink to …, which does not exist". Found by an end-to-end test of an interrupted zfs clone. The undo now removes the link and puts the directory back, empty and with its old mode. A directory created by the run goes away entirely, as before.
+
+Tests, proven by breaking the code:
+- `TestTheUndoPutsBackADirectoryThatWasThereBefore` fails when the undo does not remove the link ("still a link"). It also fails when the link is removed but the directory is not put back ("the clone's directory is gone").
+- `TestTheUndoRemovesALinkInADirectoryItCreated` checks that a directory the run created leaves nothing behind.
+
 **v4.7.9**
 
 Fixed:
