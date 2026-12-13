@@ -31,6 +31,7 @@ import (
 	_ "github.com/faradey/madock/v4/src/controller/general/opencode"
 	_ "github.com/faradey/madock/v4/src/controller/general/patch"
 	_ "github.com/faradey/madock/v4/src/controller/general/project/clone"
+	_ "github.com/faradey/madock/v4/src/controller/general/project/hosts"
 	_ "github.com/faradey/madock/v4/src/controller/general/project/list"
 	_ "github.com/faradey/madock/v4/src/controller/general/project/remove"
 	_ "github.com/faradey/madock/v4/src/controller/general/proxy"
