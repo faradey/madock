@@ -76,7 +76,7 @@ func Execute() {
 				os.Exit(1)
 			}
 		} else {
-			fmtc.SuccessLn("The shared proxy serves the new names")
+			fmtc.SuccessLn("The shared proxy was reloaded with the new names and their certificate")
 		}
 	}
 

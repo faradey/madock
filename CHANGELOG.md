@@ -10,6 +10,8 @@ Tests, proven by breaking the code:
 
 The duplicate-domain check moved out of the proxy render into one function that both use.
 
+The end-to-end certificate check now asks again until its deadline when it is offered another host's certificate, as it already did when nothing answered. `nginx -s reload` returns once the signal is sent, and an old worker answers with the old certificate for a moment. Measured on `project:hosts` in the VM: the old certificate right after the command, the new one three seconds later, with the certificate's names already rewritten.
+
 **v4.7.12**
 
 Fixed:
