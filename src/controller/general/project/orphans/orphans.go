@@ -36,6 +36,17 @@ type Output struct {
 	Unknown []docker.OrphanUnknown `json:"unknown"`
 }
 
+// ExitCode is --json's exit status: 1 when a source could not tell, as in the
+// text listing, so a check reading only the status does not take "could not
+// read" for "nothing left". Orphans found exit 0 here, as they always have
+// under --json: the list is the answer and the caller reads it.
+func (o Output) ExitCode() int {
+	if len(o.Unknown) > 0 {
+		return 1
+	}
+	return 0
+}
+
 // Execute prints what is left on the machine of projects that no longer exist.
 //
 // A project's volume outlives its directory, and after that nothing named it:
@@ -81,7 +92,11 @@ func Execute() {
 	}
 
 	if args.Json {
-		output.PrintJSON(Output{Orphans: found, Unknown: unknown})
+		out := Output{Orphans: found, Unknown: unknown}
+		output.PrintJSON(out)
+		if code := out.ExitCode(); code != 0 {
+			os.Exit(code)
+		}
 		return
 	}
 

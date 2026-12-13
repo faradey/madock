@@ -327,7 +327,7 @@ madock project:remove [--json] [--quiet] [--verbose] [--force] [--name NAME] [--
 |---|---|
 | `--force, -f` | Skip interactive confirmations (requires --name) |
 | `--name NAME, -n NAME` | Project name to remove (required with --force) |
-| `--registry-only` | Remove only what the installation holds for the project — registry entry, runtime, proxy block, ports and containers. The project directory is never touched (requires --name) |
+| `--registry-only` | Remove only what the installation holds for the project — registry entry, runtime, proxy block, ports and containers. Volumes and images stay, and project:orphans lists them. The project directory is never touched (requires --name) |
 
 More: [config.md](config.md#settings-that-belong-to-the-installation-not-the-project)
 
@@ -335,7 +335,7 @@ More: [config.md](config.md#settings-that-belong-to-the-installation-not-the-pro
 
 List docker volumes, networks and images, and projects/&lt;name&gt; directories, left by projects the registry no longer knows; --remove &lt;name&gt; takes one project's docker resources away, its stopped containers first. Supports --json (-j) output.
 
-Lists what removed projects left behind: docker volumes, networks and images, and `projects/<name>` directories of the installation. Removes nothing by itself. `--remove <name>` takes one project's docker resources away (add `--force` to do it rather than be told what it would remove) and obeys `allow_destructive_commands`. Stopped containers this installation made for the project go first, so a project whose run was killed after its registry entry was gone can be cleaned up; a running container, or a stopped one made by another madock installation, refuses the whole removal. Up to 4.7.7 any container under the name refused it. A source that could not be read is reported as `unknown`, with a non-zero exit — never as "nothing left".
+Lists what removed projects left behind: docker volumes, networks and images, and `projects/<name>` directories of the installation. Removes nothing by itself. `--remove <name>` takes one project's docker resources away (add `--force` to do it rather than be told what it would remove) and obeys `allow_destructive_commands`. Stopped containers this installation made for the project go first, so a project whose run was killed after its registry entry was gone can be cleaned up; a running container, or a stopped one made by another madock installation, refuses the whole removal. Up to 4.7.7 any container under the name refused it. A source that could not be read is reported as `unknown`, with a non-zero exit — never as "nothing left". Under `--json` too since 4.7.12; before that, `--json` exited 0 with `unknown` filled. The text listing also exits non-zero when it finds something; `--json` exits 0 then, and the list is the answer.
 
 ### `compress`
 
