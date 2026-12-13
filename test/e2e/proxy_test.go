@@ -5,6 +5,7 @@ package e2e
 import (
 	"context"
 	"crypto/tls"
+	"fmt"
 	"net"
 	"strings"
 	"testing"
@@ -92,9 +93,20 @@ func requireCertificateFor(t *testing.T, p *project, host string) {
 						return
 					}
 				}
-				t.Errorf("%s: the proxy answered with a certificate for %s instead",
+				// Asked again until the deadline: `nginx -s reload` returns as
+				// soon as the signal is sent, and an old worker keeps answering
+				// with the old certificate for a moment. Measured on project:hosts
+				// in the VM: the old certificate right after the command, the new
+				// one three seconds later, with madock.ca.ext already naming the
+				// new host.
+				wrong := fmt.Sprintf("%s: the proxy answered with a certificate for %s instead",
 					host, strings.Join(certs[0].DNSNames, ", "))
-				return
+				if time.Now().After(deadline) {
+					t.Error(wrong)
+					return
+				}
+				time.Sleep(time.Second)
+				continue
 			}
 			_ = conn.Close()
 		}

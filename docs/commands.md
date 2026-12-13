@@ -22,13 +22,13 @@ pass `--help` to that program too, so `madock composer --help` is Composer's hel
 | `--help`, `-h` | Explain the command and exit |
 
 A command that acts on a project refuses to run outside one and says so. These run anywhere: `setup`,
-`project:list`, `project:clone`, `project:orphans`, `system:df`, `proxy:reload`, `proxy:logs`, `version`,
+`project:list`, `project:clone`, `project:hosts`, `project:orphans`, `system:df`, `proxy:reload`, `proxy:logs`, `version`,
 `help`, `matrix`, `mcp`, `template:convert`, and `config:set --global` / `config:unset --global`.
 
 ## Index
 
 - [Project lifecycle](#project-lifecycle): `setup`, `setup:env`, `start`, `stop`, `restart`, `rebuild`, `status`, `info`, `info:ports`, `install`, `open`, `prune`, `system:df`, `version`, `help`, `matrix`
-- [Projects on this machine](#projects-on-this-machine): `project:list`, `project:clone`, `project:remove`, `project:orphans`, `compress`, `uncompress`
+- [Projects on this machine](#projects-on-this-machine): `project:list`, `project:clone`, `project:hosts`, `project:remove`, `project:orphans`, `compress`, `uncompress`
 - [Services](#services): `service:list`, `service:enable`, `service:disable`, `service:restart`
 - [Inside the containers](#inside-the-containers): `bash`, `cli`, `logs`, `composer`, `node`, `c:f`
 - [Database](#database): `db:info`, `db:execute`, `db:export`, `db:import`, `remote:sync:db`, `remote:sync:media`, `remote:sync:file`
@@ -312,6 +312,23 @@ madock project:clone [--json] [--quiet] [--verbose] --name NAME --domain-suffix 
 | `--path PATH` | Directory to put the clone in, as &lt;path&gt;/&lt;name&gt;, instead of beside the source. Relative to the current directory; ~/ is the home directory; missing directories are created. Refused when &lt;path&gt;/&lt;name&gt; exists and is not empty, or lies inside the source project |
 
 More: [project_clone.md](project_clone.md)
+
+### `project:hosts`
+
+Rename a registered project's host names (--name &lt;project&gt; --set &lt;old&gt;=&lt;new&gt;), refused when another project routes the new name, and apply them to the shared proxy.
+
+```
+madock project:hosts --name NAME --set OLD=NEW [--set OLD=NEW ...]
+```
+
+Writes the new names into this installation's copy of the project's configuration and renders and reloads the shared proxy in place, certificate included; the other projects stay up. Runs from anywhere. For a copy restored or cloned next to its original with a domain suffix, to take the original's names back once the original is removed.
+
+Refused, with nothing written:
+- another project, running or not, routes the new name — the proxy would refuse the duplicate on every project's start;
+- the old name comes from the project's own committed `.madock/config.xml`, which wins over this installation's copy — change it there;
+- the project has no host by the old name, or would end up with one name twice.
+
+Inside the project's own containers the new names apply on its next start (`madock restart` in the project). Addresses the application stores itself — a Magento base URL, a Shopware sales channel domain — are not changed.
 
 ### `project:remove`
 

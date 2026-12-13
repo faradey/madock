@@ -33,7 +33,9 @@ import (
 // able to name those since 3.8.50 and nothing could act on them: the tool described
 // a problem it could not fix. The exemption is narrow in the handler, not here —
 // without --name it still requires a project directory, so the protection that
-// keeps it from destroying the wrong one is unchanged.
+// keeps it from destroying the wrong one is unchanged. project:hosts takes --name
+// and nothing else: the project that needs its names back is a restored or cloned
+// copy, renamed by whatever tool put it next to its original.
 func TestGlobalCommands(t *testing.T) {
 	want := []string{
 		"--version",
@@ -42,6 +44,7 @@ func TestGlobalCommands(t *testing.T) {
 		"matrix",
 		"mcp",
 		"project:clone",
+		"project:hosts",
 		"project:list",
 		"project:orphans",
 		"project:remove",

@@ -9,6 +9,7 @@ import (
 	"os/user"
 	"regexp"
 	"runtime"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -205,6 +206,75 @@ func proxyPreamble(generalConfig map[string]string) string {
 	return preamble
 }
 
+// safeProjectConfIfRegistered is safeProjectConf for a name that has a
+// config.xml in the installation, and nothing for one that does not.
+func safeProjectConfIfRegistered(name string) (map[string]string, bool) {
+	if !paths.IsFileExist(paths.GetExecDirPath() + "/projects/" + name + "/config.xml") {
+		return nil, false
+	}
+	return safeProjectConf(name)
+}
+
+// duplicateDomains is the proxy's refusal: one line for every domain that more
+// than one of names claims, naming them all. confOf gives a project's
+// configuration, or false for one that is not read.
+//
+// A project with no web server owns none of its domains: it is not routed
+// anywhere, so it cannot collide with a project that is.
+func duplicateDomains(names []string, confOf func(string) (map[string]string, bool)) []string {
+	domainToProjects := make(map[string][]string)
+	scanned := make(map[string]bool)
+	for _, name := range names {
+		if scanned[name] {
+			continue
+		}
+		scanned[name] = true
+		conf, ok := confOf(name)
+		if !ok || !configs2.NginxEnabled(conf) {
+			continue
+		}
+		for _, host := range configs2.GetHosts(conf) {
+			domain := host["name"]
+			domainToProjects[domain] = append(domainToProjects[domain], name)
+		}
+	}
+
+	var lines []string
+	for domain, projects := range domainToProjects {
+		if len(projects) > 1 {
+			lines = append(lines, "Domain \""+domain+"\" is used in projects: "+strings.Join(projects, ", "))
+		}
+	}
+	sort.Strings(lines)
+	return lines
+}
+
+// DuplicateDomainsIf is what the proxy render would refuse if project's
+// configuration were conf: the same lines, read before anything is written.
+//
+// The render ends the process on a duplicate, and it runs on every start of
+// every project — so a name written first and checked at render time stops
+// every project on the machine from starting until somebody edits a file.
+//
+// Every registered project is asked, not only those with a runtime as in the
+// render: one that has never started would otherwise take the clash with it and
+// refuse at its own first start.
+func DuplicateDomainsIf(project string, conf map[string]string) []string {
+	names := paths.GetDirs(paths.MakeDirsByPath(paths.RuntimeProjects()))
+	for _, entry := range configs2.ListProjects() {
+		if entry.State != configs2.ProjectBrokenConfig {
+			names = append(names, entry.Name)
+		}
+	}
+	names = append(names, project)
+	return duplicateDomains(names, func(name string) (map[string]string, bool) {
+		if name == project {
+			return conf, true
+		}
+		return safeProjectConfIfRegistered(name)
+	})
+}
+
 func makeProxy(projectName string) {
 	generalConfig := configs2.GetGeneralConfig()
 	/* Create nginx default configuration for Magento2 */
@@ -217,39 +287,7 @@ func makeProxy(projectName string) {
 		projectsNames = append(projectsNames, projectName)
 	}
 
-	// Pre-collect all domains to detect duplicates across all projects
-	domainToProjects := make(map[string][]string)
-	scannedProjects := make(map[string]bool)
-	for _, name := range projectsNames {
-		if scannedProjects[name] {
-			continue
-		}
-		scannedProjects[name] = true
-		if paths.IsFileExist(paths.GetExecDirPath() + "/projects/" + name + "/config.xml") {
-			projectConf, ok := safeProjectConf(name)
-			if !ok {
-				continue
-			}
-			// A project with no web server owns none of its domains: it is not
-			// routed anywhere, so it cannot collide with a project that is.
-			if !configs2.NginxEnabled(projectConf) {
-				continue
-			}
-			hosts := configs2.GetHosts(projectConf)
-			for _, hostAndStore := range hosts {
-				domain := hostAndStore["name"]
-				domainToProjects[domain] = append(domainToProjects[domain], name)
-			}
-		}
-	}
-
-	// Check for duplicate domains and report all projects that use them
-	var duplicateErrors []string
-	for domain, projects := range domainToProjects {
-		if len(projects) > 1 {
-			duplicateErrors = append(duplicateErrors, "Domain \""+domain+"\" is used in projects: "+strings.Join(projects, ", "))
-		}
-	}
+	duplicateErrors := duplicateDomains(projectsNames, safeProjectConfIfRegistered)
 	if len(duplicateErrors) > 0 {
 		logger.Fatalln("Error. Duplicate domains found:\n" + strings.Join(duplicateErrors, "\n"))
 	}

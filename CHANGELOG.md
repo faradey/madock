@@ -1,3 +1,17 @@
+**v4.7.13**
+
+Added:
+- **`project:hosts --name <project> --set <old>=<new>`** renames a registered project's host names from anywhere and applies them to the shared proxy in place, certificate included. It is meant for a copy restored or cloned next to its original with a domain suffix, taking the original's names back once the original is removed. `config:set` could write the same key, but only from inside the project and without asking whether the name was free. The proxy render refuses a domain two projects claim, and it runs on every start of every project. So a clash written that way stopped every project on the machine from starting until somebody edited a file. This command asks the render's own question first, of every registered project, running or not, and writes nothing on a clash. It also refuses a name that comes from the project's committed `.madock/config.xml`, which would win over what it writes. The project's own containers take the new names on its next `restart`. Addresses an application stores itself (a Magento base URL) are not changed.
+
+Tests, proven by breaking the code:
+- `TestARestoredCopyTakesItsNameBackOnlyOnceTheOriginalIsGone` is refused while the original routes the name and passes once it is gone. It fails with the clash check off. It also fails when only running projects are asked: the original in the test has never started.
+- `TestANameFromTheProjectsOwnFileIsRefused` fails when the committed file is not consulted.
+- End to end, `TestProjectHostsRenamesAndTheRunningProxyServesIt` runs against two running projects. It checks the refusal, then that the new name reaches `proxy.conf` and the certificate the running proxy offers, and that the project's restart still serves it.
+
+The duplicate-domain check moved out of the proxy render into one function that both use.
+
+The end-to-end certificate check now asks again until its deadline when it is offered another host's certificate, as it already did when nothing answered. `nginx -s reload` returns once the signal is sent, and an old worker answers with the old certificate for a moment. Measured on `project:hosts` in the VM: the old certificate right after the command, the new one three seconds later, with the certificate's names already rewritten.
+
 **v4.7.12**
 
 Fixed:
