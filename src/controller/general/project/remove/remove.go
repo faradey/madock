@@ -24,7 +24,7 @@ type ArgsStruct struct {
 	attr.Output
 	Force        bool   `arg:"-f,--force" help:"Skip interactive confirmations (requires --name)"`
 	Name         string `arg:"-n,--name" help:"Project name to remove (required with --force)"`
-	RegistryOnly bool   `arg:"--registry-only" help:"Remove only what the installation holds for the project — registry entry, runtime, proxy block, ports and containers. The project directory is never touched (requires --name)"`
+	RegistryOnly bool   `arg:"--registry-only" help:"Remove only what the installation holds for the project — registry entry, runtime, proxy block, ports and containers. Volumes and images stay, and project:orphans lists them. The project directory is never touched (requires --name)"`
 }
 
 func init() {
@@ -251,7 +251,7 @@ func removeProject(projectName string) {
 	for _, line := range removalTargetLines(paths.GetRunDirPath()) {
 		fmtc.WarningLn("  " + line)
 	}
-	fmtc.WarningLn("  containers, images and volumes of the project")
+	fmtc.WarningLn("  " + dockerTargetLine(true))
 
 	removeRegistered(projectName, true, true)
 
@@ -300,6 +300,20 @@ func reloadFailureLines(err error, proxyRunning bool) []string {
 		"The project is removed; the proxy is still serving the previous configuration",
 		"Look at madock proxy:logs, then madock proxy:restart",
 	}
+}
+
+// dockerTargetLine says what of the project's docker resources a removal takes,
+// given the same withVolumes its removeRegistered call is made with.
+//
+// All three removals printed "containers, images and volumes of the project",
+// and the registry-only one keeps volumes and images on purpose — its database
+// volume was then listed by project:orphans as left behind, after the
+// confirmation had said it would go.
+func dockerTargetLine(withVolumes bool) string {
+	if withVolumes {
+		return "containers, images and volumes of the project"
+	}
+	return "containers of the project; its volumes and images stay — madock project:orphans lists them"
 }
 
 func removeRegistered(projectName string, reclaimSource, withVolumes bool) {
@@ -428,7 +442,7 @@ func removeNamed(projectName string, force bool) {
 	fmtc.WarningLn("Removing the registry entry '" + projectName + "':")
 	fmtc.WarningLn("  " + paths.GetExecDirPath() + "/projects/" + projectName + "/")
 	fmtc.WarningLn("  " + paths.NewProjectPaths(projectName).RuntimeDir())
-	fmtc.WarningLn("  containers, images and volumes of the project")
+	fmtc.WarningLn("  " + dockerTargetLine(true))
 	if entry.Path != "" {
 		fmtc.WarningLn("  its source directory is already gone: " + entry.Path)
 	}
@@ -542,7 +556,7 @@ func removeRegistryOnly(projectName string, force bool) {
 	fmtc.WarningLn("  " + paths.GetExecDirPath() + "/projects/" + projectName + "/")
 	fmtc.WarningLn("  " + paths.NewProjectPaths(projectName).RuntimeDir())
 	fmtc.WarningLn("  its block in the shared proxy and its port reservation")
-	fmtc.WarningLn("  containers, images and volumes of the project")
+	fmtc.WarningLn("  " + dockerTargetLine(false))
 	if entry.Path != "" {
 		fmtc.SuccessLn("  the directory itself is left alone: " + entry.Path)
 	}

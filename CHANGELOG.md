@@ -1,3 +1,13 @@
+**v4.7.12**
+
+Fixed:
+- **`project:remove --registry-only` said it removed what it keeps.** Before you confirm, the command lists what it will remove, and it read "containers, images and volumes of the project". It removes only the containers: volumes and images stay on purpose, because this removal is allowed even where destructive commands are switched off. Seen on a server: the project's database volume was still on the disk afterwards, and `project:orphans` listed it. The line now says the volumes and images stay and that `project:orphans` lists them. All three removals now print that line from the same flag they pass to `docker compose down`. The `--registry-only` help says the same.
+- **`project:orphans --json` exited 0 when a source could not be read.** The text listing exits non-zero in that case, as the docs say. A check that only read the exit status took "could not tell" for "nothing left". `--json` now exits 1 when `unknown` is not empty. When orphans are found it still exits 0, as before.
+
+Tests, proven by breaking the code:
+- `TestEveryRemovalSaysWhatItsDockerDownTakes` parses `remove.go` and holds each removal's printed line to the flag of its `removeRegistered` call. It fails with the registry-only removal printing the volumes line: "removeRegistryOnly: prints dockerTargetLine(true) and removes with withVolumes=false".
+- `TestJSONExitsNonZeroWhenASourceCouldNotTell` fails when `unknown` exits 0.
+
 **v4.7.11**
 
 Fixed:
