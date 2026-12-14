@@ -261,6 +261,10 @@ func (p *project) tryRunWith(timeout time.Duration, input string, env []string, 
 	out, err := cmd.CombinedOutput()
 	p.t.Logf("madock %s (%s)", strings.Join(args, " "), time.Since(started).Round(time.Millisecond))
 
+	if err != nil && strings.Contains(string(out), "address already in use") {
+		describePortHolders(p.t)
+	}
+
 	if ctx.Err() == context.DeadlineExceeded {
 		return string(out), context.DeadlineExceeded
 	}
@@ -381,6 +385,36 @@ func (p *project) captureDeadServiceLogs() {
 		}
 		p.t.Logf("--- %s %s: %s, last %d lines of the container log ---\n%s",
 			p.name, service, state, databaseLogTail, lastLines(logs, databaseLogTail))
+	}
+}
+
+// describePortHolders prints who holds the host's listening ports when docker
+// could not bind one.
+//
+// On 2026-12-14 two CI runs on two pull requests lost a whole shard each to
+// "failed to bind host port 0.0.0.0:443/tcp: address already in use", raised by
+// the shard's very first `madock setup` on a fresh runner — before any test had
+// started a proxy. Other shards on the same runner image passed, and a re-run
+// of the failed one passed. The log named the port and nothing else, so the
+// holder stayed a guess. ss with -p names the process; docker ps names a
+// container publishing the port, should one of ours have outlived its test.
+//
+// Evidence only, like describeProxy: it runs after the failure and asserts
+// nothing.
+func describePortHolders(t *testing.T) {
+	t.Helper()
+
+	for _, argv := range [][]string{
+		{"sudo", "ss", "-ltnp"},
+		{"docker", "ps", "-a", "--format", "{{.Names}}\t{{.State}}\t{{.Ports}}"},
+	} {
+		out, err := exec.Command(argv[0], argv[1:]...).CombinedOutput()
+		label := strings.Join(argv, " ")
+		if err != nil {
+			t.Logf("%s could not be run: %v\n%s", label, err, out)
+			continue
+		}
+		t.Logf("--- a port was taken; %s ---\n%s", label, strings.TrimSpace(string(out)))
 	}
 }
 
