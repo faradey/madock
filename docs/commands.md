@@ -22,7 +22,7 @@ pass `--help` to that program too, so `madock composer --help` is Composer's hel
 | `--help`, `-h` | Explain the command and exit |
 
 A command that acts on a project refuses to run outside one and says so. These run anywhere: `setup`,
-`project:list`, `project:clone`, `project:hosts`, `project:orphans`, `system:df`, `proxy:reload`, `proxy:logs`, `version`,
+`project:list`, `project:clone`, `project:hosts`, `project:orphans`, `system:df`, `proxy:reload`, `proxy:logs`, `mail:list`, `mail:show`, `version`,
 `help`, `matrix`, `mcp`, `template:convert`, and `config:set --global` / `config:unset --global`.
 
 ## Index
@@ -36,6 +36,7 @@ A command that acts on a project refuses to run outside one and says so. These r
 - [Cron and debugging](#cron-and-debugging): `cron:enable`, `cron:disable`, `cron:status`, `debug:enable`, `debug:disable`, `debug:profile:enable`, `debug:profile:disable`
 - [Snapshots](#snapshots): `snapshot:create`, `snapshot:list`, `snapshot:restore`, `snapshot:remove`
 - [The shared proxy](#the-shared-proxy): `proxy:start`, `proxy:stop`, `proxy:restart`, `proxy:reload`, `proxy:rebuild`, `proxy:logs`, `proxy:prune`, `ssl:rebuild`
+- [Mail](#mail): `mail:list`, `mail:show`
 - [Magento](#magento): `magento`, `n98`, `magento-cloud`, `mftf`, `mftf:init`, `patch:create`, `diff`
 - [Other platforms](#other-platforms): `shopware`, `shopware:bin`, `shopware:cli`, `shopware:consume`, `shopify`, `shopify:web`, `shopify:web:frontend`, `bigcommerce`, `prestashop`, `wp`, `medusa`, `saleor`, `spree`, `sylius`
 - [AI assistants](#ai-assistants): `claude`, `opencode`, `mcp`
@@ -946,6 +947,46 @@ madock proxy:prune [--json] [--quiet] [--verbose] [--force]
 ### `ssl:rebuild`
 
 Rebuild SSL certificates.
+
+## Mail
+
+Every project on the machine sends its mail to one Mailpit, which runs with the proxy and keeps it
+(`proxy/mailpit/*`). These read it from the terminal, through the same API its web page uses, at the
+address `proxy/mailpit/interface_ip` publishes port 8025 on. Both run anywhere: what they show belongs
+to no one project. Reading a message marks it read, as the web page does.
+
+### `mail:list`
+
+List the mail caught by Mailpit, newest first, from every project on this machine. Supports --json (-j).
+
+```
+madock mail:list [--json] [--limit LIMIT] [--start START] [--search SEARCH]
+```
+
+| Option | What it is |
+|---|---|
+| `--limit LIMIT, -n LIMIT` | How many messages, newest first. Default 20 |
+| `--start START` | Skip this many of the newest messages |
+| `--search SEARCH, -s SEARCH` | Mailpit search, e.g. 'to:someone@example.com subject:"order"' |
+
+### `mail:show`
+
+Show one message caught by Mailpit: headers and text body, or --html, or --raw. Supports --json (-j).
+A message with no text part prints its HTML, and says so on stderr.
+
+```
+madock mail:show [--json] [--html] [--raw] ID
+```
+
+| Option | What it is |
+|---|---|
+| `ID` | Message ID from mail:list, or 'latest' |
+| `--html` | Print the HTML body alone |
+| `--raw` | Print the message source as it arrived, headers and every part |
+
+```bash
+madock mail:show latest --html | grep -o 'https\?://[^/"]*' | sort | uniq -c   # which hosts its links point at
+```
 
 ## Magento
 

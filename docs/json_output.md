@@ -320,6 +320,31 @@ words in the error, and takes what it had made with it: the project directory,
 its runtime, its containers, volumes and networks, and the directory beside the
 source when the clone created it.
 
+`mail:list --json` answers one page of Mailpit, newest first. `total` is every
+message it holds, `matched` those `--search` matched (`total` without one), and
+every list is `[]` rather than `null`:
+
+```json
+{
+  "success": true,
+  "data": {
+    "total": 370, "matched": 96, "start": 0,
+    "messages": [
+      {"id": "0P5pp7RtFLIseV0JoHSOmE", "created": "2026-12-14T09:44:03.606Z",
+       "from": "Sales <sales@example.com>", "to": ["John Smith <john@example.com>"], "cc": [],
+       "subject": "Your order confirmation", "size": 22759, "attachments": 0, "read": false,
+       "snippet": "John Smith, Thank you for your order…"}
+    ]
+  }
+}
+```
+
+`mail:show <id> --json` answers `{"id", "message_id", "date", "from", "to", "cc",
+"bcc", "reply_to", "subject", "size", "text", "html", "attachments"}`, both bodies
+whole; each attachment, inline parts included, is `{"file_name", "content_type",
+"size"}`. It refuses `--html` and `--raw`. An ID Mailpit does not hold, Mailpit
+disabled or not answering: `{"success": false, "error": "…"}`, exit 1.
+
 ### proxy:reload
 
 Regenerates the shared proxy's configuration and reloads nginx in place; the
