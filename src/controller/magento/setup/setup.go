@@ -473,10 +473,14 @@ func downloadScript(workdir, edition, version string, sampleData bool, advisorie
 //     every 3.x up to 3.4.13. 2.4.9 resolved then.
 //   - 2026-12-10, Composer 2.10.3: 2.4.9 requires predis/predis ^2.0, and
 //     PKSA-f9j7-4qg7-xnh7 (<=3.6.0) and PKSA-b567-hr8h-6y87 (<=3.7.0) cover
-//     every 2.x; the first clean release is 3.7.1. With exactly those two ids
+//     every 2.x; the first clean release was 3.7.1. With exactly those two ids
 //     accepted, 2.4.9 resolves (622 packages) — so for 2.4.9 the ids are
-//     named. 2.4.10-alpha1 requires predis ^3.5, which 3.7.1 satisfies, so
-//     2.4.10 is not warned about. A 2.4.9-pN is taken to need what 2.4.9 does
+//     named. 2.4.10-alpha1 requires predis ^3.5, which a clean 3.x satisfies,
+//     so 2.4.10 is not warned about.
+//   - 2026-12-14: PKSA-2579-w4mt-p2q2 covers predis >=3.0.0-alpha1,<3.8.1, so
+//     3.7.1 is no longer clean and 3.8.1 is. It does not reach 2.x: the two
+//     ids above still resolve 2.4.9. The hint names no fixed release any more —
+//     that number went stale in four days. A 2.4.9-pN is taken to need what 2.4.9 does
 //     until one exists to measure.
 //
 // So at the time of writing no released Magento installs as it is.
@@ -493,7 +497,7 @@ func composerBlocks(version string) string {
 	refused := composerpolicy.Refusal != nil && composerpolicy.Refusal() != ""
 	if versions.AtLeast(version, "2.4.9") {
 		why := "Composer refuses to install Magento " + version + ": it needs predis/predis 2.x, and advisories " +
-			predisAdvisories[0] + " and " + predisAdvisories[1] + " cover every 2.x release (the first fixed one is 3.7.1). " +
+			predisAdvisories[0] + " and " + predisAdvisories[1] + " cover every 2.x release (only 3.x has fixed ones). " +
 			"The download below will fail"
 		if refused {
 			return why + "."

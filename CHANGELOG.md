@@ -1,3 +1,8 @@
+**v4.7.16**
+
+Fixed:
+- **Setup's hint for Magento 2.4.9 named a predis release that is no longer clean.** It said the first fixed predis was 3.7.1. On 2026-12-14 `PKSA-2579-w4mt-p2q2` flagged predis 3.0.0-alpha1 up to 3.8.0, so 3.7.1 now fails Composer's audit as well, and 3.8.1 is the first clean release. The hint now says only that the fixed releases are all 3.x, so it cannot go stale the same way. The two ids it names for 2.4.9 are unchanged: the new advisory does not cover 2.x.
+
 **v4.7.15**
 
 Added:

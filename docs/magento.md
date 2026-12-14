@@ -44,9 +44,11 @@ with Composer 2.10.3). Composer 2.9+ blocks packages with an advisory on
 `create-project`, `install` and `update`. Three packages are behind it:
 
 - **`predis/predis` 2.x** — 2.4.9 requires `^2.0`, and two advisories,
-  `PKSA-f9j7-4qg7-xnh7` and `PKSA-b567-hr8h-6y87`, cover every 2.x release; the
-  first fixed release is 3.7.1. With exactly those two accepted, 2.4.9
-  resolves. 2.4.10 (in pre-release) requires `^3.5` and is not affected.
+  `PKSA-f9j7-4qg7-xnh7` and `PKSA-b567-hr8h-6y87`, cover every 2.x release;
+  only 3.x has fixed releases (3.8.1 on 2026-12-14, after `PKSA-2579-w4mt-p2q2`
+  flagged 3.0–3.8.0; that one does not reach 2.x). With exactly those two
+  accepted, 2.4.9 resolves. 2.4.10 (in pre-release) requires `^3.5` and is not
+  affected.
 - **`web-token/jwt-framework` 3.x** — every release below 2.4.9 requires it
   (2.4.8 to 2.4.8-p5: `^3.4`; 2.4.7: `^3.1`), and eighteen advisories cover
   every 3.x up to 3.4.13.
