@@ -75,6 +75,8 @@ func TestIsGlobalFor(t *testing.T) {
 		{"the short flag", []string{"-n", "snapshot/engine", "-v", "zfs", "-g"}, true},
 		{"without it", []string{"--name", "php/version", "--value", "8.3"}, false},
 		{"the word as a value", []string{"--name", "x", "--value", "--global-ish"}, false},
+		{"the long flag with its value attached", []string{"--global=true", "--name", "x"}, true},
+		{"the short flag cannot carry one", []string{"-g=true", "--name", "x"}, false},
 		{"after a double dash", []string{"--", "--global"}, false},
 	}
 	for _, c := range cases {

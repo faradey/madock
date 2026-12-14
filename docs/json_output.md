@@ -239,6 +239,45 @@ cache.
 
 Freeing the space is left to an extension; madock itself only reports.
 
+### memory
+
+A container's memory from its cgroup v2 files, read inside the container. In a
+project with no service named, every running service; `--container <name>`
+reads any container, inside a project or not.
+
+```bash
+madock memory --json
+madock memory opensearch --watch --interval=500 --duration=30 --json
+```
+
+```json
+{"success": true, "data": {"containers": [
+  {"service": "db", "container": "madock_shop-db-1", "current_bytes": 78745600,
+   "peak_bytes": 128999424, "limit_bytes": null, "oom_kills": 0}
+]}}
+```
+
+`peak_bytes` is `memory.peak`: the highest the kernel charged since the
+container started — exact, not sampled. `null` on a kernel that does not keep
+it (older than 5.19). `limit_bytes` `null` is no limit, not zero. A container
+that could not be read has `error` instead of figures, and the command exits 1.
+
+With `--watch` the answer is one container's samples and a summary:
+
+```json
+{"success": true, "data": {
+  "container": "madock_shop-opensearch-1", "interval_ms": 500, "limit_bytes": 4294967296,
+  "samples": [{"at": "2026-12-14T13:20:13.97+02:00", "current_bytes": 79785984, "peak_bytes": 128999424, "oom_kills": 0}],
+  "summary": {"samples": 61, "highest_sampled_bytes": 80437248,
+    "peak_at_start_bytes": 128999424, "peak_at_end_bytes": 318767104,
+    "new_peak_in_window": true,
+    "oom_kills_at_start": 0, "oom_kills_at_end": 1, "oom_kills_in_window": 1}}}
+```
+
+`new_peak_in_window` true means the container reached `peak_at_end_bytes`
+during the window, whether or not a sample landed on it: a spike shorter than
+the interval is missing from `samples` and present here.
+
 ### matrix
 
 The compatibility matrix compiled into the binary. Runs outside a project.

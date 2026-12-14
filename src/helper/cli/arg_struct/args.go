@@ -270,6 +270,19 @@ type ControllerGeneralProjectOrphans struct {
 type ControllerGeneralSystemDf struct {
 	attr.Arguments
 }
+
+type ControllerGeneralMemory struct {
+	attr.Arguments
+	Name    string `arg:"positional" help:"Service name; the same thing --service takes. Every running service of the project when omitted"`
+	Service string `arg:"-s,--service" help:"Service name (php, db, opensearch, nginx, varnish, ...)"`
+	// A container no project owns — a test harness's own OpenSearch — has the
+	// same cgroup and the same question, and docker stats is not the answer:
+	// it has no peak at all.
+	Container string `arg:"-c,--container" help:"Any running container by its docker name, inside a project or not"`
+	Watch     bool   `arg:"-w,--watch" help:"Sample usage over time instead of once"`
+	Interval  int    `arg:"--interval" default:"500" help:"With --watch: milliseconds between samples, at least 100"`
+	Duration  int    `arg:"--duration" default:"60" help:"With --watch: seconds to sample for. Ctrl+C ends it earlier with the summary"`
+}
 type ControllerGeneralDbExecute struct {
 	attr.Arguments
 	DBServiceName string `arg:"-s,--service" help:"DB service name. For example: db"`

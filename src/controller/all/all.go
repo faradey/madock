@@ -27,6 +27,7 @@ import (
 	_ "github.com/faradey/madock/v4/src/controller/general/mail"
 	_ "github.com/faradey/madock/v4/src/controller/general/matrix"
 	_ "github.com/faradey/madock/v4/src/controller/general/mcp"
+	_ "github.com/faradey/madock/v4/src/controller/general/memory"
 	_ "github.com/faradey/madock/v4/src/controller/general/node"
 	_ "github.com/faradey/madock/v4/src/controller/general/open"
 	_ "github.com/faradey/madock/v4/src/controller/general/opencode"
