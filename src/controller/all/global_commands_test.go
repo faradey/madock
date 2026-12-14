@@ -35,12 +35,17 @@ import (
 // without --name it still requires a project directory, so the protection that
 // keeps it from destroying the wrong one is unchanged. project:hosts takes --name
 // and nothing else: the project that needs its names back is a restored or cloned
-// copy, renamed by whatever tool put it next to its original.
+// copy, renamed by whatever tool put it next to its original. mail:list and
+// mail:show read the one Mailpit the proxy runs for every project, and what they
+// show carries no project in it — refusing them outside a project would only
+// make somebody pick one at random to stand in.
 func TestGlobalCommands(t *testing.T) {
 	want := []string{
 		"--version",
 		"-v",
 		"help",
+		"mail:list",
+		"mail:show",
 		"matrix",
 		"mcp",
 		"project:clone",

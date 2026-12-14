@@ -6,7 +6,7 @@
 
 - **Ask the binary first.** `madock help` lists every command; `madock <command> --help` explains one **without running it**. The exception is deliberate: pass-through commands (`composer`, `magento`, `cli`, `node`, `wp` and the other platform CLIs) hand `--help` to the program they run.
 - **Do not talk to the containers with `docker` directly.** Use `madock status`, `madock logs`, `madock cli`, `madock db:execute`. madock knows the project's container names, users and working directory.
-- **Commands are project-scoped**: run them in the project's directory. These run anywhere: `setup`, `project:list`, `project:clone`, `project:orphans`, `system:df`, `proxy:reload`, `proxy:logs`, `version`, `help`, `matrix`, `mcp`, `config:set --global`.
+- **Commands are project-scoped**: run them in the project's directory. These run anywhere: `setup`, `project:list`, `project:clone`, `project:orphans`, `system:df`, `proxy:reload`, `proxy:logs`, `mail:list`, `mail:show`, `version`, `help`, `matrix`, `mcp`, `config:set --global`.
 - **`--json` (`-j`) is honoured only by the commands that say so in `help`.** Any other command refuses it rather than print text a parser would choke on. See `docs/json_output.md`.
 - **`-q` / `--quiet`** on the commands that build or start containers keeps Docker's progress out of your context; a failed step still prints its error. `output/quiet=true` makes it the default. See `docs/quiet_mode.md`.
 - **An exit code of 2 from a check means "could not tell"**, not "fine" (`cron:status`).
@@ -73,6 +73,10 @@ The full reference, with every option, is `docs/commands.md`.
 - `snapshot:create` (`--name`), `snapshot:list`, `snapshot:restore` (`--name`), `snapshot:remove`
 - `proxy:start`, `proxy:stop`, `proxy:restart`, `proxy:reload` (no downtime), `proxy:rebuild`, `proxy:logs`, `proxy:prune`
 - `ssl:rebuild` — the local certificates
+
+### Mail
+- `mail:list` (`--limit`, `--start`, `--search`, `--json`) — the mail Mailpit caught from every project on the machine, newest first
+- `mail:show <id|latest>` (`--html`, `--raw`, `--json`) — one message's headers and body; read it here rather than in Mailpit's web page
 
 ### AI assistants
 - `claude` — Claude Code in a container of the project (`claude/enabled`)

@@ -1,3 +1,12 @@
+**v4.7.14**
+
+Added:
+- **`mail:list` and `mail:show <id>`** read the mail Mailpit caught, from the terminal. Every project on the machine sends to the one Mailpit the proxy runs, and until now the only way to read a message was its web page: a browser, and on a server an ssh tunnel to one. A check that has to look inside a message could see that it had been sent, not what it said. Seen on a Magento stand: whether a second website's order confirmation links to that website's base URL or to the default one. `mail:list` shows the newest messages (`--limit`, `--start`, `--search` in Mailpit's own syntax). `mail:show` prints the headers and the text body; a message with no text part prints its HTML and says so on stderr. `--html` prints the HTML body alone, `--raw` the source as it arrived. Both answer `--json`. They read the API at the address `proxy/mailpit/interface_ip` publishes port 8025 on, and run anywhere: what they show belongs to no one project. With Mailpit disabled they say so rather than report a port nobody serves.
+
+Tests, proven by breaking the code:
+- `TestBaseURLFollowsThePublishedInterface` fails when an every-interface address (`0.0.0.0:`) is used as the address to connect to rather than loopback.
+- `TestShowFallsBackToHTMLAndSaysSoOnTheSide` fails when a message without a text part prints only its headers, which is how a Magento mail would look.
+
 **v4.7.13**
 
 Added:
