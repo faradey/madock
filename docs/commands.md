@@ -23,14 +23,14 @@ pass `--help` to that program too, so `madock composer --help` is Composer's hel
 
 A command that acts on a project refuses to run outside one and says so. These run anywhere: `setup`,
 `project:list`, `project:clone`, `project:hosts`, `project:orphans`, `system:df`, `proxy:reload`, `proxy:logs`, `mail:list`, `mail:show`, `version`,
-`help`, `matrix`, `mcp`, `template:convert`, and `config:set --global` / `config:unset --global`.
+`help`, `matrix`, `mcp`, `template:convert`, `memory --container`, and `config:set --global` / `config:unset --global`.
 
 ## Index
 
 - [Project lifecycle](#project-lifecycle): `setup`, `setup:env`, `start`, `stop`, `restart`, `rebuild`, `status`, `info`, `info:ports`, `install`, `open`, `prune`, `system:df`, `version`, `help`, `matrix`
 - [Projects on this machine](#projects-on-this-machine): `project:list`, `project:clone`, `project:hosts`, `project:remove`, `project:orphans`, `compress`, `uncompress`
 - [Services](#services): `service:list`, `service:enable`, `service:disable`, `service:restart`
-- [Inside the containers](#inside-the-containers): `bash`, `cli`, `logs`, `composer`, `node`, `c:f`
+- [Inside the containers](#inside-the-containers): `bash`, `cli`, `logs`, `memory`, `composer`, `node`, `c:f`
 - [Database](#database): `db:info`, `db:execute`, `db:export`, `db:import`, `remote:sync:db`, `remote:sync:media`, `remote:sync:file`
 - [Configuration](#configuration): `config:list`, `config:set`, `config:unset`, `config:cache:clean`, `scope:list`, `scope:add`, `scope:set`, `template:convert`
 - [Cron and debugging](#cron-and-debugging): `cron:enable`, `cron:disable`, `cron:status`, `debug:enable`, `debug:disable`, `debug:profile:enable`, `debug:profile:disable`
@@ -466,6 +466,30 @@ madock logs [--json] [--service SERVICE] [--file] [--tail TAIL] [NAME]
 | `--tail TAIL` | With --file: how many lines from the end of each file (default 200) |
 
 More: [workflow.md](workflow.md)
+
+### `memory`
+
+Show a container's memory from its cgroup: usage now, the kernel's peak since it started, the limit and OOM kills. --watch samples it over time; --container takes any container. Supports --json (-j).
+
+```
+madock memory [--json] [--service SERVICE] [--container CONTAINER] [--watch] [--interval INTERVAL] [--duration DURATION] [NAME]
+```
+
+| Option | What it is |
+|---|---|
+| `NAME` | Service name; the same thing --service takes. Every running service of the project when omitted |
+| `--service SERVICE, -s SERVICE` | Service name (php, db, opensearch, nginx, varnish, ...) |
+| `--container CONTAINER, -c CONTAINER` | Any running container by its docker name, inside a project or not |
+| `--watch, -w` | Sample usage over time instead of once |
+| `--interval INTERVAL` | With --watch: milliseconds between samples, at least 100 (default 500) |
+| `--duration DURATION` | With --watch: seconds to sample for. Ctrl+C ends it earlier with the summary (default 60) |
+
+The peak is `memory.peak`, which the kernel keeps for every cgroup: the highest
+usage it ever charged, so a spike shorter than any sampling interval is in it.
+`docker stats` has no peak at all. In `--watch` the summary says whether that
+peak rose during the window; it is exact whatever the interval. Reads cgroup v2
+only, from inside the container (`sh` and `sleep` are all it needs). With
+`--container` it runs anywhere.
 
 ### `composer`
 

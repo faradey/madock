@@ -1,5 +1,7 @@
 package command
 
+import "strings"
+
 // Handler is a function that executes a command
 type Handler func()
 
@@ -38,8 +40,9 @@ type Definition struct {
 	// outside a project all the same, by the check that guards the project half
 	// of the command, so on a fresh server — the one place nothing is a project
 	// yet — madock Pro's `machine/zfs/root` and `snapshot/engine` could not be set
-	// through madock at all. Exact tokens only, and nothing
-	// after a `--`, the rule --help and --json follow.
+	// through madock at all. Exact tokens only — or a long flag with
+	// its value attached, `--container=name` — and nothing after a `--`, the
+	// rule --help and --json follow.
 	GlobalWith []string
 
 	// PassThrough marks a command whose arguments are not madock's to read: it
@@ -136,6 +139,11 @@ func IsGlobalFor(def *Definition, argv []string) bool {
 		}
 		for _, flag := range def.GlobalWith {
 			if arg == flag {
+				return true
+			}
+			// `--container=name` is the same flag as `--container name`, and
+			// go-arg takes both; only a long flag can be spelt that way.
+			if strings.HasPrefix(flag, "--") && strings.HasPrefix(arg, flag+"=") {
 				return true
 			}
 		}
