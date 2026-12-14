@@ -1,3 +1,16 @@
+**v4.7.15**
+
+Added:
+- **`memory`** reports a container's memory from its cgroup: usage now, the kernel's peak since the container started, the limit and the OOM kills. Nothing in madock reported memory, and `docker stats` has no peak at all. An OpenSearch container was OOM-killed at a 4g limit by a spike shorter than two seconds that no poller saw. The peak here is `memory.peak`, which the kernel keeps for every cgroup: the highest charge it ever made, exact rather than sampled. `madock memory` lists every running service of the project, `madock memory <service>` one of them, and `--container <name>` any container, inside a project or not. `--watch` samples usage every `--interval` ms (default 500) for `--duration` seconds (default 60), and its summary says whether the kernel's peak rose during the window. Measured on a sandbox: a 300 MiB spike lasting 0.14 s, sampled every second, peaked at 4.5 MiB in the samples and at 304.8 MiB in `memory.peak`. Both answer `--json`. It reads cgroup v2 only, from inside the container, and needs `sh` there.
+- `GlobalWith` also takes a long flag with its value attached, so `--container=name` runs outside a project as `--container name` does.
+
+Fixed before release: killing `docker exec` does not stop what it started. The sampling loop went on in the container after the client took SIGINT. The loop now says its pid first, and an interrupted watch kills it by that pid; its count still bounds it if that kill never arrives.
+
+Tests, proven by breaking the code:
+- `TestSummarizeCatchesASpikeBetweenSamples` fails when the new-peak verdict is taken from the samples instead of the kernel's peak.
+- `TestProbeScriptIsBounded` fails when the loop no longer breaks on its count.
+- `TestParseReadingUnlimitedIsNoLimitNotZero` fails when `max` in `memory.max` is read as a zero limit.
+
 **v4.7.14**
 
 Added:
