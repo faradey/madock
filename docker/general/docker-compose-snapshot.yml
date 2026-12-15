@@ -1,7 +1,7 @@
 name: {{{.container_name_prefix}}}{{{.project_name}}}{{{.scope}}}
 services:
   snapshot:
-    image: {{{.os.name}}}:{{{.os.version}}}
+    image: ${MADOCK_HELPER_IMAGE:-{{{.os.name}}}:{{{.os.version}}}}
     tty: true
     user: "{{{.os.user.uid}}}:{{{.os.user.guid}}}"
     volumes:

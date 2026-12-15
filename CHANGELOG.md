@@ -1,3 +1,14 @@
+**v4.7.17**
+
+Fixed:
+- **The first clone after a snapshot rebuilt the PHP image from nothing.** The container that copies a snapshot's data ran on the project's operating system image, `ubuntu:26.04`, and pulled it. In docker's classic image store that changes what a `FROM ubuntu:26.04` is: one that is not on the machine by name is resolved at the registry, to a digest, and one that is there is taken without it, which is another cache key. The classic store is what every engine upgraded from before 29 keeps, and what the overlay2, zfs and btrfs storage drivers are. Measured 2026-12-15 on docker 29.10.1 with overlay2 and the Magento image: the first `project:clone` ran all 30 steps in 4m14s, the second 25 s. With the fix the first clone runs none of them, on overlay2 and on the zfs driver. The helper now has an image of its own, `madock/helper:ubuntu-26.04`, built once from the same base, and the base's name never appears on the machine. The containerd store was not affected.
+- A machine where an earlier version has already pulled the base keeps it, and its images have been built against it since. Nothing is rebuilt there by this upgrade.
+
+Tests, proven by breaking the code:
+- End to end, `TestASnapshotLeavesNoBaseImageBehind` fails when the helper runs on the base image by its own name: `ubuntu:24.04` is then on the machine after `snapshot:create`.
+- `TestTheSnapshotComposeTakesTheHelperImage` fails when the compose file names the base again.
+- `TestTheHelperImageIsOnTheMachineWhateverBuildsIt` fails without `--load`: a builder that runs in a container of its own reports success and leaves no image.
+
 **v4.7.16**
 
 Fixed:

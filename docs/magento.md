@@ -117,9 +117,8 @@ id accepts that one advisory and nothing else: with another id accepted the
 flysystem install stays blocked (the e2e `TestAnAcceptedAdvisoryLetsComposerInstallPastIt`).
 
 This is a decision to run a package with a known vulnerability, and it is
-yours to make on your machine. **A build that runs servers may refuse
-`--allow-advisory`**: on a server that package is exactly what must stay out.
-There a new download waits for a Magento release whose dependencies have fixed
+yours to make. On a server open to the internet that package is open to it too:
+there, prefer to wait for a Magento release whose dependencies have fixed
 versions (2.4.10 requires predis `^3.5`).
 
 ## Workflow
