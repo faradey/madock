@@ -1,7 +1,7 @@
 name: madock_golden
 services:
   snapshot:
-    image: ubuntu:22.04
+    image: ${MADOCK_HELPER_IMAGE:-ubuntu:22.04}
     tty: true
     user: "<UID>:<GID>"
     volumes:

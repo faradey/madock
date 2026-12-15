@@ -1091,9 +1091,17 @@ func UpSnapshotErr(projectName string) error {
 		"--no-deps",
 		"-d",
 	}
-	// A snapshot only needs the image present; it is not a place to go
-	// looking for a newer one.
-	dockerComposePull([]string{"compose", "-f", composerFile}, false)
+	// Under a name of madock's own, never the base's: see HelperImage. Not
+	// pulled: no registry has it, and `up` still pulls what a project's own
+	// copy of the compose file names instead.
+	conf := configs2.GetProjectConfig(projectName)
+	image, err := HelperImage(strings.TrimSpace(conf["os/name"]) + ":" + strings.TrimSpace(conf["os/version"]))
+	if err != nil {
+		return err
+	}
+	if err := os.Setenv(helperImageEnv, image); err != nil {
+		return err
+	}
 	return runCompose(profilesOn...)
 }
 
