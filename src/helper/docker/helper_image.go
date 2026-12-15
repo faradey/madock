@@ -40,6 +40,9 @@ func HelperImage(base string) (string, error) {
 	if err := buildHelperImage(name, "FROM "+base+"\n"); err != nil {
 		return "", fmt.Errorf("the helper image %s from %s: %w", name, base, err)
 	}
+	if _, err := dockerOut("image", "inspect", "--format", "{{.Id}}", name); err != nil {
+		return "", fmt.Errorf("the helper image %s was built from %s and is not on this machine: %w", name, base, err)
+	}
 	return name, nil
 }
 
@@ -58,15 +61,30 @@ func helperImageName(base string) string {
 	return "madock/helper:" + tag
 }
 
-// buildHelperImage builds name from a Dockerfile on stdin, with no context;
-// replaced in tests.
-var buildHelperImage = func(name, dockerfile string) error {
-	cmd := exec.Command("docker", "build", "--quiet", "--tag", name, "-")
+// buildHelperImage builds name from a Dockerfile on stdin, with no context.
+//
+// --load, because a builder that runs in a container of its own (the
+// docker-container driver, which many CI setups and multi-platform builds
+// select) keeps its result to itself otherwise: the build succeeds, and there
+// is no image. A docker with no buildx does not know the flag and needs none.
+func buildHelperImage(name, dockerfile string) error {
+	out, err := dockerBuild(dockerfile, "--load", "--quiet", "--tag", name, "-")
+	if err != nil && strings.Contains(out, "unknown flag: --load") {
+		out, err = dockerBuild(dockerfile, "--quiet", "--tag", name, "-")
+	}
+	if err != nil {
+		return fmt.Errorf("%w: %s", err, strings.TrimSpace(out))
+	}
+	return nil
+}
+
+// dockerBuild runs `docker build` with the Dockerfile on stdin and returns what
+// it printed; replaced in tests.
+var dockerBuild = func(dockerfile string, args ...string) (string, error) {
+	cmd := exec.Command("docker", append([]string{"build"}, args...)...)
 	cmd.Stdin = strings.NewReader(dockerfile)
 	var out bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &out
-	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("%w: %s", err, strings.TrimSpace(out.String()))
-	}
-	return nil
+	err := cmd.Run()
+	return out.String(), err
 }

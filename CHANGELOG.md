@@ -7,6 +7,7 @@ Fixed:
 Tests, proven by breaking the code:
 - End to end, `TestASnapshotLeavesNoBaseImageBehind` fails when the helper runs on the base image by its own name: `ubuntu:24.04` is then on the machine after `snapshot:create`.
 - `TestTheSnapshotComposeTakesTheHelperImage` fails when the compose file names the base again.
+- `TestTheHelperImageIsOnTheMachineWhateverBuildsIt` fails without `--load`: a builder that runs in a container of its own reports success and leaves no image.
 
 **v4.7.16**
 
