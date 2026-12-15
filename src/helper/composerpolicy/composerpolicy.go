@@ -10,8 +10,8 @@
 // their own machine still has every right to work on it, so setup can be told
 // which advisories this one project accepts — named one by one, never all of
 // them — and they are written into the project's own composer.json, where the
-// decision stays visible and covers its later updates. madock Pro, which runs
-// servers, refuses it through Refusal.
+// decision stays visible and covers its later updates. An extension can refuse
+// it through Refusal.
 package composerpolicy
 
 import (
@@ -21,7 +21,7 @@ import (
 )
 
 // Refusal, when set, says why this edition does not let advisories be
-// accepted; "" lets it. madock Pro sets it in an init.
+// accepted; nil or "" lets it. An extension sets it in an init.
 var Refusal func() string
 
 // advisoryID is what an advisory id looks like: packagist's PKSA-xxxx-xxxx-xxxx,
