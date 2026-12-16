@@ -374,6 +374,12 @@ func restartedBetween(entries []ServiceState, before, after map[string]int) map[
 // still not calm when the grace runs out is reported as `restarting`, whatever its
 // last sample said. When the counts cannot be read the decision falls back to
 // state alone, the behaviour before.
+//
+// A database can live longer than both samples and still be in a loop: one whose
+// InnoDB recovery fails dies only when it gets to that, and start exited 0 over it
+// (reported from a server, 2026-12-16). So one that has just started is watched
+// until its log says it takes connections, see databaseProven. One that is merely
+// slow is not a failure: it is called restarting only if it did restart.
 func settledStates(projectName string) ([]ServiceState, error) {
 	entries, err := serviceStatesNow(projectName)
 	if err != nil {
@@ -388,18 +394,21 @@ func settledStates(projectName string) ([]ServiceState, error) {
 	}
 	nextCounts := countsOf(next)
 	grew := restartedBetween(next, counts, nextCounts)
-	firstRestarting := anyRestarting(entries)
+	restarting := anyRestarting(entries) || anyRestarting(next) || len(grew) > 0
 	entries, counts = next, nextCounts
-	if !firstRestarting && !anyRestarting(entries) && len(grew) == 0 {
+	waiting := unprovenDatabases(entries)
+	if !restarting && len(waiting) == 0 {
 		return entries, nil
 	}
 
 	// calmFor counts each service's samples in a row with no sign of a restart.
 	calmFor := map[string]int{}
+	restarted := map[string]bool{}
 	note := func(entries []ServiceState, grew map[string]bool) {
 		for _, entry := range entries {
 			if entry.State == "restarting" || grew[entry.Service] {
 				calmFor[entry.Service] = 0
+				restarted[entry.Service] = true
 			} else {
 				calmFor[entry.Service]++
 			}
@@ -411,11 +420,13 @@ func settledStates(projectName string) ([]ServiceState, error) {
 				return false
 			}
 		}
-		return true
+		return len(unprovenDatabases(entries)) == 0
 	}
 	note(entries, grew)
 
-	fmtc.WarningErrLn("A service is restarting, giving it up to " + restartGrace.String() + " to come up")
+	if restarting {
+		fmtc.WarningErrLn("A service is restarting, giving it up to " + restartGrace.String() + " to come up")
+	}
 	for deadline := time.Now().Add(restartGrace); time.Now().Before(deadline); {
 		time.Sleep(restartPoll)
 		next, err := serviceStatesNow(projectName)
@@ -428,6 +439,14 @@ func settledStates(projectName string) ([]ServiceState, error) {
 		note(entries, grew)
 		if settled(entries) {
 			return entries, nil
+		}
+	}
+	for service := range unprovenDatabases(entries) {
+		if restarted[service] {
+			calmFor[service] = 0
+		} else {
+			calmFor[service] = 2
+			fmtc.WarningErrLn(service + " is running and does not take connections yet; madock logs -s " + service + " shows what it is doing")
 		}
 	}
 	return markUnsettled(entries, calmFor), nil

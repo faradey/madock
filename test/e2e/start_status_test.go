@@ -66,6 +66,51 @@ func TestARestartingServiceIsSeenAndARecoveringOneIsNot(t *testing.T) {
 	requireContains(t, out, "doomed", "the service is named")
 }
 
+// TestStartDoesNotPassADatabaseThatDiesAfterSomeSeconds takes a database that
+// lives 5 s between deaths, as one does whose InnoDB recovery fails: `running`
+// in both samples `start` used to take, and reported up. Then the same project
+// with its own database, which is up and must not cost the whole wait.
+func TestStartDoesNotPassADatabaseThatDiesAfterSomeSeconds(t *testing.T) {
+	p := newProject(t, "e2edbloop")
+	p.run(setupTimeout, "setup", "-y",
+		"--platform=custom",
+		"--language=none",
+		"--hosts=e2edbloop.test",
+	)
+	p.run(20*time.Minute, "start")
+	p.query("SELECT 1")
+	p.run(5*time.Minute, "stop")
+
+	override := filepath.Join(p.runDir, ".madock", "docker", "docker-compose.linux.yml")
+	if err := os.MkdirAll(filepath.Dir(override), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(override, []byte(`services:
+  db:
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c", "echo InnoDB: Starting crash recovery; sleep 5; exit 1"]
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, err := p.tryRun(5*time.Minute, "start")
+	if err == nil {
+		t.Errorf("start exited 0 with the database in a loop:\n%s", out)
+	}
+	requireContains(t, out, "db — restarting", "the database is named")
+
+	if err := os.Remove(override); err != nil {
+		t.Fatal(err)
+	}
+	p.run(5*time.Minute, "stop")
+	begun := time.Now()
+	out = p.run(5*time.Minute, "start")
+	requireContains(t, out, "Containers started", "a database that is up")
+	if took := time.Since(begun); took > 25*time.Second {
+		t.Errorf("start took %s with a healthy database", took)
+	}
+	requireContains(t, p.query("SELECT 41+1"), "42", "the database after start")
+}
+
 // waitForStatusContains polls `status` until it holds want, failing after d. The
 // restarting states these tests turn on are reached asynchronously by the Docker
 // daemon, so a single status read taken right after start is a race.
