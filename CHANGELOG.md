@@ -1,3 +1,12 @@
+**v4.7.18**
+
+Fixed:
+- **`start` said the containers were up and exited 0 with the database in a crash loop.** It looked twice, a second apart, for a container in docker's `restarting` state. A database that lives some seconds before it dies is `running` at both looks: MySQL or MariaDB refusing its data files does that. A database's container that came up less than 30 seconds ago now has to say in its log that it takes connections. `start` waits for that, up to the same 30 seconds it already gave a restarting container, and exits 1 when the database restarted meanwhile. One that only takes long, recovering after a crash, is not a failure: `start` says it does not take connections yet, names the log, and exits 0. One preparing its data directory for the first time is not waited for, as before. `restart` and `rebuild` start the project the same way. With a healthy database `start` took 4 to 8 s in the tests, on MySQL, PostgreSQL 16 and 18 and MongoDB.
+
+Tests, proven by breaking the code:
+- End to end, `TestStartDoesNotPassADatabaseThatDiesAfterSomeSeconds` runs a database that lives five seconds. On 4.7.17 `start` exits 0 there.
+- `TestADatabaseThatDiesAfterSomeSecondsIsNotUp`, `TestADatabaseIsWaitedForUntilItTakesConnections`, `TestASlowDatabaseIsNotAFailure`, `TestADatabaseThatComesUpAtLastIsUp` and `TestWhatADatabaseIsNotWaitedFor` fail when the log is not read, when the wait is left out, and when a slow database is taken for a dead one.
+
 **v4.7.17**
 
 Fixed:
