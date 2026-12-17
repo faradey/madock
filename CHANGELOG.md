@@ -1,3 +1,12 @@
+**v4.7.19**
+
+Fixed:
+- **The first project of a new installation had its application container rebuilt at its first `start`.** `setup` wrote the project's build context before madock's CA existed, so the image was built with an empty one. The first `start` found the CA there, took it for a changed definition and built the image again. With the registry unreachable that `start` could fail, and until it ran the container did not trust `https://*.test`. The certificate is now made before the build context is written. Since 4.5.19; projects set up later on the same installation were not affected, and nothing is rebuilt by this upgrade.
+
+Tests, proven by breaking the code:
+- End to end, `TestTheFirstStartAfterSetupRebuildsNothing` fails on 4.7.18: no CA in the container after `setup`, and another container after `start`.
+- `TestTheFirstProjectsBuildContextCarriesTheCA` fails when the project is rendered before the certificate is made. `TestWhenACertificateIsIssued` fails when a proxy's first start, a running proxy or a project outside the proxy is treated as another of them.
+
 **v4.7.18**
 
 Fixed:
