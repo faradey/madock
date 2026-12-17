@@ -46,6 +46,46 @@ type fileView struct {
 	hash string
 }
 
+// InsideWrite is a file that was written into the container from inside because
+// the container saw another version of it, with what tells the usual lag of a
+// second or two from a view that is stuck: how long the host had held the file.
+type InsideWrite struct {
+	Target   string
+	seen     fileView
+	want     fileView
+	age      time.Duration // since the host's last write, when the container was asked
+	ageKnown bool
+}
+
+func (w InsideWrite) String() string {
+	var was string
+	switch {
+	case w.seen.size < 0:
+		was = "unreadable in the container"
+	case w.seen.hash == w.want.hash:
+		was = "new content with the old size"
+	default:
+		was = "old content"
+	}
+	size := strconv.FormatInt(w.seen.size, 10)
+	if w.seen.size < 0 {
+		size = "?"
+	}
+	age := "unknown time"
+	if w.ageKnown {
+		age = w.age.Round(100 * time.Millisecond).String()
+	}
+	return fmt.Sprintf("%s (%s, size %s -> %d, %s after the host's write)", w.Target, was, size, w.want.size, age)
+}
+
+func describeWrites(written []InsideWrite) string {
+	parts := make([]string, len(written))
+	for i, w := range written {
+		parts[i] = w.String()
+	}
+	return strings.Join(parts, ", ")
+}
+
 func hostView(data []byte) fileView {
 	sum := sha256.Sum256(data)
 	return fileView{size: int64(len(data)), hash: hex.EncodeToString(sum[:])}
@@ -92,47 +132,57 @@ func writeInside(run containerRun, target string, data []byte) error {
 }
 
 // syncMounts makes the container see every mount's source as the host holds
-// it. It returns the targets it wrote. A read-only mount cannot be written from
+// it. It returns the files it wrote. A read-only mount cannot be written from
 // inside; one that still differs after readOnlyWait is an error naming it.
-func syncMounts(run containerRun, mounts []project.FileMount, readOnlyWait time.Duration) ([]string, error) {
+func syncMounts(run containerRun, mounts []project.FileMount, readOnlyWait time.Duration) ([]InsideWrite, error) {
 	if len(mounts) == 0 {
 		return nil, nil
 	}
 	want := make([]fileView, len(mounts))
 	data := make([][]byte, len(mounts))
 	targets := make([]string, len(mounts))
+	modified := make([]time.Time, len(mounts))
 	for i, m := range mounts {
 		b, err := os.ReadFile(m.Source)
 		if err != nil {
 			return nil, err
 		}
 		data[i], want[i], targets[i] = b, hostView(b), m.Target
+		// Taken now: writing from inside moves the host file's time as well.
+		if info, err := os.Stat(m.Source); err == nil {
+			modified[i] = info.ModTime()
+		}
 	}
 
+	asked := time.Now()
 	seen, ok := containerViews(run, targets)
 	if !ok {
 		// Without sh, stat and sha256sum there is nothing to compare with and
 		// nothing to write with either; the container is left as it always was.
 		return nil, errCannotCompare
 	}
-	var written, waitFor []string
-	var waitIdx []int
+	var written []InsideWrite
+	var writtenIdx, waitIdx []int
 	for i, m := range mounts {
 		if seen[i] == want[i] {
 			continue
 		}
 		if m.ReadOnly {
-			waitFor, waitIdx = append(waitFor, m.Target), append(waitIdx, i)
+			waitIdx = append(waitIdx, i)
 			continue
 		}
 		if err := writeInside(run, m.Target, data[i]); err != nil {
 			return written, fmt.Errorf("writing %s into the container: %w", m.Target, err)
 		}
-		written = append(written, m.Target)
+		written = append(written, InsideWrite{
+			Target: m.Target, seen: seen[i], want: want[i],
+			age: asked.Sub(modified[i]), ageKnown: !modified[i].IsZero(),
+		})
+		writtenIdx = append(writtenIdx, i)
 	}
 
 	if len(written) > 0 {
-		if bad := stillDifferent(run, targets, want, indexesOf(targets, written)); len(bad) > 0 {
+		if bad := stillDifferent(run, targets, want, writtenIdx); len(bad) > 0 {
 			return written, fmt.Errorf("the container still sees a different %s after it was written from inside", strings.Join(bad, ", "))
 		}
 	}
@@ -205,8 +255,8 @@ func execRun(prefix ...string) containerRun {
 const readOnlyWait = 10 * time.Second
 
 // SyncProxyFiles makes the running proxy see proxy.conf and the certificate
-// files it names as madock wrote them, and returns the targets it wrote.
-func SyncProxyFiles() ([]string, error) {
+// files it names as madock wrote them, and returns the files it wrote.
+func SyncProxyFiles() ([]InsideWrite, error) {
 	ctx := paths.CtxDir()
 	mounts := []project.FileMount{{Source: ctx + "/proxy.conf", Target: "/etc/nginx/nginx.conf"}}
 	for _, name := range []string{"fullchain.crt", "madock.local.key", "options-ssl-nginx.conf"} {
@@ -228,8 +278,8 @@ func SyncProxyFiles() ([]string, error) {
 }
 
 // SyncServiceFiles makes a running service of the project see every generated
-// file mounted into it as madock wrote it, and returns the targets it wrote.
-func SyncServiceFiles(projectName, service, container string) ([]string, error) {
+// file mounted into it as madock wrote it, and returns the files it wrote.
+func SyncServiceFiles(projectName, service, container string) ([]InsideWrite, error) {
 	mounts, err := project.GeneratedFileMounts(projectName, service)
 	if err != nil {
 		return nil, err

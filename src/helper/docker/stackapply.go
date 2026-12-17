@@ -54,7 +54,7 @@ func ApplyStackDiff(projectName string, diff project.StackDiff, withChown bool) 
 		fmtc.ToDoLn("Restarting " + strings.Join(restart, ", ") + " — mounted files changed")
 		// The restart is for re-reading those files; a container that still sees
 		// an older view of them would re-read the old ones. See mountsync.go.
-		if err := syncRunningServices(projectName, restart); err != nil {
+		if _, err := syncRunningServices(projectName, restart); err != nil {
 			return err
 		}
 		// A database that is still initialising must not be stopped: dbinit.go.
@@ -89,8 +89,9 @@ func ApplyStackDiff(projectName string, diff project.StackDiff, withChown bool) 
 
 // syncRunningServices makes each running service of the list see its generated
 // files as madock wrote them. A stopped one is left alone: it reads them when it
-// starts, and there is nothing to exec into.
-func syncRunningServices(projectName string, services []string) error {
+// starts, and there is nothing to exec into. wrote is whether any file had to be
+// written from inside.
+func syncRunningServices(projectName string, services []string) (wrote bool, err error) {
 	projectConf := configs2.GetProjectConfig(projectName)
 	for _, service := range services {
 		if !serviceRunning(projectName, service) {
@@ -101,14 +102,29 @@ func syncRunningServices(projectName string, services []string) error {
 			logger.Note(projectName + "/" + service + ": " + err.Error() + "; not compared")
 			continue
 		}
-		if err != nil {
-			return fmt.Errorf("%s: %w", service, err)
-		}
 		if len(written) > 0 {
-			logger.Note(projectName + "/" + service + ": written into the container from inside: " + strings.Join(written, ", "))
+			wrote = true
+			logger.Note(projectName + "/" + service + ": written into the container from inside: " + describeWrites(written))
+		}
+		if err != nil {
+			logger.Note(projectName + "/" + service + ": " + err.Error())
+			return wrote, fmt.Errorf("%s: %w", service, err)
 		}
 	}
-	return nil
+	return wrote, nil
+}
+
+// noteReload puts the outcome of an nginx reload in the debug log: every
+// failure, and a success only when files had to be written from inside first —
+// that is the case where the log has to say whether it helped.
+func noteReload(name string, wroteInside bool, out []byte, err error) {
+	if err != nil {
+		logger.Note(name + ": nginx reload failed: " + err.Error() + ": " + strings.TrimSpace(string(out)))
+		return
+	}
+	if wroteInside {
+		logger.Note(name + ": nginx reloaded after the write from inside")
+	}
 }
 
 func serviceRunning(projectName, service string) bool {
@@ -136,18 +152,22 @@ func ReloadProjectNginx(projectName string) error {
 
 	// nginx must test and load the vhost madock just wrote, not an older view
 	// of it; see mountsync.go.
-	if err := syncRunningServices(projectName, []string{"nginx"}); err != nil {
+	wrote, err := syncRunningServices(projectName, []string{"nginx"})
+	if err != nil {
 		return err
 	}
 
 	test := exec.Command("docker", "exec", container, "nginx", "-t")
 	if out, err := test.CombinedOutput(); err != nil {
+		noteReload(projectName+"/nginx", wrote, out, err)
 		return fmt.Errorf("the new nginx configuration does not pass `nginx -t`; the old one keeps serving:\n%s", strings.TrimSpace(string(out)))
 	}
 
 	fmtc.ToDoLn("Reloading nginx")
 	reload := exec.Command("docker", "exec", container, "nginx", "-s", "reload")
-	if out, err := reload.CombinedOutput(); err != nil {
+	out, err := reload.CombinedOutput()
+	noteReload(projectName+"/nginx", wrote, out, err)
+	if err != nil {
 		return fmt.Errorf("nginx -s reload: %w\n%s", err, strings.TrimSpace(string(out)))
 	}
 	return nil

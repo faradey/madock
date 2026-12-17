@@ -481,15 +481,17 @@ func ReloadNginx() error {
 		logger.Note("proxy: " + err.Error() + "; not compared")
 		err = nil
 	}
+	if len(written) > 0 {
+		logger.Note("proxy: written into the container from inside: " + describeWrites(written))
+	}
 	if err != nil {
+		logger.Note("proxy: not reloaded: " + err.Error())
 		fmt.Println(err)
 		return err
 	}
-	if len(written) > 0 {
-		logger.Note("proxy: written into the container from inside: " + strings.Join(written, ", "))
-	}
 	cmd := exec.Command("docker", "compose", "-f", composeFile, "exec", "-T", "nginx", "nginx", "-s", "reload")
 	out, err := cmd.CombinedOutput()
+	noteReload("proxy", len(written) > 0, out, err)
 	if err != nil {
 		fmt.Println(string(out), err)
 	}
