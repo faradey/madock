@@ -27,6 +27,9 @@ func TestQuietModeHoldsDockerBackAndKeepsAFailureInAFile(t *testing.T) {
 	// mode exists to hold back.
 	dockerLine := regexp.MustCompile(`Container \S*e2equiet`)
 
+	// Stopped first: setup leaves the containers up, and a start with nothing to
+	// do has no Docker line to print.
+	p.run(5*time.Minute, "stop")
 	out := p.run(20*time.Minute, "start")
 	if !dockerLine.MatchString(out) {
 		t.Fatalf("start without -q printed no Docker line, so nothing below can tell quiet from loud:\n%s", out)

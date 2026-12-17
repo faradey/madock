@@ -121,6 +121,43 @@ func RerenderProxy(projectName string) error {
 	return nil
 }
 
+// generateSslCert is nginx.GenerateSslCert, replaceable in tests.
+var generateSslCert = nginx.GenerateSslCert
+
+// renderWithCertificate brings the shared certificate up to date and then writes
+// the project's files, and reports whether a certificate was issued.
+//
+// In that order, because the project's build context carries madock's CA for the
+// application images (madockca.go), and the CA is made here. Written first, as it
+// was from 4.5.19 to 4.7.18, the first project of a new installation got an empty
+// one: its app image trusted nothing, and its first start found the CA there,
+// took it for a changed definition and rebuilt the container.
+//
+// The certificate covers every project at once, so adding a project or
+// editing its hosts invalidates it. It used to be issued only on the very
+// first start of the proxy — behind both "the proxy is down" and "there is
+// no conf-cache marker" — while proxy.conf was regenerated every time. A
+// new project was therefore routed immediately and served over HTTPS with a
+// certificate that did not name it, and a renamed host kept the old name.
+//
+// Checked whether the proxy is up or not: `restart` stops the last project,
+// which takes the proxy down with it, so the case where the proxy is down and
+// the marker still exists is the common one. Reissuing costs a second or two
+// and happens only when the host set really changed, or with the proxy down
+// and no marker: its first start, which is also where an old CA is replaced.
+func renderWithCertificate(projectName string, proxied, proxyDown bool) bool {
+	refreshed := false
+	if proxied {
+		ctxPath := paths.MakeDirsByPath(paths.CtxDir())
+		if !nginx.SslCertCoversCurrentHosts(ctxPath) || (proxyDown && !paths.IsFileExist(paths.CacheDir()+"/conf-cache")) {
+			generateSslCert(ctxPath, false)
+			refreshed = true
+		}
+	}
+	project.MakeConf(projectName)
+	return refreshed
+}
+
 // UpNginxWithBuild starts the nginx proxy container with optional rebuild.
 //
 // It returns the error of the `compose up` that should have started it. That
@@ -134,7 +171,6 @@ func UpNginxWithBuild(projectName string, force bool) error {
 		configs2.SetParam(configs2.MadockLevelConfigCode, "path", paths.GetRunDirPath(), "default", configs2.MadockLevelConfigCode)
 	}
 	nginx.MakeConf(projectName)
-	project.MakeConf(projectName)
 	projectConf := configs2.GetProjectConfig(projectName)
 	doNeedRunAruntime := true
 	proxyCompose := paths.ProxyDockerCompose()
@@ -150,7 +186,9 @@ func UpNginxWithBuild(projectName string, force bool) error {
 		}
 	}
 
-	if projectConf["proxy/enabled"] != "true" {
+	proxied := projectConf["proxy/enabled"] == "true"
+	certRefreshed := renderWithCertificate(projectName, proxied, doNeedRunAruntime)
+	if !proxied {
 		return nil
 	}
 
@@ -162,35 +200,11 @@ func UpNginxWithBuild(projectName string, force bool) error {
 	newHash := proxyConfHash()
 	hashCache := paths.CacheDir() + "/proxy-conf-hash"
 
-	ctxPath := paths.MakeDirsByPath(paths.CtxDir())
-
-	// The certificate covers every project at once, so adding a project or
-	// editing its hosts invalidates it. It used to be issued only on the very
-	// first start of the proxy — behind both "the proxy is down" and "there is
-	// no conf-cache marker" — while proxy.conf was regenerated every time. A
-	// new project was therefore routed immediately and served over HTTPS with a
-	// certificate that did not name it, and a renamed host kept the old name.
-	//
-	// Checked before the branch on purpose: the gap is in both halves. `restart`
-	// stops the last project, which takes the proxy down with it, so the case
-	// where the proxy is down and the marker still exists is the common one.
-	// Reissuing costs a second or two and happens only when the host set really
-	// changed.
-	certRefreshed := false
-	if !nginx.SslCertCoversCurrentHosts(ctxPath) {
-		nginx.GenerateSslCert(ctxPath, false)
-		certRefreshed = true
-	}
-
 	if doNeedRunAruntime {
 		// Proxy is not running (first start / proxy:rebuild did Down) → bring it up.
 		CreateProxyNetwork()
 
 		if !paths.IsFileExist(confCache) {
-			if !certRefreshed {
-				nginx.GenerateSslCert(ctxPath, false)
-			}
-
 			// force is proxy:rebuild, and only there is looking for a newer
 			// image the point. Every other start reaches here through
 			// UpNginx, which passes false: the proxy image only has to be
