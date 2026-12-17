@@ -1,3 +1,13 @@
+**v4.7.20**
+
+Changed:
+- **The debug log says what the container saw and how the nginx reload ended.** When a container sees an older version of a generated file, madock writes the file from inside the container and then reloads nginx. The log named that file and nothing else, and it did so for the usual lag of a second or two after a rewrite as well. The line now has the size the container saw and the size on the host, whether the content or only the size was old, and the time since the host's write. Minutes there mean a bind mount that is stuck, which was measured on OrbStack 2.2.5.
+- A failed nginx reload is in the debug log too, for the shared proxy and for a project; it was only printed. A successful one is logged only after a write from inside. What is written and when nginx is reloaded did not change.
+
+Tests, proven by breaking the code:
+- `TestAnInsideWriteSaysWhatTheContainerSawAndForHowLong` fails when the age is lost and when a stale size is called old content.
+- `TestTheLogSaysHowTheReloadEnded` fails when a failure or a success after a write from inside is left out.
+
 **v4.7.19**
 
 Fixed:
