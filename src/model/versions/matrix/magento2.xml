@@ -46,7 +46,7 @@
         </searchengine>
         <elasticsearch>
             <rule><from>2.4.8</from><value>8.17.6</value></rule>
-            <rule><from>2.4.7</from><value>8.11.14</value></rule>
+            <rule><from>2.4.7</from><value>8.11.4</value></rule>
             <rule><from>2.4.6</from><value>8.4.3</value></rule>
             <rule><from>2.4.5</from><value>7.17.5</value></rule>
             <rule><from>2.4.4</from><value>7.16.3</value></rule>

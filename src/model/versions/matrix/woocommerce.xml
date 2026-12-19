@@ -15,7 +15,7 @@
             <default>None</default>
         </searchengine>
         <elasticsearch>
-            <default>8.11.14</default>
+            <default>8.11.4</default>
         </elasticsearch>
         <opensearch>
             <default>2.12.0</default>

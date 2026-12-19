@@ -59,7 +59,7 @@ var goldenToolVersions = versions.ToolsVersions{
 	Composer:     "2",
 	Db:           "11.4",
 	SearchEngine: "OpenSearch",
-	Elastic:      "8.11.14",
+	Elastic:      "8.11.4",
 	OpenSearch:   "2.12.0",
 	Redis:        "7.2",
 	Valkey:       "8.1",

@@ -1,4 +1,4 @@
-FROM elasticsearch:8.11.14
+FROM elasticsearch:8.11.4
 
 ENV cluster.name=docker-cluster
 ENV bootstrap.memory_lock=true

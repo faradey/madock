@@ -24,7 +24,7 @@
             <default>Elasticsearch</default>
         </searchengine>
         <elasticsearch>
-            <rule><from>6.5</from><value>8.11.14</value></rule>
+            <rule><from>6.5</from><value>8.11.4</value></rule>
             <rule><from>6.4</from><value>8.4.3</value></rule>
         </elasticsearch>
         <opensearch>
