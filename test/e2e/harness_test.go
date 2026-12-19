@@ -78,8 +78,26 @@ func newInstallation(t *testing.T) *installation {
 	if err := os.MkdirAll(i.dir, 0o755); err != nil {
 		t.Fatalf("creating %s: %v", i.dir, err)
 	}
+	if proxyInterface() != "" {
+		writeString(t, filepath.Join(i.dir, "config.xml"),
+			"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<config>\n"+proxyInterface()+"</config>\n")
+	}
 
 	return i
+}
+
+// proxyInterface is the part of an installation's config.xml that publishes the
+// shared proxy on one address, or "" where it is published on all of them.
+//
+// Set by e2e.sh on a machine that already listens on 127.0.0.2:443; see
+// share_port_443 there. A test that writes the installation's config.xml itself
+// has to carry this along, or the next start of the proxy wants every address.
+func proxyInterface() string {
+	ip := os.Getenv("MADOCK_E2E_PROXY_IP")
+	if ip == "" {
+		return ""
+	}
+	return "    <scopes><default><nginx><interface_ip>" + ip + ":</interface_ip></nginx></default></scopes>\n"
 }
 
 // resetProxy removes whatever proxy is running before this installation starts
