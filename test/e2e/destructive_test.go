@@ -121,7 +121,7 @@ func writeInstallationConfig(t *testing.T, execDir, allow string) {
 	body := `<?xml version="1.0" encoding="UTF-8"?>
 <config>
     <allow_destructive_commands>` + allow + `</allow_destructive_commands>
-</config>
+` + proxyInterface() + `</config>
 `
 	if err := os.WriteFile(filepath.Join(execDir, "config.xml"), []byte(body), 0o644); err != nil {
 		t.Fatalf("writing the installation config: %v", err)

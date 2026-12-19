@@ -183,6 +183,41 @@ cmd_run() {
         sh -c "cd '$repo_root' && go test -tags=e2e -count=1 -v -timeout=$timeout ./test/e2e/...$quoted"
 }
 
+# share_port_443 lets the suite run on a machine that already listens on
+# 127.0.0.2:443, and stops at once when 443 is taken any other way.
+#
+# Since December 2026 some of GitHub's runners carry a process of their own,
+# `outbound-proxy`, on 127.0.0.2:443 (actions/runner-images#15496). Linux refuses
+# 0.0.0.0:443 to anybody while one address of it is taken, so madock's proxy could
+# not start, and every test of a shard failed after a minute of setup each: the
+# nightly and the 4.8.0 pull request on 2026-12-19, shard 7 both times.
+#
+# That process is left alone: GitHub does not say what depends on it. The proxy is
+# published on 127.0.0.1 instead, which is where the tests look for it. Containers
+# reach a site through Docker's host gateway, the bridge's address, and nothing is
+# published there any more, so those connections are sent on to 127.0.0.1.
+#
+# Only such a machine is treated this way. Anywhere else the proxy is published on
+# every address, as it is for everybody who runs madock.
+share_port_443() {
+    command -v ss >/dev/null 2>&1 || return 0
+    taken=$(ss -ltnH 'sport = :443' | awk '{ print $4 }' | sort -u)
+    [ -n "$taken" ] || return 0
+
+    if [ "$taken" != "127.0.0.2:443" ]; then
+        sudo ss -ltnp 'sport = :443' >&2 || true
+        die "port 443 is taken on this machine ($taken), and madock's proxy needs it. No test was run."
+    fi
+
+    gateway=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
+    [ -n "$gateway" ] || die "127.0.0.2:443 is taken, and docker names no gateway for its bridge network"
+
+    printf '127.0.0.2:443 is taken by this machine: publishing the proxy on 127.0.0.1, with %s sent on to it\n' "$gateway"
+    sudo sysctl -q -w net.ipv4.conf.all.route_localnet=1
+    sudo iptables -t nat -I PREROUTING -d "$gateway" -p tcp -m multiport --dports 80,443 -j DNAT --to-destination 127.0.0.1
+    export MADOCK_E2E_PROXY_IP=127.0.0.1
+}
+
 # cmd_run_local runs the suite against the Docker daemon of the machine it is
 # invoked on. That is right on a CI runner, which is a disposable Linux box with
 # a daemon nobody else is using, and wrong on a laptop, where the proxy stack it
@@ -197,6 +232,9 @@ cmd_run_local() {
 On a CI runner that is fine and CI=true says so. Anywhere else use: $0 run
 To insist anyway: MADOCK_E2E_ALLOW_LOCAL_DOCKER=yes $0 run-local"
     fi
+
+    # Before the build: a machine the suite cannot run on says so in a second.
+    share_port_443
 
     # Same switch as `run`, so the CI job that wants the platform tests asks for
     # them the same way a person does.
