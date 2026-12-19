@@ -182,7 +182,7 @@ Keys that are not in the defaults and are written per project:
 | `search/elasticsearch/memory_limit` | `2512m` | Memory limit of the container. Has to be well above the heap |
 | `search/elasticsearch/heap` | `800m` | JVM heap |
 | `search/elasticsearch/repository` | `elasticsearch` | Docker image of the service |
-| `search/elasticsearch/version` | `8.4.3` | its tag |
+| `search/elasticsearch/version` | `8.11.4` | its tag |
 | `search/elasticsearch/dashboard/enabled` | `false` | Run Kibana, at `https://<host>/kibana` |
 | `search/elasticsearch/dashboard/repository` | `kibana` | Docker image of the service |
 | `search/opensearch/enabled` | `false` | Run OpenSearch |

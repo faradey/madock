@@ -17,7 +17,7 @@
             <default>Elasticsearch</default>
         </searchengine>
         <elasticsearch>
-            <default>8.4.3</default>
+            <default>8.11.4</default>
         </elasticsearch>
         <opensearch>
             <default>2.5.0</default>
