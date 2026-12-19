@@ -1,3 +1,12 @@
+**v4.8.0**
+
+Upgrading:
+- **The default Elasticsearch is 8.11.4 instead of 8.4.3.** A project that states `search/elasticsearch/version` keeps its version; `setup` writes it there. A project that has Elasticsearch enabled and states no version takes the new one at its next rebuild, with an empty data volume, because the volume's name carries the version: reindex it, or set `search/elasticsearch/version` to `8.4.3` first to stay.
+
+Fixed:
+- **Elasticsearch 7.16.3, 7.17.5 and 8.4.3 do not start on a kernel whose `/proc/cgroups` has no `memory` line, which is what Ubuntu 26.04 runs.** The JDK bundled with them fails with a NullPointerException in `CgroupV2Subsystem` (JDK-8287073). The version matrix gave them to Magento 2.4.4, 2.4.5 and 2.4.6, to Shopware 6.4 and to custom projects. Magento 2.4.4 to 2.4.6 and Shopware 6.4 now get 7.17.28, custom projects and the default configuration 8.11.4. Measured 2026-12-19 on Ubuntu 26.04.1, kernel 7.0.0-44, arm64, with the official images: the three old versions exit with that error, both new ones start, and so do 7.10.1 and 7.9.3, which Magento 2.4.3, 2.4.2 and 2.3.7 get. A project set up earlier with one of the three keeps it; on such a kernel change `search/elasticsearch/version` by hand, rebuild and reindex.
+- **The matrix named an Elasticsearch that was never published.** 8.11.14 is not on Docker Hub, so a project set up with it could not build the service. It was the choice for Magento 2.4.7, Shopware 6.5 and later, PrestaShop and WooCommerce. It is 8.11.4 now. A project that already states 8.11.14 has to be changed by hand.
+
 **v4.7.20**
 
 Changed:

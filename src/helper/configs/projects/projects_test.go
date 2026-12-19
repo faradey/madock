@@ -19,7 +19,7 @@ func TestMagento2ConfigSets(t *testing.T) {
 		Db:              "10.6",
 		Composer:        "2",
 		SearchEngine:    "OpenSearch",
-		Elastic:         "8.11.14",
+		Elastic:         "8.11.4",
 		OpenSearch:      "2.12.0",
 		Redis:           "7.2",
 		RabbitMQ:        "3.13",
@@ -101,7 +101,7 @@ func TestMagento2WithCustomDbRepo(t *testing.T) {
 		Db:              "mysql:8.0", // Custom repository:version format
 		Composer:        "2",
 		SearchEngine:    "OpenSearch",
-		Elastic:         "8.11.14",
+		Elastic:         "8.11.4",
 		OpenSearch:      "2.12.0",
 		Redis:           "7.2",
 		RabbitMQ:        "3.13",

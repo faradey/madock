@@ -24,7 +24,7 @@ func withReconfigure(t *testing.T, v bool) {
 func TestPopulateFromConfigIgnoredOutsideReconfigure(t *testing.T) {
 	withReconfigure(t, false)
 
-	tv := versions.ToolsVersions{Php: "8.3", OpenSearch: "2.8.0", Elastic: "8.11.14"}
+	tv := versions.ToolsVersions{Php: "8.3", OpenSearch: "2.8.0", Elastic: "8.11.4"}
 	PopulateFromConfig(&tv, map[string]string{
 		"php/version":                  "8.1",
 		"search/opensearch/version":    "2.5",
@@ -34,8 +34,8 @@ func TestPopulateFromConfigIgnoredOutsideReconfigure(t *testing.T) {
 	if tv.OpenSearch != "2.8.0" {
 		t.Errorf("OpenSearch = %q, want the matrix value 2.8.0", tv.OpenSearch)
 	}
-	if tv.Elastic != "8.11.14" {
-		t.Errorf("Elastic = %q, want the matrix value 8.11.14", tv.Elastic)
+	if tv.Elastic != "8.11.4" {
+		t.Errorf("Elastic = %q, want the matrix value 8.11.4", tv.Elastic)
 	}
 	if tv.Php != "8.3" {
 		t.Errorf("Php = %q, want the matrix value 8.3", tv.Php)
