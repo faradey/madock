@@ -117,7 +117,7 @@ func Execute() {
 	pp := paths.NewProjectPaths(projectName)
 
 	// Get services status
-	servicesData := getContainerStatus(pp.DockerCompose(), true)
+	servicesData := getContainerStatus(pp.DockerCompose(), true, args.Json)
 	if !args.All {
 		servicesData = withStoppedWorkers(servicesData)
 	}
@@ -125,7 +125,7 @@ func Execute() {
 	servicesData = markOrphans(servicesData, knownServices, servicesKnown)
 
 	// Get proxy status
-	proxyData := getContainerStatus(paths.ProxyDockerCompose(), args.All)
+	proxyData := getContainerStatus(paths.ProxyDockerCompose(), args.All, args.Json)
 	// The proxy has the same problem and a documented instance of it: disabling
 	// mailpit leaves its container behind, and it went on being listed as one of
 	// the proxy's services.
@@ -259,7 +259,11 @@ func withStoppedWorkers(all []ServiceStatus) []ServiceStatus {
 	return out
 }
 
-func getContainerStatus(composePath string, all bool) []ServiceStatus {
+// getContainerStatus lists the containers of a compose file. strict is for
+// --json: a status it cannot read fails the command. The human output warns
+// and goes on, since a person reads the warning; a program reads only the
+// document, where an empty list says nothing runs.
+func getContainerStatus(composePath string, all, strict bool) []ServiceStatus {
 	psArgs := []string{"compose", "-f", composePath, "ps", "--format", "json"}
 	if all {
 		psArgs = append(psArgs, "-a")
@@ -293,18 +297,30 @@ func getContainerStatus(composePath string, all bool) []ServiceStatus {
 		logger.Fatal(fmt.Errorf("docker compose ps failed for %s: %w\n%s%s", composePath, err, string(result), stderr.String()))
 	}
 
+	statusData, err := readStatus(result)
+	if err != nil {
+		// Reported rather than swallowed. This returned an empty list in
+		// silence, which reads as "nothing is running" — the one answer a
+		// status command must never give when it does not know. Under --json
+		// the warning goes to stderr and the document still said it, so there
+		// it fails instead.
+		if strict {
+			logger.Fatal(fmt.Errorf("could not read the container status of %s: %w", composePath, err))
+		}
+		fmtc.WarningLn("Could not read the container status: " + err.Error())
+		logger.Println(err, string(result))
+	}
+	return statusData
+}
+
+// readStatus reads what `docker compose ps --format json` printed.
+func readStatus(result []byte) ([]ServiceStatus, error) {
 	var statusData []ServiceStatus
 	if len(result) > 0 {
 		result = parseJson(result)
 		var rawData []InfoStruct
-		err = json.Unmarshal(result, &rawData)
-		if err != nil {
-			// Reported rather than swallowed. This returned an empty list in
-			// silence, which reads as "nothing is running" — the one answer a
-			// status command must never give when it does not know.
-			fmtc.WarningLn("Could not read the container status: " + err.Error())
-			logger.Println(err, string(result))
-			return statusData
+		if err := json.Unmarshal(result, &rawData); err != nil {
+			return nil, err
 		}
 		for _, val := range rawData {
 			st := ServiceStatus{
@@ -320,7 +336,7 @@ func getContainerStatus(composePath string, all bool) []ServiceStatus {
 			statusData = append(statusData, st)
 		}
 	}
-	return statusData
+	return statusData, nil
 }
 
 // parseJson turns what `docker compose ps --format json` prints into a JSON
