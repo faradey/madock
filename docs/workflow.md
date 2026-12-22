@@ -4,7 +4,7 @@ The following guide shows you the normal development workflow using Madock.
 
 IMPORTANT: After changing any option in the following files, you should run `madock rebuild`
 madock/projects/config.xml
-madock/projects/{project name}/env.xml
+madock/projects/{project name}/config.xml
 
 #### 1. Start containers
 
@@ -72,7 +72,7 @@ If your project does not have an auth.json file, then when executing `composer` 
 #### 8. Multistores and website codes
 
 Magento uses "base" as the store code by default.
-But if you are using multistore, then you need to specify the code of each website along with the website host in the madock configuration. For example: `madock config:set --name=HOSTS --value="website1.test:base website2.test:websitecode"`. You can see site codes in the database table store_website. Or by querying the database `SELECT * FROM store_website`.
+But if you are using multistore, then you need to specify the code of each website along with the website host in the madock configuration. One command per website, the code is part of the setting's name: `madock config:set --name=nginx/hosts/base/name --value=website1.test`, then `madock config:set --name=nginx/hosts/websitecode/name --value=website2.test`, then `madock rebuild`. You can see site codes in the database table store_website. Or by querying the database `SELECT * FROM store_website`.
 
 #### 9. help
 ```
@@ -113,7 +113,7 @@ This command shows you the following items:
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`--json, -j`     Output in JSON format
 
 
-* `config:set`  Set a new value for parameter. For example: `madock config:set --name=HOSTS --value="website1.test:base website2.test:websitecode"`
+* `config:set`  Set a new value for parameter. For example: `madock config:set --name=php/version --value=8.4`
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`--name, -n`     Parameter name
 

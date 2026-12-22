@@ -21,7 +21,7 @@ madock status
 madock composer install
 
 # 5. Add host to /etc/hosts
-sudo echo "127.0.0.1 shopware.local" >> /etc/hosts
+echo "127.0.0.1 shopware.local" | sudo tee -a /etc/hosts
 ```
 
 ## Workflow

@@ -11,9 +11,15 @@ If you use multiple stores within the same website and want to route by store co
 Example (project config.xml):
 
 ```xml
-<nginx>
-    <run_type>store</run_type>
-</nginx>
+<config>
+    <scopes>
+        <default>
+            <nginx>
+                <run_type>store</run_type>
+            </nginx>
+        </default>
+    </scopes>
+</config>
 ```
 
 - Hosts mapping rules:
@@ -26,20 +32,34 @@ Example (project config.xml):
 - Example hosts configuration with store codes (run_type = store):
 
 ```xml
-<hosts>
-    <store_code_1>
-        <name>example.com</name>
-    </store_code_1>
-    <store_code_2>
-        <name>example2.com</name>
-    </store_code_2>
-</hosts>
+<config>
+    <scopes>
+        <default>
+            <nginx>
+                <hosts>
+                    <store_code_1>
+                        <name>example.com</name>
+                    </store_code_1>
+                    <store_code_2>
+                        <name>example2.com</name>
+                    </store_code_2>
+                </hosts>
+            </nginx>
+        </default>
+    </scopes>
+</config>
 ```
 
-Alternatively, you can set hosts via CLI (website codes for website mode or store codes for store mode):
+The same from the command line, one command per host. The code — a website code in website mode, a store code in store mode — is part of the setting's name:
 
-madock config:set --name=HOSTS --value="example.com:store_code_1 example2.com:store_code_2"
+```bash
+madock config:set --name=nginx/run_type --value=store
+madock config:set --name=nginx/hosts/store_code_1/name --value=example.com
+madock config:set --name=nginx/hosts/store_code_2/name --value=example2.com
+```
 
-After changing run_type or hosts mapping, run:
+After changing run_type or the hosts, run:
 
+```bash
 madock rebuild
+```
