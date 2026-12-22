@@ -1,45 +1,76 @@
-# Store scopes (MAGE_RUN_TYPE): website vs store
+# Magento: several websites and stores
 
-If you use multiple stores within the same website and want to route by store code rather than website code, switch the run type from website to store.
+One Magento can serve several websites or stores, each under its own host name. Magento learns which one to show from two values the web server passes
+with the request, `MAGE_RUN_CODE` and `MAGE_RUN_TYPE`. In madock you set both, one host name at a time.
 
-- Default behavior: Madock uses website as the run type. You can see it in the main config:
-  - File: madock/config.xml
-  - Setting: <nginx><run_type>website</run_type></nginx>
+(These are Magento's stores. madock's own [scopes](scopes.md), two environments for one project, are something else.)
 
-- Project-level override: In your project configuration, set run_type to store to use store codes. Add or override the option in your project's config.xml:
+## Several websites
 
-Example (project config.xml):
+This is the default way: a host name leads to a **website**. The website's code is a part of the setting's name:
 
-```xml
-<nginx>
-    <run_type>store</run_type>
-</nginx>
-```
-
-- Hosts mapping rules:
-  - With run_type = website: map domains to website codes (the code from the store_website table in Magento).
-  - With run_type = store: map domains to store codes (the code from the store table in Magento).
-
-- Example question context and solution:
-  You have multiple stores under the same website_code and adding another store (different store_code) didn't work. This is because the default run type routes by website. Set run_type to store in your project's config to route by store codes instead.
-
-- Example hosts configuration with store codes (run_type = store):
-
-```xml
-<hosts>
-    <store_code_1>
-        <name>example.com</name>
-    </store_code_1>
-    <store_code_2>
-        <name>example2.com</name>
-    </store_code_2>
-</hosts>
-```
-
-Alternatively, you can set hosts via CLI (website codes for website mode or store codes for store mode):
-
-madock config:set --name=HOSTS --value="example.com:store_code_1 example2.com:store_code_2"
-
-After changing run_type or hosts mapping, run:
-
+```bash
+madock config:set --name=nginx/hosts/base/name --value=shop.test
+madock config:set --name=nginx/hosts/b2b/name --value=b2b.test
 madock rebuild
+```
+
+`base` is the code of the website Magento creates itself. The other codes are in the table `store_website`:
+
+```bash
+madock db:execute "SELECT code, name FROM store_website"
+```
+
+Add every name to `/etc/hosts`, as for [the first project](first_project.md#3-point-the-name-at-your-machine).
+
+## Several stores of one website
+
+If the host names belong to stores inside the same website, website codes cannot tell them apart. Switch to **store** codes:
+
+```bash
+madock config:set --name=nginx/run_type --value=store
+madock config:unset --name=nginx/hosts/base/name          # setup wrote it, and it is a website's code
+madock config:set --name=nginx/hosts/store_code_1/name --value=example.com
+madock config:set --name=nginx/hosts/store_code_2/name --value=example2.com
+madock rebuild
+```
+
+`config:set` writes names in lower case. A code with capital letters has to go into the XML file, as shown below.
+
+The codes are now those from the table `store`:
+
+```bash
+madock db:execute "SELECT code, name FROM store"
+```
+
+`nginx/run_type` is one for the whole project: all its host names mean websites, or all of them mean stores.
+
+## The same as XML
+
+For the project's own `.madock/config.xml`, so that the whole team has it:
+
+```xml
+<config>
+    <scopes>
+        <default>
+            <nginx>
+                <run_type>store</run_type>
+                <hosts>
+                    <store_code_1>
+                        <name>example.com</name>
+                    </store_code_1>
+                    <store_code_2>
+                        <name>example2.com</name>
+                    </store_code_2>
+                </hosts>
+            </nginx>
+        </default>
+    </scopes>
+</config>
+```
+
+---
+
+**Back:** [Magento 2](magento.md) · **Next:** [MFTF](mftf.md)
+
+**Related:** [Project configuration](config.md) · [Bring an existing project](deployment-guide.md) · [All pages](README.md)

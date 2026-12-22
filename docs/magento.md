@@ -1,6 +1,8 @@
 # Magento 2
 
-This guide covers working with Magento 2 projects in madock.
+Two ways lead in: a shop you already have, right below, and [a new one from scratch](#new-project-from-scratch). A new download meets one obstacle that is
+not madock's, [Composer's security advisories](#magento-and-composers-security-advisories); read that section first if `setup --download` stops. For
+the database of an existing shop see [Bring an existing project](deployment-guide.md).
 
 ## Quick Start
 
@@ -21,7 +23,7 @@ madock status
 madock composer install
 
 # 5. Add host to /etc/hosts
-sudo echo "127.0.0.1 magento.local" >> /etc/hosts
+echo "127.0.0.1 magento.local" | sudo tee -a /etc/hosts
 ```
 
 ### New Project from Scratch
@@ -31,7 +33,7 @@ sudo echo "127.0.0.1 magento.local" >> /etc/hosts
 madock setup --download --install
 
 # Or use a preset, by its version or name; `madock matrix --platform magento2` lists them
-madock setup --preset 2.4.8
+madock setup --download --install --preset 2.4.8
 ```
 
 A `--preset` that matches no preset is refused before anything is written,
@@ -196,8 +198,9 @@ madock db:import dump.sql.gz
 # Export database
 madock db:export
 
-# Open phpMyAdmin (if enabled)
+# phpMyAdmin
 madock service:enable phpmyadmin
+madock open --service phpmyadmin
 ```
 
 ### Frontend Development
@@ -207,19 +210,19 @@ madock service:enable phpmyadmin
 madock service:enable nodejs/embedded
 
 # Enter container and run grunt
-madock bash
+madock bash -u www-data
 npm install
 grunt exec:all
 grunt watch
 ```
 
-See [LiveReload documentation](livereload.md) for auto-refresh setup.
+See [LiveReload](livereload.md) to have the browser refresh by itself.
 
 ## Testing
 
 ### MFTF (Magento Functional Testing Framework)
 
-See [MFTF documentation](mftf.md) for complete setup.
+See [MFTF](mftf.md) for the complete setup.
 
 ```bash
 # Enable MFTF
@@ -250,7 +253,7 @@ madock rebuild --with-chown
 If cache directories cause problems:
 
 ```bash
-madock bash
+madock bash -u www-data
 rm -rf var/cache/* var/page_cache/* generated/*
 exit
 madock m cache:flush
@@ -327,10 +330,10 @@ madock cron:enable
 madock cron:disable
 
 # Check cron status
-madock status
+madock cron:status
 ```
 
-See [Cron documentation](cron.md) for more details.
+See [Cron](cron.md) for more details.
 
 ## Useful Commands
 
@@ -341,7 +344,8 @@ See [Cron documentation](cron.md) for more details.
 | `madock cloud <command>` | Run Magento Cloud CLI |
 | `madock mftf <command>` | Run MFTF command |
 | `madock composer <args>` | Run composer |
-| `madock bash` | Enter container as www-data |
+| `madock bash -u www-data` | Enter container as www-data |
+| `madock bash` | Enter container as root |
 | `madock db:import <file>` | Import database |
 | `madock db:export` | Export database |
 | `madock logs php` | View PHP container logs |
@@ -373,3 +377,9 @@ madock patch:create \
   --name=collect-data-cron.patch \
   --title="Collect data cron patch"
 ```
+
+---
+
+**Back:** [Bring an existing project](deployment-guide.md) · **Next:** [Daily workflow](workflow.md)
+
+**Related:** [Several websites and stores](store_scopes.md) · [MFTF](mftf.md) · [Varnish](varnish.md) · [Commands](commands.md#magento) · [All pages](README.md)

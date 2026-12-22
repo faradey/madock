@@ -1,5 +1,8 @@
 # Version matrix
 
+When `setup` offers PHP 8.4 for one release and 8.2 for another, this is where the answer comes from. To see what your platform gets, run
+`madock matrix`. The rest of the page is for reading the matrix from a script and for changing it.
+
 Which tool versions a new project gets by default — PHP, database, search
 engine, Redis, RabbitMQ, Node and the rest — is decided by the version matrix.
 It is data, one XML file per platform, compiled into the binary:
@@ -195,3 +198,9 @@ git diff src/model/versions/golden/testdata/matrix.golden.json
 The golden file is every answer the matrix and the presets give for every
 boundary version of every platform. Each changed line in that diff is a new
 project that will be set up differently — review it before committing.
+
+---
+
+**Back:** [Configuration reference](config_reference.md) · **Next:** [Docker images](docker_images.md)
+
+**Related:** [Project configuration](config.md) · [Commands](commands.md#matrix) · [Testing](testing.md) · [All pages](README.md)

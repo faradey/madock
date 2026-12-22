@@ -16,14 +16,14 @@ pass `--help` to that program too, so `madock composer --help` is Composer's hel
 
 | Option | What it does |
 |---|---|
-| `--json`, `-j` | Answer with one JSON document on stdout instead of text. Honoured only by the commands that say so below; the others **refuse** it rather than print something a parser would choke on. See [JSON output](json_output.md) |
+| `--json`, `-j` | Answer with one JSON document on stdout instead of text. Works only where the description below says "Supports --json". `--help` lists the flag for the other commands too, and they **refuse** it rather than print something a parser would choke on. See [JSON output](json_output.md) |
 | `--quiet`, `-q` | On the commands that build or start containers: hold back Docker's own output; a failed step still prints its error. `output/quiet` makes it the default. See [Quiet mode](quiet_mode.md) |
 | `--verbose` | The opposite, for when `output/quiet` is `true` |
-| `--help`, `-h` | Explain the command and exit |
+| `--help` | Explain the command and exit. Type it in full: a few commands do not know `-h` and simply run, `madock install -h` among them, and on `setup:env` it means `--host` |
 
 A command that acts on a project refuses to run outside one and says so. These run anywhere: `setup`,
-`project:list`, `project:clone`, `project:hosts`, `project:orphans`, `system:df`, `proxy:reload`, `proxy:logs`, `mail:list`, `mail:show`, `version`,
-`help`, `matrix`, `mcp`, `template:convert`, `memory --container`, and `config:set --global` / `config:unset --global`.
+`project:list`, `project:clone`, `project:hosts`, `project:remove`, `project:orphans`, `system:df`, `proxy:reload`, `proxy:logs`, `mail:list`, `mail:show`, `version`,
+`help`, `matrix`, `mcp`, `template:convert`, `memory --container` and `config:set --global`.
 
 ## Index
 
@@ -81,7 +81,7 @@ madock setup [--json] [--quiet] [--verbose] [--download] [--install] [--sample-d
 | `--nodejs NODEJS` | Node.js version |
 | `--yarn YARN` | Yarn version |
 
-More: [workflow.md](workflow.md)
+More: [Your first project](first_project.md), [Bring an existing project](deployment-guide.md)
 
 ### `setup:env`
 
@@ -462,8 +462,8 @@ madock logs [--json] [--service SERVICE] [--file] [--tail TAIL] [NAME]
 |---|---|
 | `NAME` | Service name; the same thing --service takes |
 | `--service SERVICE, -s SERVICE` | Service name (php, nginx, db, etc.) |
-| `--file, -f` | Read the persisted log files instead of the container's stream |
-| `--tail TAIL` | With --file: how many lines from the end of each file (default 200) |
+| `--file, -f` | Not available in this edition: the command says so and prints no log. Without it you get the container's own output |
+| `--tail TAIL` | Belongs to `--file` |
 
 More: [workflow.md](workflow.md)
 
@@ -561,8 +561,8 @@ madock db:export [--json] [--name NAME] [--service SERVICE] [--ignore-table IGNO
 |---|---|
 | `--name NAME, -n NAME` | Name of the archive file |
 | `--service SERVICE, -s SERVICE` | DB service name. For example: db |
-| `--ignore-table IGNORE-TABLE` | Ignore db table |
-| `--user USER, -u USER` | Ignore db table |
+| `--ignore-table IGNORE-TABLE` | Leave this table out of the dump. May be given more than once |
+| `--user USER, -u USER` | System user the dump runs as inside the database container |
 
 More: [database.md](database.md)
 
@@ -1218,3 +1218,9 @@ More: [mcp.md](mcp.md)
 
 A project can add commands of its own under `custom_commands` in its configuration — an alias and the
 command it stands for. See [Custom commands](custom_commands.md).
+
+---
+
+**Back:** [Troubleshooting](troubleshooting.md) · **Next:** [Configuration reference](config_reference.md)
+
+**Related:** [Daily workflow](workflow.md) · [JSON output](json_output.md) · [Quiet mode](quiet_mode.md) · [All pages](README.md)

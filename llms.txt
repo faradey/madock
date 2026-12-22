@@ -136,6 +136,10 @@ The end-to-end suite runs in a VM of its own: `docs/testing.md`.
 
 ## Where to read more
 
+- `docs/README.md` — every page, in reading order
+- `docs/how_it_works.md`, `docs/installation.md`, `docs/first_project.md` — the model, the installation, a project from nothing
+- `docs/deployment-guide.md` — a project that already exists, with its database
+- `docs/troubleshooting.md` — what to do, by what is on the screen
 - `docs/commands.md` — every command and option
 - `docs/config_reference.md`, `docs/config.md` — every setting; how configuration is layered
 - `docs/workflow.md` — the day-to-day workflow

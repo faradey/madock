@@ -1,6 +1,7 @@
 # PrestaShop
 
-This guide covers working with PrestaShop projects in madock.
+PrestaShop runs on the ordinary PHP stack of madock, so there is little to learn: one command for its console, and a few habits about caches and file
+permissions. The steps below take a shop you already have; for its database see [Bring an existing project](deployment-guide.md).
 
 ## Quick Start
 
@@ -21,7 +22,7 @@ madock status
 madock composer install
 
 # 5. Add host to /etc/hosts
-sudo echo "127.0.0.1 prestashop.local" >> /etc/hosts
+echo "127.0.0.1 prestashop.local" | sudo tee -a /etc/hosts
 ```
 
 ## Workflow
@@ -71,7 +72,7 @@ madock service:enable phpmyadmin
 madock service:enable nodejs/embedded
 
 # Enter container and run npm
-madock bash
+madock bash -u www-data
 cd themes/your-theme/_dev
 npm install
 npm run build
@@ -109,7 +110,7 @@ If the problem reoccurs, run the command again.
 If cache causes problems:
 
 ```bash
-madock bash
+madock bash -u www-data
 rm -rf var/cache/*
 exit
 madock ps cache:clear
@@ -131,14 +132,14 @@ madock ps module:install module_name
 
 ### Database Connection
 
-Ensure database settings in `app/config/parameters.php`:
+Ensure database settings in `app/config/parameters.php`. These are madock's defaults; `madock db:info` prints the project's own:
 
 ```php
 'database_host' => 'db',
 'database_port' => '3306',
-'database_name' => 'magento',
-'database_user' => 'magento',
-'database_password' => 'magento',
+'database_name' => 'db',
+'database_user' => 'db',
+'database_password' => 'db',
 ```
 
 ### Redis Configuration
@@ -157,8 +158,8 @@ Configure in PrestaShop admin or `app/config/parameters.php`.
 |---------|-------------|
 | `madock ps <command>` | Run PrestaShop console command |
 | `madock composer <args>` | Run composer |
-| `madock bash` | Enter container as www-data |
-| `madock bash -u root` | Enter container as root |
+| `madock bash -u www-data` | Enter container as www-data |
+| `madock bash` | Enter container as root |
 | `madock rebuild --with-chown` | Rebuild and fix permissions |
 | `madock db:import <file>` | Import database |
 | `madock db:export` | Export database |
@@ -201,3 +202,9 @@ madock service:enable elasticsearch
 madock service:enable phpmyadmin
 madock service:enable xdebug
 ```
+
+---
+
+**Back:** [Bring an existing project](deployment-guide.md) · **Next:** [Daily workflow](workflow.md)
+
+**Related:** [Database](database.md) · [Xdebug with PhpStorm](xdebug_phpstorm.md) · [Commands](commands.md#other-platforms) · [All pages](README.md)

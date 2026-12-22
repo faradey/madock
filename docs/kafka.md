@@ -158,8 +158,9 @@ dependency and point it at `kafka:9092`:
 
 ## A consumer as a worker
 
-A consumer is a long-running process; run it as a [worker](workers.md), so docker
-keeps it up and restarts it when it exits:
+A consumer is a long-running process; run it as a [worker](workers.md), and set
+`restart_policy` to `unless-stopped`, so docker restarts it when it exits (the
+default, `no`, leaves it stopped):
 
 ```xml
 <worker>
@@ -218,3 +219,9 @@ first, or a new project.
 - One broker. Nothing that needs a quorum of brokers — replication, `min.insync.replicas` above 1, partition reassignment — can be tried here.
 - No authentication or TLS. Anything that can reach the host port can read and write every topic. Keep `ports/publish` off on a machine that others can reach, or use [isolation](isolation.md).
 - No Schema Registry and no Kafka Connect.
+
+---
+
+**Back:** [Memcached](memcached.md) · **Next:** [Image packages](image_packages.md)
+
+**Related:** [Workers](workers.md) · [Custom platform](deployment-guide.md#custom-platform) · [Kafka settings](config_reference.md) · [All pages](README.md)

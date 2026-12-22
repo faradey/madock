@@ -1,12 +1,14 @@
-# Testing
+# Testing madock
 
-Three layers, each answering a different question.
+This page is for those who change madock itself. To use madock you need nothing from it.
+
+There are three layers, each answering a different question.
 
 | Layer | Where | Question | Cost |
 |---|---|---|---|
 | Unit and integration | beside the code | does this function behave | milliseconds |
 | Golden | `src/helper/configs/aruntime/project` | does a config render into the files we expect | seconds |
-| End-to-end | `test/e2e` | does any of it actually work | ~2 minutes |
+| End-to-end | `test/e2e` | does any of it actually work | over half an hour |
 
 ```bash
 go test -count=1 ./...        # the first two layers
@@ -25,10 +27,16 @@ This is measured, not theoretical: a deliberately broken entrypoint template
 passed a cached run and failed immediately with the flag. The pre-push hook
 passes it for this reason, and so should you.
 
+## The documentation is tested too
+
+`src/controller/all/docs_test.go` reads these pages with the unit tests. It fails on a link or a heading that is not there, on a `madock` command that does
+not exist, on a page missing from the [index](README.md), and on a page without its Back and Next. So a new page needs a place in the route: point its
+neighbours at it and add it to the index.
+
 ## Golden tests
 
 They render a project's whole docker configuration and compare it, file by
-file, against a committed copy. Seven project shapes, about 150 files.
+file, against a committed copy. About forty project shapes.
 
 Update them when the output changes on purpose:
 
@@ -122,3 +130,9 @@ Two habits worth keeping:
   image to build, no Magento to install: the whole lifecycle in twenty seconds.
 - **Give each test its own project name.** `MADOCK_EXEC_DIR` isolates the files,
   not the container names, so two tests sharing a name share containers.
+
+---
+
+**Back:** [Docker images](docker_images.md)
+
+**Related:** [How madock works](how_it_works.md) · [Version matrix](version_matrix.md) · [All pages](README.md)

@@ -11,7 +11,7 @@ Both run a command you configure, and there the resemblance ends. They are diffe
 | The command | starts, does its work, exits | starts once and stays up |
 | Where it runs | **inside the existing container**, as a crontab line | **in a container of its own**, added to the compose file |
 | What runs it | the `cron` daemon in the main service | docker, from a compose service |
-| If it exits | nothing happens; cron runs it again at the next tick | docker restarts it, per the project's restart policy |
+| If it exits | nothing happens; cron runs it again at the next tick | docker restarts it when `restart_policy` says so (`unless-stopped`, for example); the default, `no`, leaves it stopped |
 | Takes effect after | `start` or `restart` — the crontab is rewritten each time | `rebuild` — the compose file is regenerated |
 | Visible in `madock status` | as `Cron is running (N jobs)` | as its own service, by name |
 | Its output | goes wherever the crontab line sends it, `/dev/null` by default | `madock logs -s worker-<name>` |
@@ -63,6 +63,7 @@ The two programs above become two compose services. This is the real output, fro
     command: ["sh", "-c", "exec node build/worker.js"]
     volumes:
       - ./src:/var/www/html:cached
+      - ./src/.madock:/var/www/html/.madock:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
       - "golden.test:host-gateway"
@@ -121,6 +122,12 @@ What it reports is the state after the restart, not the fact that a restart was 
 
 ## When this is not enough
 
-`worker` gives you restart-on-exit and nothing more, which is what most projects need. For several copies of one program, per-program logs, a hot reload without a rebuild, or a status command that asks the supervisor rather than docker, an extension built on madock can add `supervisor` — the same idea with a process manager inside the container.
+`worker` gives you restart-on-exit (with `restart_policy` set) and nothing more, which is what most projects need. For several copies of one program, per-program logs, a hot reload without a rebuild, or a status command that asks the supervisor rather than docker, an extension built on madock can add `supervisor` — the same idea with a process manager inside the container.
 
-The platform-specific worker services that predate this — Shopware's `messenger`, Sylius's `messenger`, Saleor's `worker` — are unchanged and keep their own keys.
+The platform-specific worker services that predate this — [Shopware's](shopware.md#scheduled-tasks-and-message-queue) `messenger`, [Sylius's](sylius.md#services) `messenger`, [Saleor's](saleor.md#services) `worker` — are unchanged and keep their own keys.
+
+---
+
+**Back:** [Cron](cron.md) · **Next:** [Varnish](varnish.md)
+
+**Related:** [Apache Kafka](kafka.md#a-consumer-as-a-worker) · [Project configuration](config.md) · [All pages](README.md)

@@ -40,7 +40,7 @@ Keys that are not in the defaults and are written per project:
 | Key | Default | What it is |
 |---|---|---|
 | `activeScope` | `default` | The scope the project runs as. Written by `scope:set` — see [Scopes](scopes.md) |
-| `allow_destructive_commands` | `true` | Whether `project:remove` and `prune --with-volumes` may run on this machine. Top level of the installation's `config.xml`, outside `<scopes>`; a project cannot set it — see [Project configuration](config.md#settings-that-belong-to-the-installation-not-the-project) |
+| `allow_destructive_commands` | `true` | Whether `project:remove`, `project:orphans --remove` and `prune --with-volumes` may run on this machine. Top level of the installation's `config.xml`, outside `<scopes>`; a project cannot set it — see [Project configuration](config.md#settings-that-belong-to-the-installation-not-the-project) |
 | `name` | `default` | Name of the default scope. Not for editing |
 | `output/quiet` | `false` | Hold back Docker's own output on the commands that have a quiet mode — see [Quiet mode](quiet_mode.md) |
 | `platform` | `magento2` | What the project is: `magento2`, `shopware`, `shopify`, `bigcommerce`, `prestashop`, `woocommerce`, `medusa`, `saleor`, `spree`, `sylius`, `custom`. Written by `setup` |
@@ -52,7 +52,7 @@ Keys that are not in the defaults and are written per project:
 | `container_name_prefix` | `madock_` | Prefix of every container name: `<prefix><project>-<service>-1` |
 | `isolation/enabled` | `false` | Put the project on an internal network with no route out — see [Isolation](isolation.md) |
 | `ports/publish` | `true` | `false` publishes no port of the project on the host; the shared proxy is then the only way in |
-| `permissions/umask/permissive` | `true` | Application containers run with umask `0002`, so files they create are group-writable and editable from the host. `false` for a production-like setup |
+| `permissions/umask/permissive` | `true` | Application containers run with umask `0002`, so files they create are group-writable and editable from the host. Not read by the application images of Saleor and Spree. `false` for a production-like setup |
 | `restart_policy` | `no` | Docker restart policy of every service: `no`, `unless-stopped`, `always`, `on-failure` |
 
 ## Images
@@ -71,9 +71,9 @@ Keys that are not in the defaults and are written per project:
 | `nginx/enabled` | `true` | `false` gives the project no web server at all: no container, no vhost, no block in the shared proxy — see [A project with no web server](config.md#a-project-with-no-web-server) |
 | `nginx/repository` | `nginx` | Docker image of the project's own web server |
 | `nginx/version` | `1.30.7` | its tag |
-| `nginx/port/unsecure` | `80` | HTTP port the shared proxy listens on. Read from the installation's config |
-| `nginx/port/secure` | `443` | HTTPS port the shared proxy listens on. Read from the installation's config |
-| `nginx/port/internal` | `80` | Port the project's nginx listens on inside its container |
+| `nginx/port/unsecure` | `80` | HTTP port the shared proxy listens on. Read from the installation's config. Leave it at `80`: the container publishes its port 80 whatever is set here, so with another value nothing answers |
+| `nginx/port/secure` | `443` | HTTPS port the shared proxy listens on. Read from the installation's config. Leave it at `443`, for the same reason |
+| `nginx/port/internal` | `80` | Port the project's nginx listens on inside its container. Leave it at `80`, for the same reason |
 | `nginx/upstream/service` | *(empty)* | Service the project's nginx proxies to, for a project whose language is not PHP. Empty is the main service |
 | `nginx/upstream/port` | *(empty)* | Port of that service. Empty is the main service's port |
 | `nginx/max_body_size` | `2G` | Largest request body the project's nginx accepts. The shared proxy has its own limit, `proxy/max_body_size`, and the smaller one wins |
@@ -92,8 +92,8 @@ Keys that are not in the defaults and are written per project:
 | `php/composer/version` | `2` | Composer version: `1`, `2`, or an exact one |
 | `php/composer/shared_home` | `true` | Share Composer's global install (`~/.composer`: `composer.json`, `vendor/`) with the machine. `false` gives the project its own |
 | `php/composer/shared_cache` | `true` | Share Composer's download cache with the machine |
-| `php/ini/memory_limit` | `756M` | `memory_limit` in `php.ini` — see [Limits, php.ini, memory and the proxy](config.md#limits-phpini-memory-and-the-proxy) |
-| `php/ini/max_execution_time` | `18000` | `max_execution_time` in `php.ini` — see [Limits, php.ini, memory and the proxy](config.md#limits-phpini-memory-and-the-proxy) |
+| `php/ini/memory_limit` | `756M` | `memory_limit` of web requests, passed by the vhost; the CLI is not changed — see [Limits, php.ini, memory and the proxy](config.md#limits-phpini-memory-and-the-proxy) |
+| `php/ini/max_execution_time` | `18000` | `max_execution_time` of web requests, passed by the vhost; the CLI is not changed — see [Limits, php.ini, memory and the proxy](config.md#limits-phpini-memory-and-the-proxy) |
 | `php/ini/post_max_size` | `80M` | `post_max_size` in `php.ini` — see [Limits, php.ini, memory and the proxy](config.md#limits-phpini-memory-and-the-proxy) |
 | `php/ini/upload_max_filesize` | `50M` | `upload_max_filesize` in `php.ini` — see [Limits, php.ini, memory and the proxy](config.md#limits-phpini-memory-and-the-proxy) |
 | `php/ini/max_input_vars` | `50000` | `max_input_vars` in `php.ini` — see [Limits, php.ini, memory and the proxy](config.md#limits-phpini-memory-and-the-proxy) |
@@ -103,7 +103,7 @@ Keys that are not in the defaults and are written per project:
 | `php/fpm/start_servers` | `2` | `pm.start_servers`: workers started at boot |
 | `php/fpm/min_spare_servers` | `1` | `pm.min_spare_servers`: idle workers kept at least |
 | `php/fpm/max_spare_servers` | `3` | `pm.max_spare_servers`: idle workers kept at most |
-| `php/xdebug/version` | `3` | Xdebug major version. `setup` picks it for the PHP version |
+| `php/xdebug/version` | `3` | Xdebug version, exact: `3.4.4`. `setup` picks it for the PHP version |
 | `php/xdebug/ide_key` | `PHPSTORM` | IDE key — see [Xdebug with PhpStorm](xdebug_phpstorm.md), [with VS Code](xdebug_vscode.md) |
 | `php/xdebug/remote_host` | `host.docker.internal` | Host the debugger connects back to |
 | `php/xdebug/enabled` | `false` | Xdebug is on. Written by `debug:enable` / `debug:disable` |
@@ -144,7 +144,7 @@ Keys that are not in the defaults and are written per project:
 | `db/mongo_express/repository` | `mongo-express` | Docker image of the service |
 | `db/mongo_express/version` | `1.0.2` | its tag |
 | `db2/enabled` | `false` | A second database container, always MySQL or MariaDB |
-| `db2/repository` | `mariadb` | Docker image of the service |
+| `db2/repository` | `mariadb` | Not read: the second database uses the image of the first, `db/repository` and `db/version` |
 | `db2/root_password` | `password` | Root password of the second database |
 | `db2/user` | `db` | Its application account |
 | `db2/password` | `db` | Its password |
@@ -162,14 +162,14 @@ Keys that are not in the defaults and are written per project:
 | `nodejs/embedded/browser_libs` | `false` | Install the libraries a headless browser needs into the application container |
 | `nodejs/repository` | `node` | Docker image of the service |
 | `nodejs/version` | `18.15.0` | Node.js version, shared by both |
-| `nodejs/env` | `development` | `NODE_ENV` inside the container |
+| `nodejs/env` | `development` | Which `package.json` script the container starts: `dev` for `development`, `start` for `production`. Not exported as `NODE_ENV` |
 | `nodejs/script` | *(empty)* | What the Node container runs. Empty picks `dev` or `start` from `package.json` by `nodejs/env` |
 | `nodejs/script_type` | `auto` | How to read `nodejs/script`: `auto`, `package`, `command` |
 | `nodejs/browser_libs` | `false` | Install the libraries a headless browser needs into the Node container |
 | `nodejs/debug/enabled` | `false` | Start node with the inspector, for an IDE to attach |
 | `nodejs/debug/break` | `false` | Stop on the first line until a debugger attaches. For a startup problem only: the container looks hung otherwise |
 | `nodejs/yarn/enabled` | `false` | Install Yarn |
-| `nodejs/yarn/version` | `1.22.19` | Yarn version |
+| `nodejs/yarn/version` | `1.22.19` | Not read: the image installs the newest Yarn 1 |
 | `nodejs/packages/extra` | *(empty)* | apt packages added to the Node image |
 | `nodejs/npm/default` | `grunt-cli` | npm packages installed globally wherever node is. Empty it to install none |
 | `nodejs/npm/extra` | *(empty)* | Further global npm packages, installed after `default` |
@@ -274,14 +274,14 @@ Where `remote:sync:db`, `remote:sync:media` and `remote:sync:file` copy from.
 
 ## Magento
 
-The admin account keys are also what the installers of the other platforms create their admin with.
+The admin account keys are also what the installers of WooCommerce, PrestaShop and Sylius create their admin with. PrestaShop signs in with the email.
 
 | Key | Default | What it is |
 |---|---|---|
 | `magento/admin_first_name` | `admin` | Admin account the installer creates: first name |
 | `magento/admin_last_name` | `admin` | Last name |
 | `magento/admin_email` | `admin@admin.com` | Email |
-| `magento/admin_user` | `admin` | Login. Used by the installers of the other platforms too |
+| `magento/admin_user` | `admin` | Login. The WooCommerce and Sylius installers use it too |
 | `magento/admin_password` | `admin123` | Password |
 | `magento/admin_frontname` | `admin` | Admin URL path |
 | `magento/locale` | `en_US` | Locale the installer sets |
@@ -303,7 +303,7 @@ The admin account keys are also what the installers of the other platforms creat
 | Key | Default | What it is |
 |---|---|---|
 | `shopware/messenger/enabled` | `false` | Run a `messenger:consume` worker container — see [Shopware](shopware.md) |
-| `shopware/messenger/memory_limit` | `512M` | `--memory-limit`: the worker exits past it and is restarted |
+| `shopware/messenger/memory_limit` | `512M` | `--memory-limit`: the worker exits past it, and is restarted only when `restart_policy` is set to do so |
 | `shopware/messenger/time_limit` | `3600` | `--time-limit`, seconds |
 | `shopware/cli/enabled` | `false` | Install shopware-cli (`madock shopware:cli`) |
 | `shopware/cli/version` | `0.17.3` | shopware-cli version |
@@ -356,7 +356,7 @@ The admin account keys are also what the installers of the other platforms creat
 
 ## The shared proxy
 
-One proxy serves every project on the machine, so these are read from the installation's config only: set them with `madock config:set --global`, apply with `madock proxy:start`. Without `--global` a `proxy/` key is written into the project and changes nothing.
+One proxy serves every project on the machine, so these are read from the installation's config only: set them with `madock config:set --global`, apply with `madock proxy:reload`. Without `--global` a `proxy/` key is written into the project and changes nothing.
 
 | Key | Default | What it is |
 |---|---|---|
@@ -431,3 +431,9 @@ One proxy serves every project on the machine, so these are read from the instal
 | `opencode/context` | `65536` | The model's context window, tokens |
 | `opencode/output` | `8192` | The most tokens it may answer with |
 | `opencode/agents_file` | *(empty)* | Your own instructions file for the model. Empty uses madock's default |
+
+---
+
+**Back:** [Commands](commands.md) · **Next:** [Version matrix](version_matrix.md)
+
+**Related:** [Project configuration](config.md) · [Scopes](scopes.md) · [Customizing Docker files](customizations.md) · [All pages](README.md)

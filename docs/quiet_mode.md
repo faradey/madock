@@ -1,4 +1,4 @@
-# Quiet Mode
+# Quiet mode
 
 Quiet mode holds back Docker's own output — build steps, image pulls, `Container … Started` lines — and shows only madock's messages. When a step fails, you get the error. Most of a long log is not shown: it goes to a file, and the error output names that file.
 
@@ -46,11 +46,11 @@ madock rebuild --verbose
 
 The commands where Docker has output of its own to hold back:
 
-`start`, `stop`, `restart`, `rebuild`, `setup`, `prune`, `proxy:*`, `service:enable`, `service:disable`, `service:restart`, `debug:enable`, `debug:disable`, `debug:profile:enable`, `debug:profile:disable`, `snapshot:create`, `snapshot:restore`, `project:clone`, `project:remove`.
+`start`, `stop`, `restart`, `rebuild`, `setup`, `prune`, `proxy:*` except `proxy:logs`, `service:enable`, `service:disable`, `service:restart`, `debug:enable`, `debug:disable`, `debug:profile:enable`, `debug:profile:disable`, `snapshot:create`, `snapshot:restore`, `project:clone`, `project:remove`.
 
 These list `--quiet` and `--verbose` in `--help`, and `output/quiet` applies to them.
 
-Every other command has no quiet mode, and `output/quiet` does not affect it. These commands still accept `-q` and ignore it, so scripts that pass it everywhere keep working. Their `--help` does not list it.
+Every other command has no quiet mode, and `output/quiet` does not affect it. These commands still accept `-q` and ignore it, so scripts that pass it everywhere keep working. Their `--help` does not list it. The commands that hand their arguments to another program, such as `composer`, pass `-q` on to it.
 
 ## What a failure looks like
 
@@ -80,7 +80,7 @@ Full output, 412 lines: /path/to/madock/aruntime/output/20261202-170701-123456.l
 
 - The file starts with the command that was run. It is worth reading only for what the screen does not show, such as the earlier build steps or a long trace.
 - Lines longer than 500 characters are cut on the screen; the file keeps them whole.
-- Files are kept in `aruntime/output/` in the madock installation directory. The newest 20 are kept and older ones are removed.
+- Files are kept in `<installation>/aruntime/output/`. The newest 20 are kept and older ones are removed.
 
 madock's own messages (titles, spinners, warnings, errors) are printed as usual.
 
@@ -100,3 +100,9 @@ madock's own messages (titles, spinners, warnings, errors) are printed as usual.
 - madock's own messages
 - Interactive commands, which keep the terminal: `bash`, `composer`, `magento`, `cli` and the other pass-through commands
 - `madock logs`
+
+---
+
+**Back:** [JSON output](json_output.md) · **Next:** [MCP server](mcp.md)
+
+**Related:** [Troubleshooting](troubleshooting.md) · [Commands](commands.md) · [All pages](README.md)

@@ -1,189 +1,147 @@
-## Database
+# Database
 
-madock supports multiple database engines: **MariaDB**, **MySQL**, **PostgreSQL**, and **MongoDB**.
+Every project has a database of its own, in its own container, with its own data. This page is about putting data in,
+taking it out, looking at it, and changing the engine.
 
-### Choosing a database engine
+## Connect
 
-During `madock setup`, you'll be prompted to select a database engine and version:
-
-1. **MariaDB** (default) — versions 11.4, 11.1, 10.6, 10.4, 10.3, 10.2
-2. **MySQL** — versions 9.2, 9.1, 8.4, 8.0
-3. **PostgreSQL** — versions 17, 16, 15, 14, 13
-4. **MongoDB** — versions 8.0, 7.0, 6.0, 5.0
-
-### Configuration
-
-The database type is stored in `config.xml`:
-
-```xml
-<db>
-    <type>mysql</type>          <!-- mysql, postgresql, or mongodb -->
-    <repository>mariadb</repository>
-    <version>10.6</version>
-    ...
-</db>
+```bash
+madock db:info
 ```
 
-If `db/type` is not set, madock auto-detects the type from `db/repository`:
-- `mariadb`, `mysql` → mysql
-- `postgres`, `postgresql` → postgresql
-- `mongo`, `mongodb` → mongodb
+prints everything, for two different callers:
 
-### Switching from MariaDB to MySQL manually
+| Who connects | Host | Port |
+|---|---|---|
+| Your application, in a container | `db` | the engine's own: 3306, 5432, 27017 |
+| A program on your machine: the IDE, DBeaver | `localhost` | the one in `remote HOST:PORT` |
 
-By default madock uses MariaDB. To switch to MySQL, edit `config.xml` in your project directory (`madock/projects/{project_name}/config.xml`):
+The user, the password and the database name are all `db` unless you changed them.
 
-```xml
-<db>
-    <type>mysql</type>
-    <repository>mysql</repository>
-    <version>8.4</version>
-    ...
-</db>
+A query from the terminal:
+
+```bash
+madock db:execute "SELECT COUNT(*) FROM customer_entity"
 ```
 
-Then rebuild the containers:
+In the browser, turn on the admin tool that fits the engine and open it:
+
+| Engine | Tool | Turn it on |
+|---|---|---|
+| MySQL, MariaDB | phpMyAdmin | `madock service:enable phpmyadmin`, then `madock open --service phpmyadmin` |
+| PostgreSQL | pgAdmin | `madock service:enable pgadmin`, its port is in `madock info:ports` |
+| MongoDB | Mongo Express | `madock service:enable mongo_express`, its port is in `madock info:ports` |
+
+pgAdmin's login is `admin@admin.com` / `admin`: the keys `db/pgadmin/email` and `db/pgadmin/password`.
+
+## Export
+
+```bash
+madock db:export
+madock db:export --name before-cleanup --ignore-table log_visitor
 ```
+
+The dump goes to `<installation>/projects/<project>/backup/db`, where `<installation>` is
+[the directory madock lies in](how_it_works.md#4-settings-are-files-and-the-project-has-the-last-word).
+
+## Import
+
+```bash
+madock db:import path/to/dump.sql.gz
+madock db:import                      # choose from the dumps madock already has
+```
+
+It takes `.sql` and `.sql.gz`; unpack a `.zip` first. Export what you have before you import, because the result depends on the engine:
+
+- **MySQL, MariaDB**: the tables in the dump replace the ones of the same name, the other tables stay.
+- **PostgreSQL**: import into an empty database. `madock db:export` does not write `DROP` statements, so over existing tables
+  `psql` prints errors, goes on, and leaves a mixture of old and new.
+- **MongoDB**: the collections in the archive replace the ones of the same name. The dump is a `.archive.gz`, which the list does not
+  show, so name the file: `madock db:import <installation>/projects/<project>/backup/db/<file>.archive.gz`.
+
+A dump from a server with GTID replication may be refused. `--strip-gtid` imports it without those statements.
+
+## From the remote server
+
+With the server described as in [Remote server over SSH](ssh_example.md):
+
+```bash
+madock remote:sync:db                 # makes a dump there and downloads it
+madock db:import                      # choose it from the list; on MongoDB name the file
+```
+
+The server needs very little for that. madock tries, in order:
+
+1. **What you pass**: `--db-host`, `--db-port`, `--db-user`, `--db-password`, `--db-name`. The dump is made on the server with
+   `mysqldump`, `pg_dump` or `mongodump`.
+2. **madock on the server**, if it is there: `madock db:export` runs in `ssh/site_root_path`, inside the container. The server
+   needs no PHP and no database client.
+3. **The application's own configuration**, read from the server and parsed on your machine:
+
+   | Platform | File, from `ssh/site_root_path` |
+   |---|---|
+   | Magento 2 | `app/etc/env.php` |
+   | Shopware, Sylius, Medusa, Saleor, Spree | `.env`, `.env.local` (`DATABASE_URL`) |
+   | WooCommerce | `wp-config.php` |
+   | PrestaShop | `app/config/parameters.php` |
+   | Shopify, BigCommerce, custom | no standard place: use the first or the second way |
+
+After an import the database still holds the server's addresses. Changing them is step 6 of
+[Bring an existing project](deployment-guide.md#6-the-new-address).
+
+## Choose the engine
+
+`madock setup` asks for it. MariaDB is the default; MySQL, PostgreSQL and MongoDB are the others. The versions on offer are printed
+by `madock matrix`.
+
+To change it later, set three keys and rebuild:
+
+| Engine | `db/type` | `db/repository` | `db/version`, for example |
+|---|---|---|---|
+| MariaDB | `mysql` | `mariadb` | `11.4` |
+| MySQL | `mysql` | `mysql` | `8.4` |
+| PostgreSQL | `postgresql` | `postgres` | `17` |
+| MongoDB | `mongodb` | `mongo` | `8.0` |
+
+> **The data does not move by itself.** One engine cannot read another's files, and a lower version cannot read a higher one's.
+> Export first, and import after the change. If the new container refuses to start on the old files, a
+> [scope](scopes.md) gives the project a second, empty database.
+
+```bash
+madock db:export
+madock config:set --name=db/repository --value=mysql
+madock config:set --name=db/version --value=8.4
 madock rebuild
 ```
 
-The same approach works for any engine — just set `type`, `repository`, and `version` to the desired values:
+The commands on this page stay the same whatever the engine: they call `mysqldump`, `pg_dump` or `mongodump` as it needs.
 
-| Engine | type | repository | Example versions |
-|---|---|---|---|
-| MariaDB | `mysql` | `mariadb` | 11.4, 10.6, 10.4 |
-| MySQL | `mysql` | `mysql` | 9.2, 8.4, 8.0 |
-| PostgreSQL | `postgresql` | `postgres` | 17, 16, 15, 14 |
-| MongoDB | `mongodb` | `mongo` | 8.0, 7.0, 6.0 |
+## Two databases, or one for two projects
 
-### Commands
+**A second database in one project** is the service `db2`. `madock service:enable db2` turns it on, and the commands take
+`--service db2`.
 
-All database commands work automatically based on the configured engine:
+**One database for two projects**, a shop and a separate admin panel for example. The project that owns the database runs as
+usual. In the other one, tell the application to connect to:
 
-| Command | MySQL/MariaDB | PostgreSQL | MongoDB |
-|---|---|---|---|
-| `madock db:export` | `mysqldump` / `mariadb-dump` | `pg_dump` | `mongodump --archive --gzip` |
-| `madock db:import` | `mysql` / `mariadb` | `psql` | `mongorestore --archive --gzip` |
-| `madock db:info` | Shows all credentials + root password | Shows credentials (no root password) | Shows credentials (no root password) |
-| `madock remote:sync:db` | Remote `db:export` (if madock installed) or remote mysqldump via SSH | Remote `db:export` or remote pg_dump via SSH | Remote `db:export` or remote mongodump via SSH |
+- host `host.docker.internal`;
+- the port from `remote HOST:PORT` of the owner's `madock db:info`;
+- the owner's user, password and database name.
 
-**Where the commands look.** `db:execute`, `db:export`, `db:import` and `db:info`
-do not assume the database is a container of the current project. They ask for
-the project's database target, which is the project's own `db` (or `db2`)
-service in the ordinary case, and the owning project's container when the
-database is shared — an installation that adds shared databases plugs into that
-same lookup, so no database command needs a separate spelling for it.
+For Magento 2, in `app/etc/env.php`:
 
-Two consequences worth knowing:
-
-- `--db-service-name db2` uses the `db2/*` credentials. Before, it connected to
-  `db2` with `db`'s root password and `db`'s schema name.
-- A project with `db/enabled=false` and no shared database says so by name
-  instead of failing with Docker's `No such container`.
-- `snapshot:create` skips the database for such a project rather than aborting.
-  A snapshot copies a data directory this project owns; a shared server belongs
-  to the project that provides it, and restoring a copy of it here would take
-  every other consumer with it.
-
-### Admin UI services
-
-Each database engine has a corresponding admin UI:
-
-| Engine | Admin UI | Config key | Enable command |
-|---|---|---|---|
-| MySQL/MariaDB | phpMyAdmin | `db/phpmyadmin` | `madock service:enable phpmyadmin` |
-| PostgreSQL | pgAdmin | `db/pgadmin` | `madock service:enable pgadmin` |
-| MongoDB | Mongo Express | `db/mongo_express` | `madock service:enable mongo_express` |
-
-pgAdmin config keys in `config.xml`:
-```xml
-<db>
-    <pgadmin>
-        <enabled>false</enabled>
-        <repository>dpage/pgadmin4</repository>
-        <version>latest</version>
-        <email>admin@admin.com</email>
-        <password>admin</password>
-    </pgadmin>
-</db>
-```
-
-### Importing and exporting
-
-With `madock` you can import the database from your dev site.
-
-First, add ssh data in the project file `madock/projects/{projects_name}/config.xml`
-
-List of ssh options:
-* SSH_HOST
-* SSH_PORT
-* SSH_USERNAME
-* SSH_KEY_PATH
-* SSH_SITE_ROOT_PATH
-* SSH_AUTH_TYPE (key or password)
-* SSH_PASSWORD (enter only if you do not use a ssh key)
-* See [examples](./ssh_example.md)
-
-Run the following commands:
-```
-madock remote:sync:db
-```
-```
-madock db:import
-```
-After the successful execution of these commands, the database will be imported.
-
-`remote:sync:db` resolves the remote database in one of three ways, in order:
-
-1. **Explicit credentials** — if you pass `--db-host`, `--db-port`, `--db-user`, `--db-password` and `--db-name`, they are used directly and the dump is created on the remote host with `mysqldump`/`pg_dump`/`mongodump`.
-2. **Remote madock** — if `madock` is installed on the remote host, the dump is produced **inside the remote container** via `madock db:export` (run from `ssh/site_root_path`), then downloaded. No PHP or database client is required on the remote host.
-3. **Config fallback** — otherwise the DB credentials are read from the application's own config file (fetched with `cat` and parsed locally — no PHP/Node/Python runtime needed on the remote host), and the dump is created with the remote database client. Supported per platform:
-
-   | Platform | Config file (relative to `ssh/site_root_path`) |
-   |---|---|
-   | magento2 | `app/etc/env.php` (`db.connection.default`) |
-   | shopware, sylius, medusa, saleor, spree | `.env` / `.env.local` (`DATABASE_URL`) |
-   | woocommerce | `wp-config.php` (`DB_*` constants) |
-   | prestashop | `app/config/parameters.php` (`database_*`) |
-   | shopify, bigcommerce, custom | no standard DB config — use option 1 or 2 |
-
-> For a remote host that has only `madock` installed (no PHP, no `mysqldump`), option 2 is used automatically — make sure `ssh/site_root_path` points to the madock project root on the server.
-
-For DB exporting run command:
-```
-madock db:export
-```
-The files of DB dumps are stored in `madock/projects/{projects_name}/backup/db`
-
-### Sharing a database between two projects
-
-If you need two projects to use the same database (for example, a storefront and an admin panel working with one DB), you can do this without any extra configuration in madock.
-
-1. Start **Project A** (the one that owns the database)
-2. Get the database connection info:
-   ```
-   cd /path/to/project-a
-   madock db:info
-   ```
-   Note the **port** number from the output.
-
-3. In **Project B**, configure your application to connect to Project A's database using:
-   - **Host:** `host.docker.internal`
-   - **Port:** the port from step 2
-   - **User/Password/Database:** credentials from Project A's `db:info` output
-
-For example, in Magento 2 `app/etc/env.php`:
 ```php
-'db' => [
-    'connection' => [
-        'default' => [
-            'host' => 'host.docker.internal:17004', // port from Project A
-            'dbname' => 'magento',
-            'username' => 'magento',
-            'password' => 'magento',
-        ],
-    ],
-],
+'host' => 'host.docker.internal:17004',   // the owner's port
+'dbname' => 'db',
+'username' => 'db',
+'password' => 'db',
 ```
 
-> **Note:** Project B will still start its own database container. You can ignore it — your application will connect to Project A's database through the host-mapped port.
+The second project does not need a database container then: `madock config:set --name=db/enabled --value=false`, and `madock rebuild`.
+Its database commands answer that it has none, and [snapshots](snapshot.md) of it leave the database out.
+
+---
+
+**Back:** [File watching on macOS](macos-hmr.md) · **Next:** [Remote server over SSH](ssh_example.md)
+
+**Related:** [Snapshots](snapshot.md) · [Commands](commands.md#database) · [Configuration reference](config_reference.md#database) · [All pages](README.md)

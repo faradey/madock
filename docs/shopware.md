@@ -1,6 +1,7 @@
 # Shopware
 
-This guide covers working with Shopware projects in madock.
+This page is for a Shopware shop you already have: how to start it, how to run its console and its `bin/` scripts, and how to keep its background
+workers and hot reload going. For its database see [Bring an existing project](deployment-guide.md).
 
 ## Quick Start
 
@@ -21,7 +22,7 @@ madock status
 madock composer install
 
 # 5. Add host to /etc/hosts
-sudo echo "127.0.0.1 shopware.local" >> /etc/hosts
+echo "127.0.0.1 shopware.local" | sudo tee -a /etc/hosts
 ```
 
 ## Workflow
@@ -38,7 +39,7 @@ madock sw cache:clear
 madock sw theme:compile
 
 # Run migrations
-madock sw database:migrate
+madock sw database:migrate --all
 
 # Reindex
 madock sw dal:refresh:index
@@ -68,16 +69,15 @@ builds it and zips it. It is a separate program from `bin/console` and a compile
 binary rather than a composer package, so madock downloads it into the project's
 php image instead of expecting it in `vendor/`.
 
-Off by default. Turn it on and rebuild:
+Off by default. Turn it on:
 
 ```bash
 madock service:enable shopware-cli
-madock rebuild
 ```
 
-`madock config:set --name shopware/cli/enabled --value true` is the same thing
-spelled out. The rebuild is not optional: the binary is added when the image is
-built, so until then the command is not there.
+This rebuilds the project, because the binary is added when the image is built.
+`madock config:set --name shopware/cli/enabled --value true` sets the same key but
+does not rebuild: run `madock rebuild` after it.
 
 Then:
 
@@ -94,14 +94,14 @@ which key to set, rather than failing with "command not found".
 
 ```bash
 # Import database
-madock db:import
+madock db:import dump.sql.gz
 
 # Export database
 madock db:export
 
-# Open phpMyAdmin (if enabled)
+# phpMyAdmin
 madock service:enable phpmyadmin
-# Then open: http://localhost:8080
+madock open --service phpmyadmin
 ```
 
 ### Frontend Development
@@ -159,7 +159,7 @@ The hot reload ports are automatically exposed by madock. Each project gets uniq
 **Troubleshooting hot reload:**
 
 If hot reload doesn't work, check:
-1. Ports are exposed: `docker ps` should show port mappings
+1. The project is running and has the ports: `madock status`, `madock info:ports`
 2. `PROXY_URL` in `.env` matches the exposed port
 3. Node.js is enabled: `madock service:enable nodejs/embedded`
 
@@ -257,7 +257,13 @@ madock rebuild
 
 A `messenger` container starts alongside `php`, runs
 `messenger:consume async low_priority --time-limit=3600 --memory-limit=512M`
-as www-data, and respawns on the configured restart policy.
+as www-data. It exits at either limit, and the default `restart_policy`, `no`,
+leaves it stopped then. To have it come back by itself:
+
+```bash
+madock config:set --name=restart_policy --value=unless-stopped
+madock rebuild
+```
 
 **2. Foreground consume (for one-off debugging):**
 
@@ -338,7 +344,8 @@ Key settings for Shopware in Docker:
 ```bash
 APP_ENV=dev
 APP_URL=https://shopware.local
-DATABASE_URL=mysql://magento:magento@db:3306/magento
+# user, password and database name; `madock db:info` prints the project's own
+DATABASE_URL=mysql://db:db@db:3306/db
 
 # Default async transport (Doctrine) — picked up by the madock messenger
 # sidecar service when shopware/messenger/enabled=true, or by
@@ -371,7 +378,8 @@ Madock builds containers with `umask 0002` so new files are group-writable
 (`664` / `775` instead of `644` / `755`). This lets www-data and any other
 user inside the container co-edit runtime files without permission churn.
 
-Default: **on** for all platforms. Applies to PHP-FPM, interactive shells,
+Default: **on** for all platforms, except the application images of Saleor and
+Spree, which do not read the setting. Applies to PHP-FPM, interactive shells,
 and non-interactive `bash -c` invocations (via `BASH_ENV`).
 
 Disable (e.g. for prod-like servers):
@@ -385,3 +393,9 @@ Disable (e.g. for prod-like servers):
 ```
 
 Then rebuild containers.
+
+---
+
+**Back:** [Bring an existing project](deployment-guide.md) · **Next:** [Daily workflow](workflow.md)
+
+**Related:** [Database](database.md) · [Cron](cron.md) · [Commands](commands.md#other-platforms) · [All pages](README.md)
