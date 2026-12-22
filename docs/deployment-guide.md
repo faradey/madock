@@ -27,7 +27,8 @@ it. Compare them with the server's, the PHP and the database above all, and chan
 ends with the containers built and running.
 
 If the repository already has a `.madock/config.xml`, somebody on the team has described the environment
-there, and its settings win over what you answer. See [Project configuration](config.md).
+there, and its settings win over what you answer. `setup` then says that `config.xml` already exists and asks
+whether to continue: answer `y`, because Enter alone means no. See [Project configuration](config.md).
 
 ## 3. The host name
 
@@ -49,7 +50,7 @@ Composer runs inside the container, with the project's PHP. For a private reposi
 
 ## 5. The database
 
-From a file, `.sql`, `.sql.gz` or `.sql.zip`:
+From a file, `.sql` or `.sql.gz`:
 
 ```bash
 madock db:import path/to/dump.sql.gz

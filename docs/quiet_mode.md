@@ -46,11 +46,11 @@ madock rebuild --verbose
 
 The commands where Docker has output of its own to hold back:
 
-`start`, `stop`, `restart`, `rebuild`, `setup`, `prune`, `proxy:*`, `service:enable`, `service:disable`, `service:restart`, `debug:enable`, `debug:disable`, `debug:profile:enable`, `debug:profile:disable`, `snapshot:create`, `snapshot:restore`, `project:clone`, `project:remove`.
+`start`, `stop`, `restart`, `rebuild`, `setup`, `prune`, `proxy:*` except `proxy:logs`, `service:enable`, `service:disable`, `service:restart`, `debug:enable`, `debug:disable`, `debug:profile:enable`, `debug:profile:disable`, `snapshot:create`, `snapshot:restore`, `project:clone`, `project:remove`.
 
 These list `--quiet` and `--verbose` in `--help`, and `output/quiet` applies to them.
 
-Every other command has no quiet mode, and `output/quiet` does not affect it. These commands still accept `-q` and ignore it, so scripts that pass it everywhere keep working. Their `--help` does not list it.
+Every other command has no quiet mode, and `output/quiet` does not affect it. These commands still accept `-q` and ignore it, so scripts that pass it everywhere keep working. Their `--help` does not list it. The commands that hand their arguments to another program, such as `composer`, pass `-q` on to it.
 
 ## What a failure looks like
 

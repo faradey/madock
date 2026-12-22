@@ -28,9 +28,9 @@ madock setup --platform woocommerce --platform-version 6.8 --php 8.2 \
 ```
 
 The store is at `https://<host>`, the admin at `https://<host>/wp-admin`. The
-admin login is the one madock uses for every platform's installer — the
+admin login comes from the settings Magento's installer uses too — the
 `magento/admin_user`, `magento/admin_password` and `magento/admin_email`
-settings, `admin` / `admin123` unless you changed them:
+keys, `admin` / `admin123` unless you changed them:
 
 ```bash
 madock config:list | grep magento/admin_

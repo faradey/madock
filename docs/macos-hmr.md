@@ -43,14 +43,14 @@ madock containers read environment from the `environment:` section of the releva
 2. **A Compose override** — a few lines of `environment:` for the service, kept in the project. See [Docker Compose override](docker_compose_override.md).
 3. **Your own copy of the service's snippet** — when you already maintain one. See [Customizing Docker files](customizations.md).
 
-The bundled Medusa storefront container already sets `WATCHPACK_POLLING` and `CHOKIDAR_USEPOLLING` in its snippet — out of the box HMR works on macOS for the storefront.
+Every Node.js container madock runs already has `WATCHPACK_POLLING` and `CHOKIDAR_USEPOLLING` set: the `nodejs` service on any platform, the Medusa and Spree storefronts, and Sylius's `encore`. Tools that read these two work on macOS out of the box.
 
-For the backend (`nodejs` service running `medusa develop`, or a custom Node project), set the var in the start script:
+Node inside the application container (`nodejs/embedded/enabled`) does not get them. There, and for a tool that reads another variable, set it in the script:
 
 ```json
 {
   "scripts": {
-    "dev": "CHOKIDAR_USEPOLLING=true medusa develop"
+    "watch": "CHOKIDAR_USEPOLLING=true vite build --watch"
   }
 }
 ```

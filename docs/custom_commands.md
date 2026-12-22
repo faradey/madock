@@ -25,7 +25,7 @@ They are written in a `config.xml`: in `<installation>/projects/<project>/config
 </config>
 ```
 
-- `alias` is what you type: `madock c:i`.
+- `alias` is what you type: `madock c:i`. Write it in lower case, and choose a name madock does not have yet: its own command would run instead.
 - `origin` is what runs instead. It runs on your machine, so it starts with `madock` when it has to reach a container.
 - `_args_` stands for whatever you add on the command line. `madock c:i --no-dev` runs `madock composer install --no-dev`.
 

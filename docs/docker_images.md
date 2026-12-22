@@ -18,8 +18,8 @@ These are built on your machine from Dockerfiles, so the language version is a s
 | Container | Based on | Version |
 |---|---|---|
 | PHP | Ubuntu | `php/version` |
-| Python | Ubuntu | `python/version` |
-| Ruby | Ubuntu | `ruby/version` |
+| Python | Ubuntu; for Saleor [python](https://hub.docker.com/_/python) | `python/version` |
+| Ruby | Ubuntu; for Spree [ruby](https://hub.docker.com/_/ruby) | `ruby/version` |
 | Go | [golang](https://hub.docker.com/_/golang) | `go/version` |
 | Node.js | [node](https://hub.docker.com/_/node) | `nodejs/version` |
 | No language | Ubuntu | `os/version` |

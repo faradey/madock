@@ -8,7 +8,7 @@ There are three layers, each answering a different question.
 |---|---|---|---|
 | Unit and integration | beside the code | does this function behave | milliseconds |
 | Golden | `src/helper/configs/aruntime/project` | does a config render into the files we expect | seconds |
-| End-to-end | `test/e2e` | does any of it actually work | ~2 minutes |
+| End-to-end | `test/e2e` | does any of it actually work | over half an hour |
 
 ```bash
 go test -count=1 ./...        # the first two layers
@@ -36,7 +36,7 @@ neighbours at it and add it to the index.
 ## Golden tests
 
 They render a project's whole docker configuration and compare it, file by
-file, against a committed copy. Seven project shapes, about 150 files.
+file, against a committed copy. About forty project shapes.
 
 Update them when the output changes on purpose:
 

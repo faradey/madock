@@ -6,9 +6,9 @@ another user or another container once.
 | Variable | What it changes | Without it | For example |
 |---|---|---|---|
 | `MADOCK_TTY_ENABLED` | whether the command gets a terminal | `1` | `0` in CI |
-| `MADOCK_USER` | the user inside the container | `www-data` | `root` |
-| `MADOCK_SERVICE_NAME` | the container the command runs in | the project's main one | `db`, `nginx`, `nodejs` |
-| `MADOCK_WORKDIR` | the directory it starts in | `/var/www/html` | `/var/www/html/app` |
+| `MADOCK_USER` | the user inside the container | `www-data`; `root` for `madock bash` | `root` |
+| `MADOCK_SERVICE_NAME` | the container the command runs in | the project's main one; `php` for `composer`, `nodejs` for `node` | `db`, `nginx`, `nodejs` |
+| `MADOCK_WORKDIR` | the directory it starts in; `madock bash` ignores it | `/var/www/html` | `/var/www/html/app` |
 
 ## In CI
 

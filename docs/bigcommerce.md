@@ -5,7 +5,7 @@ starter code and builds what it needs. `<host>` on this page is the host name yo
 
 | Preset      | Language    | Use case                                                  | Stack                              |
 |-------------|-------------|-----------------------------------------------------------|------------------------------------|
-| `catalyst`  | Node + TS   | Official headless storefront (Next.js monorepo)           | Node 22 + pnpm                     |
+| `catalyst`  | Node + TS   | Official headless storefront (Next.js monorepo)           | Node 24 + pnpm                     |
 | `stencil`   | Node + Handlebars | Legacy theme dev with @bigcommerce/stencil-cli      | Node 22 + Stencil CLI              |
 | `api-php`   | PHP         | Backend integration via bigcommerce/api Composer SDK | PHP 8.3 + MariaDB + Redis        |
 | `app-node`  | Node + TS   | Embedded App Marketplace template (Express + Next.js)     | Node 22                            |
@@ -42,7 +42,7 @@ BIGCOMMERCE_ACCESS_TOKEN=...
 BIGCOMMERCE_STOREFRONT_TOKEN=...
 
 # 2. Start dev
-madock bash
+madock bash -u node
 npm run dev:catalyst
 ```
 
@@ -53,7 +53,7 @@ Open `https://<host>` — turbo runs Next.js dev for `core/` only on port 3000, 
 Clones `bigcommerce/cornerstone` (canonical theme starter). Install runs `npm install` + `npm install -g @bigcommerce/stencil-cli` so the `stencil` command is on PATH. `scripts.dev` is parked because `stencil start` needs interactive API token entry.
 
 ```bash
-madock bash
+madock bash -u node
 stencil init                # paste store URL + API token
 stencil start --tunnel      # opens an ngrok-style tunnel against the live store
 ```
@@ -78,7 +78,7 @@ Clones `bigcommerce/sample-app-nodejs` (Express + Next.js with OAuth handshake).
 
 ```bash
 # Wire OAuth in .env (CLIENT_ID, CLIENT_SECRET, AUTH_CALLBACK)
-madock bash
+madock bash -u node
 npm run dev:bc
 ```
 
@@ -86,17 +86,17 @@ npm run dev:bc
 
 | Service          | catalyst | stencil | api-php | app-node |
 |------------------|:--------:|:-------:|:-------:|:--------:|
-| nodejs (Node 22 + pnpm) | ✓ | ✓       | —       | ✓        |
+| nodejs (+ pnpm)  | ✓ (Node 24) | ✓ (Node 22) | — | ✓ (Node 22) |
 | php (PHP 8.3)    | —        | —       | ✓       | —        |
 | nginx            | ✓        | ✓       | ✓       | ✓        |
 | MariaDB          | —        | —       | ✓       | —        |
 | Redis            | —        | —       | ✓       | —        |
 
-`madock service:enable phpmyadmin / pgadmin / rabbitmq / grafana` works on the api-php preset like any other PHP platform.
+`madock service:enable phpmyadmin / pgadmin / valkey / memcached` works on the api-php preset like any other PHP platform. RabbitMQ and Grafana are not part of this platform's stack.
 
 ## Switching presets
 
-The preset is stored as `bigcommerce/preset` in `config.xml`. Change it and re-run `madock rebuild` to switch stacks. The scaffolded project layout differs significantly between presets — usually you'll want a fresh directory.
+The preset is applied by `setup`, so changing `bigcommerce/preset` by hand does not switch the stack. Run `madock setup --platform bigcommerce --preset <preset>` again, it rebuilds the containers too. The scaffolded project layout differs significantly between presets — usually you'll want a fresh directory.
 
 ## Commands
 
@@ -126,7 +126,7 @@ The Node app expects BigCommerce Developer credentials. Create a draft app at ht
 
 ## Tips
 
-* `madock bash` enters the main service container as the project user (`node` for catalyst/stencil/app-node, `www-data` for api-php).
+* `madock bash` enters the main service container as root. To work on the project's files, enter as the project user: `madock bash -u node` for catalyst/stencil/app-node, `madock bash -u www-data` for api-php.
 * Catalyst monorepo workspaces require pnpm — madock pre-installs it globally in the nodejs image so the entrypoint's `pnpm dev` works after restart.
 * For pure backend work without a storefront, pick `api-php` — it's the lightest preset (PHP + MariaDB + Redis, no node monorepo overhead).
 

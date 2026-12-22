@@ -45,9 +45,14 @@ the rest of the path after `${workspaceFolder}`.
 
 If it does not stop, check that `madock status` shows the debugger enabled, and restart the listener after any change in `launch.json`.
 
+On Shopware, Sylius and the PHP presets of Shopify and BigCommerce pages need [one more step](xdebug_phpstorm.md#shopware-sylius-shopify-and-bigcommerce).
+
 ## Find what is slow
 
+The profiler is a mode of Xdebug, so Xdebug has to be on first:
+
 ```bash
+madock debug:enable
 madock debug:profile:enable
 ```
 

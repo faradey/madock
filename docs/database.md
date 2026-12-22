@@ -51,8 +51,13 @@ madock db:import path/to/dump.sql.gz
 madock db:import                      # choose from the dumps madock already has
 ```
 
-It takes `.sql`, `.sql.gz` and `.sql.zip` and unpacks them itself. **What the dump holds replaces what is in the database**, so
-export first if you are not sure.
+It takes `.sql` and `.sql.gz`; unpack a `.zip` first. Export what you have before you import, because the result depends on the engine:
+
+- **MySQL, MariaDB**: the tables in the dump replace the ones of the same name, the other tables stay.
+- **PostgreSQL**: import into an empty database. `madock db:export` does not write `DROP` statements, so over existing tables
+  `psql` prints errors, goes on, and leaves a mixture of old and new.
+- **MongoDB**: the collections in the archive replace the ones of the same name. The dump is a `.archive.gz`, which the list does not
+  show, so name the file: `madock db:import <installation>/projects/<project>/backup/db/<file>.archive.gz`.
 
 A dump from a server with GTID replication may be refused. `--strip-gtid` imports it without those statements.
 
@@ -62,7 +67,7 @@ With the server described as in [Remote server over SSH](ssh_example.md):
 
 ```bash
 madock remote:sync:db                 # makes a dump there and downloads it
-madock db:import                      # choose it from the list
+madock db:import                      # choose it from the list; on MongoDB name the file
 ```
 
 The server needs very little for that. madock tries, in order:

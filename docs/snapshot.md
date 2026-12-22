@@ -9,6 +9,7 @@ madock snapshot:restore --name=before-upgrade
 ```
 
 **Restoring replaces what is there now**, the code included. Commit or copy away the work you want to keep.
+One exception: a file or directory in the project's root whose name starts with a dot stays, if the snapshot does not have it.
 
 ## Commands
 

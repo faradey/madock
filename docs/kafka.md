@@ -158,8 +158,9 @@ dependency and point it at `kafka:9092`:
 
 ## A consumer as a worker
 
-A consumer is a long-running process; run it as a [worker](workers.md), so docker
-keeps it up and restarts it when it exits:
+A consumer is a long-running process; run it as a [worker](workers.md), and set
+`restart_policy` to `unless-stopped`, so docker restarts it when it exits (the
+default, `no`, leaves it stopped):
 
 ```xml
 <worker>

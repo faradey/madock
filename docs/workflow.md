@@ -78,8 +78,10 @@ madock open --service phpmyadmin
 madock mail:list                     # the mail the project sent
 ```
 
-**No mail leaves your machine.** PHP's `mail()` goes to Mailpit, which keeps every message:
-<http://localhost:8025>, or `madock mail:show latest`.
+**What PHP sends with `mail()` does not leave your machine.** It goes to Mailpit, which keeps every message:
+<http://localhost:8025>, or `madock mail:show latest`. An SMTP server set up inside the application is a different way out, and
+madock does not see it: a copy of a live shop can still write to its customers. Remove that server's address, or turn on
+[isolation](isolation.md).
 
 To stop at a line and look at variables, turn the debugger on:
 [Xdebug with PhpStorm](xdebug_phpstorm.md) or [with VS Code](xdebug_vscode.md).

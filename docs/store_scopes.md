@@ -29,10 +29,13 @@ If the host names belong to stores inside the same website, website codes cannot
 
 ```bash
 madock config:set --name=nginx/run_type --value=store
+madock config:unset --name=nginx/hosts/base/name          # setup wrote it, and it is a website's code
 madock config:set --name=nginx/hosts/store_code_1/name --value=example.com
 madock config:set --name=nginx/hosts/store_code_2/name --value=example2.com
 madock rebuild
 ```
+
+`config:set` writes names in lower case. A code with capital letters has to go into the XML file, as shown below.
 
 The codes are now those from the table `store`:
 

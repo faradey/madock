@@ -49,7 +49,7 @@ In the project itself, committed with the code:
    passwords.
 3. Commit it.
 
-> **madock never writes `.madock/config.xml`.** `config:set`, `service:enable`, `debug:enable` and `cron:enable` write to
+> **No command writes your settings into `.madock/config.xml`.** Only an upgrade of madock may rename a key there. `config:set`, `service:enable`, `debug:enable` and `cron:enable` write to
 > `<installation>/projects/<project>/config.xml`, so the committed file does not change by itself on a server or in CI. It also wins
 > over that copy: a key set in both has the committed value.
 
@@ -211,7 +211,7 @@ project's data may run on this machine:
 - **`prune --with-volumes`** — `docker compose down -v --rmi all`: the data
   volumes and the images. The database is gone and nothing brings it back.
 
-Set it to `false` and both refuse, naming the file to edit.
+Set it to `false` and both refuse, naming the file to edit; `project:orphans --remove` refuses as well.
 
 **Plain `prune` is not covered**, deliberately. It is `docker compose down`:
 containers and the network go, the volumes and images stay, the project
@@ -251,11 +251,11 @@ All of them, with every other one, are in the [configuration reference](config_r
 | `php/version` | PHP version | `8.2` |
 | `nodejs/enabled` | Standalone Node.js container | `false` |
 | `nodejs/embedded/enabled` | Node.js inside the application container — see below | `false` |
-| `nodejs/env` | `NODE_ENV` inside the container | `development` |
+| `nodejs/env` | Which `package.json` script the container starts: `dev` for `development`, `start` for `production`. Not exported as `NODE_ENV` | `development` |
 | `nodejs/script` | What the container runs — see below | *(empty: pick from `package.json`)* |
 | `nodejs/script_type` | How to read `nodejs/script`: `auto`, `package`, `command` | `auto` |
 | `nodejs/browser_libs` | Install the shared libraries a headless browser needs, in the standalone Node.js container | `false` |
-| `nodejs/embedded/browser_libs` | The same for the application container, whatever its language (needs `nodejs/embedded/enabled`) | `false` |
+| `nodejs/embedded/browser_libs` | The same for the application container, whatever its language except `none` (needs `nodejs/embedded/enabled`) | `false` |
 | `php/browser_libs` | Old name of `nodejs/embedded/browser_libs`, still read | `false` |
 | `python/version` | Python version (custom platform), installed by uv as a prebuilt CPython. Empty keeps the distribution's `python3` | `3.12` (written by setup) |
 | `go/version` | Go version (custom platform) | `1.22` |
@@ -342,7 +342,7 @@ An upload has to pass three limits, and the smallest one wins:
 | `search/elasticsearch/memory_limit` | `2512m` | the container's limit | search recreate |
 | `memcached/memory` | `256` | megabytes | memcached recreate |
 | `varnish/size` | `1G` | the cache storage, `VARNISH_SIZE` — filled as pages are cached, not reserved at start | varnish recreate |
-| `shopware/messenger/memory_limit` | `512M` | `messenger:consume --memory-limit`: the worker exits past it and is restarted | messenger recreate |
+| `shopware/messenger/memory_limit` | `512M` | `messenger:consume --memory-limit`: the worker exits past it, and starts again only when `restart_policy` says so (`unless-stopped`, for example); with the default `no` it stays stopped | messenger recreate |
 | `shopware/messenger/time_limit` | `3600` | `messenger:consume --time-limit`, seconds | messenger recreate |
 | `sylius/messenger/memory_limit` | `256M` | as above | messenger recreate |
 | `sylius/messenger/time_limit` | `3600` | as above | messenger recreate |
@@ -354,13 +354,13 @@ configuration is rendered, rather than killed later.
 ### The shared proxy
 
 There is one proxy per machine, so its settings belong to the installation, not
-to a project: set them with `--global`, and apply them with `madock proxy:start`,
-which regenerates the proxy configuration and reloads it when it changed.
+to a project: set them with `--global`, and apply them with `madock proxy:reload`,
+which renders the block of every project anew and reloads the running nginx in place.
 
 ```bash
 madock config:set --global --name=proxy/max_body_size --value=512M
 madock config:set --global --name=proxy/ssl/protocols --value="TLSv1.3"
-madock proxy:start
+madock proxy:reload
 ```
 
 | Key | Default | What it is |
@@ -378,9 +378,10 @@ madock proxy:start
 | `proxy/timeout/read` | `300` | `proxy_read_timeout`, seconds: the longest a request through the proxy waits for an answer, whatever the project allows behind it |
 
 Without `--global`, a `proxy/` key is written into the project and changes
-nothing — the proxy reads the installation's config only. A value nginx cannot
-read stops the proxy, and the proxy serves every project on the machine; check
-`madock proxy:logs` after a change.
+nothing — the proxy reads the installation's config only. A running
+proxy refuses a value nginx cannot read and keeps its previous configuration, but
+a stopped one will not start with it, and the proxy serves every project on the
+machine; read what the command prints after a change, and `madock proxy:logs`.
 
 ### Snapshots
 
@@ -428,9 +429,10 @@ never declared at all: no default carried it, three platform configurators set
 it, and one template read it — while a real `nodejs/yarn/enabled` sat unused in
 the defaults.
 
-**Which images offer it:** all of them — php, python, ruby and golang. Every one
+**Which images offer it:** php, python, ruby and golang. Every one
 of those base images is Debian or Ubuntu, so the same nodesource install works
-in each.
+in each. The application images of Saleor and Spree are built from bases of their
+own and do not have it.
 
 **The old names still work.** `madock service:enable php/nodejs` is accepted,
 resolves to `nodejs/embedded`, and prints the new name once so it is learned
@@ -445,17 +447,19 @@ names are the ones in people's fingers.
 With `nginx/ssl/enabled` (the default) madock creates its own CA, `CN=madock`,
 and trusts it in the host's store, so the browser opens `https://<project>.test`.
 Since 4.5.19 every application image (php, app, golang, python, ruby, nodejs)
-trusts it too: the CA is installed into `/usr/local/share/ca-certificates/` and
+except the ones of Saleor and Spree trusts it too: the CA is installed into `/usr/local/share/ca-certificates/` and
 `update-ca-certificates` puts it in the bundle and as a hash file, so PHP's
 `file_get_contents`, curl, Python's requests and Node reach
 `https://<project>.test` from inside a container without `verify_peer=false` or
 `SSL_CERT_FILE`. Before, it worked only on OrbStack, and only for tools that read
 the bundle, because OrbStack copies the host's roots in.
 
-The CA is part of the image, so it changes only with a rebuild. madock renews it
-after a year and says so; then run `madock rebuild` in each project:
+The CA is valid for a year. Renew it with `madock ssl:rebuild`. It is part of the
+image, so it changes there only with a rebuild: run `madock rebuild` in each
+project afterwards:
 
 ```bash
+madock ssl:rebuild
 madock rebuild
 madock cli php -r 'var_dump(file_get_contents("https://<project>.test/robots.txt") !== false);'
 ```

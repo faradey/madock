@@ -72,13 +72,13 @@ DNS for both upstreams is resolved lazily through Docker's embedded resolver (`1
 
 | Service       | Default | Default version       | Notes                                                  |
 |---------------|---------|-----------------------|--------------------------------------------------------|
-| Node.js (backend) | on  | 22.11 (Latest preset) | Internal port 9000, proxied via nginx                  |
-| Storefront    | on      | matches backend node  | Next.js on internal port 8000, mapped to `port/storefront` on host |
+| Node.js (backend) | on  | 22.22 (Latest preset) | Internal port 9000, proxied via nginx                  |
+| Storefront    | on      | node 20.18.0 (`medusa/storefront/version`) | Next.js on internal port 8000, mapped to `port/storefront` on host |
 | PostgreSQL    | on      | postgres:17           | Volume `dbdata`                                        |
 | Redis         | on      | 7.4                   | Used by Medusa's job scheduler and cache               |
 | Meilisearch   | off     | 1.11.3                | Enable with `service:enable meilisearch`               |
 | RabbitMQ      | off     | 3.12                  | Available if you use the events module backed by RMQ   |
-| pgAdmin       | off     | latest                | DB browser, enable with `service:enable pgadmin`       |
+| pgAdmin       | off     | 9.17                  | DB browser, enable with `service:enable pgadmin`       |
 
 ## Ports
 
@@ -119,9 +119,9 @@ Add the plugin to your Medusa backend, configure it with `host: http://meilisear
 
 ## HMR / file watching on macOS
 
-The Medusa storefront container ships with `WATCHPACK_POLLING=true` and `CHOKIDAR_USEPOLLING=true` so that Next.js HMR works on macOS bind mounts (where Docker Desktop does not forward inotify events).
+The Medusa storefront container and the backend (`nodejs` service running `medusa develop`) both ship with `WATCHPACK_POLLING=true` and `CHOKIDAR_USEPOLLING=true`, so that file watching works on macOS bind mounts (where Docker Desktop does not forward inotify events).
 
-For the backend (`nodejs` service running `medusa develop`) and any other container that watches files, see the general guide [macos-hmr.md](macos-hmr.md). It covers Next.js, Chokidar, nodemon, ts-node-dev, tsc, vite, gulp, and grunt.
+For any other container that watches files, see the general guide [macos-hmr.md](macos-hmr.md). It covers Next.js, Chokidar, nodemon, ts-node-dev, tsc, vite, gulp, and grunt.
 
 ## Common gotchas
 
@@ -166,16 +166,25 @@ Restart the backend after editing. The `Local Event Bus installed. This is not r
 
 ### Skipped `madock install` and the storefront crashes with "Missing required environment variables: NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY"
 
-Medusa v2 requires every storefront request to carry a publishable API key. `madock install` seeds one automatically. If you bypassed the install step, run it once or create the key manually:
+Medusa v2 requires every storefront request to carry a publishable API key. `madock install` seeds one automatically. If you bypassed the install step, run it once or create the key manually and bind it to a sales channel, because Medusa refuses a key without one:
 
 ```bash
 TOKEN=$(curl -sk https://<host>/auth/user/emailpass \
   -H 'Content-Type: application/json' \
   -d '{"email":"admin@example.com","password":"admin"}' | jq -r .token)
 
-KEY=$(curl -sk -X POST https://<host>/admin/api-keys \
+CREATED=$(curl -sk -X POST https://<host>/admin/api-keys \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"title":"storefront","type":"publishable"}' | jq -r .api_key.token)
+  -d '{"title":"storefront","type":"publishable"}')
+KEY_ID=$(echo "$CREATED" | jq -r .api_key.id)
+KEY=$(echo "$CREATED" | jq -r .api_key.token)
+
+CHANNEL_ID=$(curl -sk "https://<host>/admin/sales-channels?limit=1" \
+  -H "Authorization: Bearer $TOKEN" | jq -r '.sales_channels[0].id')
+
+curl -sk -X POST "https://<host>/admin/api-keys/$KEY_ID/sales-channels" \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d "{\"add\":[\"$CHANNEL_ID\"]}"
 
 cat >> storefront/.env.local <<EOF
 NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=$KEY
@@ -203,7 +212,7 @@ Restart the backend (`madock restart`). The admin UI at `https://<host>/app` wil
 ## Tips
 
 * Run `madock medusa db:migrate` after updating dependencies — keeps the database in sync with the latest module schemas.
-* Use `madock bash` to enter the backend container as the `node` user (workdir `/var/www/html`).
+* Use `madock bash -u node` to enter the backend container as the `node` user (workdir `/var/www/html`). Without `-u` the shell is root's.
 * The built-in Medusa admin UI is reachable at `https://<host>/app` once the backend is running.
 * Browse the storefront at `https://<host>/` — middleware redirects to the default region (`/gb` by default).
 

@@ -52,11 +52,12 @@ smallest wins: [Limits, php.ini, memory and the proxy](config.md#limits-phpini-m
 
 ## The browser warns about the certificate
 
-madock signs the certificates itself and has to be trusted on your machine once. Create them again and restart the
-browser completely:
+madock signs the certificates itself and has to be trusted on your machine once. Create them again, let the proxy
+pick them up, and restart the browser completely:
 
 ```bash
 madock ssl:rebuild
+madock proxy:reload
 ```
 
 It asks for your system password. If the browser keeps its own list of authorities, import
@@ -96,7 +97,7 @@ prints where each value comes from. Usually it is one of these:
 
 - the containers were not rebuilt: `madock rebuild`;
 - the project's own `.madock/config.xml` sets the same key, and it wins over `config:set`. Edit it there;
-- another [scope](scopes.md) is active;
+- another [scope](scopes.md) is active, or `.madock/config.xml` names a different one;
 - the key belongs to the shared proxy, and has to be set with `--global`.
 
 If madock seems to read an old value, clear its cache: `madock config:cache:clean`.
@@ -124,8 +125,9 @@ sides. The balance breaks when something runs there as root. To put it right:
 madock rebuild --with-chown
 ```
 
-If it comes back, look for what runs as root: a `madock bash -u root` left open, a `MADOCK_USER="root"` in a script.
-Plain `madock bash`, `madock cli` and `madock composer` use the right user. Shopware has more to say about it in
+If it comes back, look for what runs as root: files changed inside `madock bash`, which is a root shell, or a
+`MADOCK_USER="root"` in a script. `madock cli` and `madock composer` run as `www-data`, and so does the shell you open
+with `madock bash -u www-data`. Shopware has more to say about it in
 [File permissions](shopware.md#file-permissions-files-owned-by-root).
 
 ## Changes to files are not noticed
@@ -162,7 +164,8 @@ To build the images from nothing as well: `madock rebuild --no-cache`.
 ## Still stuck
 
 Open an [issue](https://github.com/faradey/madock/issues) with the output of `madock version` and `madock info`, and the
-log of the service that fails. `info` withholds passwords unless you ask for them; read the log before you paste it.
+log of the service that fails. **`madock info` prints passwords, the database's among them: remove them before you paste**, and
+read the log for the same reason.
 
 ---
 

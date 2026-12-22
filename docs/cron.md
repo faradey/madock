@@ -31,8 +31,8 @@ madock cron:status
 | Exit | Meaning |
 |---|---|
 | `0` | The configuration and the container agree: cron is running with jobs installed, or cron was never asked for |
-| `1` | A problem: cron is enabled and no daemon is running, a daemon is running with an empty crontab, or an installed job names a path the container does not have |
-| `2` | Could not tell — the container did not answer. Never rounded up to healthy |
+| `1` | A problem: cron is enabled and no daemon is running (a stopped container counts as this), a daemon is running with an empty crontab, or an installed job names a path the container does not have |
+| `2` | Could not tell — cron is running, but its crontab could not be read. Never rounded up to healthy |
 
 `--json` prints the same as `enabled`, `running`, `jobs`, `jobs_known`, `state`, `reason` and `stale_jobs`.
 
@@ -46,7 +46,8 @@ When cron is enabled:
 3. Platform-specific cron jobs are installed automatically:
    - **Magento 2**: runs `bin/magento cron:install` (installs Magento's built-in cron)
    - **Shopify**: installs Laravel scheduler cron job automatically
-4. The setting persists across container restarts, and so does the daemon: no application image starts cron — the php container runs php-fpm and the Node one runs the dev server — so madock starts it again after any restart of that container, including the one a finished deploy performs
+   - **Shopware**: installs `bin/console scheduled-task:run`, every minute
+4. The setting persists across container restarts, and so does the daemon: madock starts it again after any restart of that container, including the one a finished deploy performs
 
 ## Custom Cron Jobs
 
@@ -100,10 +101,9 @@ Add jobs to the `<cron>` section in your config:
 
 ### Example Jobs by Platform
 
-**Shopware:**
-```xml
-<job>* * * * * cd /var/www/html &amp;&amp; php bin/console scheduled-task:run</job>
-<job>* * * * * cd /var/www/html &amp;&amp; php bin/console messenger:consume</job>
+**Shopware:** nothing to add. `cron:enable` installs `scheduled-task:run` itself, and the message queue has a worker of its own:
+```bash
+madock service:enable shopware/messenger
 ```
 
 **Laravel/Shopify:**
@@ -113,7 +113,7 @@ Add jobs to the `<cron>` section in your config:
 
 **Symfony:**
 ```xml
-<job>* * * * * cd /var/www/html &amp;&amp; php bin/console messenger:consume async</job>
+<job>* * * * * cd /var/www/html &amp;&amp; php bin/console messenger:consume async --time-limit=55</job>
 ```
 
 **PrestaShop:**
@@ -168,12 +168,12 @@ madock cli crontab -u www-data -l
 
 Check if cron jobs are running:
 ```bash
-madock cli "php bin/magento cron:status"
+madock cron:status
 ```
 
-List scheduled cron jobs:
+List the latest scheduled jobs of Magento:
 ```bash
-madock cli "php bin/magento cron:run --group=default -vvv"
+madock db:execute "SELECT job_code, status, scheduled_at FROM cron_schedule ORDER BY schedule_id DESC LIMIT 20"
 ```
 
 ## Troubleshooting
@@ -184,7 +184,7 @@ madock cli "php bin/magento cron:run --group=default -vvv"
 3. Check container logs: `madock logs php`
 
 ### Cron jobs stuck
-Clear cron schedule:
+Reinstall Magento's block in the crontab:
 ```bash
 madock cli "php bin/magento cron:remove"
 madock cli "php bin/magento cron:install"

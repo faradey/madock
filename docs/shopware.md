@@ -39,7 +39,7 @@ madock sw cache:clear
 madock sw theme:compile
 
 # Run migrations
-madock sw database:migrate
+madock sw database:migrate --all
 
 # Reindex
 madock sw dal:refresh:index
@@ -257,7 +257,13 @@ madock rebuild
 
 A `messenger` container starts alongside `php`, runs
 `messenger:consume async low_priority --time-limit=3600 --memory-limit=512M`
-as www-data, and respawns on the configured restart policy.
+as www-data. It exits at either limit, and the default `restart_policy`, `no`,
+leaves it stopped then. To have it come back by itself:
+
+```bash
+madock config:set --name=restart_policy --value=unless-stopped
+madock rebuild
+```
 
 **2. Foreground consume (for one-off debugging):**
 
@@ -372,7 +378,8 @@ Madock builds containers with `umask 0002` so new files are group-writable
 (`664` / `775` instead of `644` / `755`). This lets www-data and any other
 user inside the container co-edit runtime files without permission churn.
 
-Default: **on** for all platforms. Applies to PHP-FPM, interactive shells,
+Default: **on** for all platforms, except the application images of Saleor and
+Spree, which do not read the setting. Applies to PHP-FPM, interactive shells,
 and non-interactive `bash -c` invocations (via `BASH_ENV`).
 
 Disable (e.g. for prod-like servers):

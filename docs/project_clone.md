@@ -16,6 +16,10 @@ Then add the new name to `/etc/hosts`, `127.0.0.1 shop-copy.test`, and change th
 `shop.test` becomes `shop-copy.test` and the two projects do not collide. The
 source project is stopped for the length of the copy and started again.
 
+A host name written in the project's own `.madock/config.xml` is the exception: it is copied as it is, and the two
+projects would claim the same name. Clone with `--no-start`, change the name in the copy's `.madock/config.xml`, then
+run `madock start` there.
+
 **From a snapshot.** `--from=<snapshot>` makes the clone from a saved state
 instead of from the project as it is now:
 ```

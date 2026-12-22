@@ -100,7 +100,8 @@ Very little, and it is worth knowing by name:
 | `madock rebuild`, `madock prune` | what Redis, Valkey and RabbitMQ held in memory, unless `redis/persist` and its siblings are on. The code and the database stay |
 | `madock prune --with-volumes` | the database |
 | `madock project:remove` | the database **and the project directory** |
-| `madock db:import`, `madock snapshot:restore` | replace what is there now |
+| `madock db:import` | the tables that are also in the dump; see [Import](database.md#import) |
+| `madock snapshot:restore` | the code and the database, replaced by the snapshot's |
 | `madock install` | reinstalls the platform over the existing database |
 
 Before anything risky take a [snapshot](snapshot.md): `madock snapshot:create`.

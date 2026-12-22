@@ -30,6 +30,22 @@ The mapping matters most. Without it PhpStorm receives the connection but does n
 
 A console command stops as well: `madock m cache:flush` with a breakpoint in its code.
 
+### Shopware, Sylius, Shopify and BigCommerce
+
+These four need one more step before a page stops. The files named here go into the project's `.madock/docker/`, see
+[Customizing Docker files](customizations.md).
+
+- **Shopware and Sylius**: while debugging is on, pages are served by a second container, `php_without_xdebug`, so only console commands stop.
+  Copy the platform's `nginx/conf/default.conf`, change its `fastcgi_pass` line to `fastcgi_pass fastcgi_backend_xdebug_false;` (that name
+  points at the `php` container, the one with Xdebug) and run `madock rebuild`.
+- **Shopify and BigCommerce, the PHP presets**: with Xdebug on the stack does not start, because nginx waits for a `php_without_xdebug`
+  container that these platforms do not define. Before `madock debug:enable`, copy the platform's `docker-compose.yml` and add this line after
+  the one with `php.yml`:
+
+  ```
+    {{{- template "snippets/docker-compose/php-xdebug.yml" .}}}
+  ```
+
 ## If it does not stop
 
 - The listener was started before the port was changed: switch it off and on.
@@ -38,7 +54,10 @@ A console command stops as well: `madock m cache:flush` with a breakpoint in its
 
 ## Find what is slow
 
+The profiler is a mode of Xdebug, so Xdebug has to be on first:
+
 ```bash
+madock debug:enable
 madock debug:profile:enable
 ```
 

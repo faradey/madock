@@ -54,7 +54,7 @@ madock status --all --json
       {"name": "db-container", "service": "db", "state": "exited", "running": false, "exit_code": 1}
     ],
     "proxy": [
-      {"name": "proxy-container", "service": "proxy", "state": "running", "running": true}
+      {"name": "proxy-container", "service": "nginx", "state": "running", "running": true}
     ],
     "tools": {
       "cron_enabled": false,

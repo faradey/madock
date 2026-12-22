@@ -80,7 +80,7 @@ DNS for both upstreams resolves lazily through Docker's embedded resolver (`127.
 | PostgreSQL    | on      | postgres:16.4               | Volume `dbdata`                                            |
 | Redis         | on      | 7.2.5                       | Used by Sidekiq, Rails cache, Action Cable                 |
 | Sidekiq       | off     | matches ruby image          | Enable with `service:enable sidekiq`                       |
-| pgAdmin       | off     | latest                      | DB browser, enable with `service:enable pgadmin`           |
+| pgAdmin       | off     | 9.17                        | DB browser, enable with `service:enable pgadmin`           |
 
 ## Ports
 
@@ -115,7 +115,6 @@ Sidekiq is Spree's background job processor (mail, webhooks, search indexing, re
 
 * Same ruby image as the backend, runs `bundle exec sidekiq` against the project's Gemfile.lock.
 * Connects to Redis at `redisdb:6379/0` and to the same `DATABASE_URL` as the web container.
-* `RAILS_MAX_THREADS=27` matches `bin/dev` defaults from spree_starter; override `SIDEKIQ_DB_POOL` in `.env` if you tune the Postgres pool.
 
 ## HMR / file watching on macOS
 
@@ -155,7 +154,7 @@ end
 `madock install` extracts the publishable key seeded by `spree_sample:load` and writes it to `storefront/.env.local`. If sample data hasn't been loaded yet, no key exists. Generate one via the Rails console:
 
 ```bash
-madock spree runner "Spree::ApiKey.create!(store: Spree::Store.default, key_type: 'publishable', name: 'storefront')"
+madock spree runner "puts Spree::ApiKey.create!(store: Spree::Store.default, key_type: 'publishable', name: 'storefront').token"
 ```
 
 Copy the printed `token` into `storefront/.env.local` as `SPREE_PUBLISHABLE_KEY=pk_…` and `madock restart`.
@@ -167,7 +166,7 @@ Spree storefront's `@inquirer/confirm` transitive dep needs Node 22.13+. The ima
 ## Tips
 
 * Run `madock spree db:migrate` after pulling new Spree releases or adding gems — keeps schema in sync.
-* Use `madock bash` to enter the backend container as the `ruby` user (workdir `/var/www/html`).
+* Use `madock bash -u ruby` to enter the backend container as the `ruby` user (workdir `/var/www/html`). Without `-u` the shell is root's.
 * Admin URL: `https://<host>/admin` (login: `admin@example.com` / `spree123`).
 * Storefront URL: `https://<host>/` — middleware redirects to `/us/en` by default.
 * Health check: `https://<host>/up` (Rails 8 built-in probe).

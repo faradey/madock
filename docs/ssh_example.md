@@ -1,7 +1,8 @@
 # Remote server over SSH
 
 madock can bring the database, the media files or a single file from the project's server to your machine. For that it has to
-know how to reach the server. You describe it once, and the `remote:sync:*` commands use it. They only read from the server.
+know how to reach the server. You describe it once, and the `remote:sync:*` commands use it. They change nothing in the site;
+`remote:sync:db` writes a temporary dump on the server and deletes it after the download.
 
 ## Describe the server
 

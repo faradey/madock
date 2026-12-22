@@ -112,7 +112,8 @@ madock version
 madock rebuild          # in each project
 ```
 
-Your projects and their settings are in `~/.madock/projects`, and an update does not touch them. What
+Your projects and their settings are in `~/.madock/projects`, and an update keeps them. When a release renames a
+setting, madock renames it in your files too, the project's own `.madock/` included, so `git status` may show it. What
 changed in each version is in the [changelog](../CHANGELOG.md).
 
 <details>

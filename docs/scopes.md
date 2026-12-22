@@ -9,15 +9,32 @@ A project has one scope from the start, `default`.
 ## Make one and switch
 
 ```bash
-madock scope:add dev-upgrade                             # create it and make it the active one
+madock stop                                              # the scope you are leaving; both use the same ports
+madock scope:add dev-upgrade                             # create the new one and make it active
 madock config:set --name php/version --value 8.4         # written into the active scope
 madock rebuild                                           # its containers, with an empty database
 
+madock stop
 madock scope:set default                                 # back to the first one
 madock rebuild
 
 madock scope:list                                        # the scopes; --json for a program
 ```
+
+**If the project has its own `.madock/config.xml`, name the scope there too.** That file decides which containers and which
+database are used, and without the line below it means `default`: the new scope's settings would be applied to the old scope's
+containers and database.
+
+```xml
+<config>
+    <activeScope>dev-upgrade</activeScope>
+    <scopes>
+        ...
+    </scopes>
+</config>
+```
+
+Change it every time you switch, and check before an import: `madock config:list` prints the `activeScope` in force.
 
 The new scope's database is empty: import a dump into it, `madock db:import`.
 
@@ -26,7 +43,7 @@ first. `scope:add` refuses a name that already exists.
 
 ## What a scope is
 
-It is a second Docker Compose project named `<project>-<scope>`, with its own containers and volumes. That is why each scope has
+It is a second Docker Compose project named `madock_<project>-<scope>`, with its own containers and volumes. That is why each scope has
 a database of its own, and why `scope:add` refuses a name under which another project of this machine already runs: the scope's
 first start would take over that project's containers and volumes.
 

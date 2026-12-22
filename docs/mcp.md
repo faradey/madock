@@ -108,6 +108,15 @@ These four run in [quiet mode](quiet_mode.md), so Docker's build and container o
 |------|-------------|
 | `madock_composer` | Run Composer commands |
 | `madock_magento` | Run Magento CLI commands |
+| `madock_n98` | Run n98-magerun commands (Magento 2) |
+| `madock_cloud` | Run Magento Cloud CLI commands (Magento 2) |
+| `madock_wp` | Run WP-CLI commands (WooCommerce) |
+| `madock_shopware` | Run Shopware `bin/console` commands |
+| `madock_shopware_bin` | Run a script from Shopware's `bin/` |
+| `madock_shopify` | Run a command in the project root (Shopify) |
+| `madock_shopify_web` | Run a command in `web/` (Shopify) |
+| `madock_shopify_web_frontend` | Run a command in `web/frontend/` (Shopify) |
+| `madock_prestashop` | Run PrestaShop `bin/console` commands |
 | `madock_flush_cache` | Flush all caches |
 | `madock_cron_enable` | Enable cron |
 | `madock_cron_disable` | Disable cron |
@@ -139,7 +148,7 @@ These four run in [quiet mode](quiet_mode.md), so Docker's build and container o
 
 ## Resources
 
-The MCP server also exposes a resource `madock://docs/llms.txt` containing the full madock documentation. AI assistants can read this resource to understand all available commands and configuration options.
+The MCP server also exposes a resource `madock://docs/llms.txt` with a short overview of madock: its commands, main settings and platforms. It is read from the file `llms.txt` next to the madock binary, so an assistant gets it only when that file is there; the tools above work without it.
 
 ## Usage Examples
 

@@ -22,12 +22,12 @@ Auto-detection: if your project's `composer.json` or `composer.lock` declares a 
 
 End-to-end pipeline inside the PHP container:
 
-1. Writes `.env.local` with `DATABASE_URL` (mysql + serverVersion pinned to `mariadb-<major.minor.patch>` so Doctrine 3 doesn't reject the lockfile), `MAILER_DSN=smtp://mailpit:1025`, `MESSENGER_TRANSPORT_DSN=doctrine://default`, `APP_ENV=dev`, and the project's storefront URL.
+1. Writes `.env.local` with `DATABASE_URL` (mysql + serverVersion pinned to `mariadb-<major.minor.patch>` so Doctrine 3 doesn't reject the lockfile), `MAILER_DSN=smtp://host.docker.internal:1025`, `MESSENGER_TRANSPORT_DSN=doctrine://default`, `APP_ENV=dev`, and the project's storefront URL.
 2. `composer install --no-interaction --prefer-dist`.
 3. `php bin/console doctrine:database:create --if-not-exists`.
 4. `php bin/console doctrine:migrations:migrate --no-interaction`.
-5. `php bin/console sylius:install --no-interaction` — creates the default admin user, wires the base config. madock then gives that user the login from `magento/admin_user` and `magento/admin_password`, `admin` / `admin123` unless you changed them; every PHP platform's installer uses the same two settings.
-6. `php bin/console sylius:fixtures:load --no-interaction default` — provisions channels, taxa, products, options, promotions, demo customers, sample orders, payments, addresses. **Always runs** — without it the storefront returns 500 with "Channel could not be found!" because Sylius resolves channels by hostname and the empty default channel has no matching host.
+5. `php bin/console sylius:install --no-interaction` — creates the default admin user, wires the base config. madock then gives that user the login from `magento/admin_user` and `magento/admin_password`, `admin` / `admin123` unless you changed them; the Magento, WooCommerce and PrestaShop installers use the same two settings.
+6. The demo data is loaded by the same command, with `--fixture-suite=default`: channels, taxa, products, options, promotions, demo customers, sample orders, payments, addresses. Both run only on the first install (see `.madock-installed` [below](#commands)). Without the fixtures the storefront returns 500 with "Channel could not be found!" because Sylius resolves channels by hostname and the empty default channel has no matching host.
 7. `doctrine:query:sql UPDATE sylius_channel SET hostname='<project host>'` — points every seeded channel at the project's nginx host (the upstream fixtures use `localhost` / wildcards that don't match `*.test`).
 8. `yarn install && yarn build` — Webpack Encore compiles `public/build/{admin,shop,app}/` — without these `/admin/login` 500s with `entrypoints.json not found`.
 9. `php bin/console assets:install --symlink`.
@@ -61,10 +61,10 @@ nginx serves PHP-FPM via FastCGI from `<project>/public/` (Symfony front control
 
 * `madock sylius <command>` — runs `php bin/console <command>` inside the PHP container (e.g. `madock sylius cache:clear`, `madock sylius doctrine:migrations:migrate`, `madock sylius sylius:fixtures:load`).
 * `madock composer <command>` — runs Composer in the PHP container.
-* `madock install` — full pipeline above. Re-run after pulling new Sylius releases / running `composer require`. **Idempotent**: a `.madock-installed` marker file in the project root suppresses the first-run-only `sylius:install` + `sylius:fixtures:load` steps so repeated runs don't duplicate channels/products/admins. Delete the marker to force a re-install.
+* `madock install` — full pipeline above. Re-run after pulling new Sylius releases / running `composer require`. **Idempotent**: a `.madock-installed` marker file in the project root suppresses the first-run-only `sylius:install` step (with its fixtures) so repeated runs don't duplicate channels/products/admins. Delete the marker to force a re-install.
 * `madock start` / `madock stop` / `madock restart` — same as for other platforms.
 * `madock db:export` / `madock db:import` — MariaDB / PostgreSQL dumps.
-* `madock service:enable messenger` / `disable` — toggle the Symfony Messenger consumer container (background worker for async + scheduler transports).
+* `madock service:enable messenger` / `disable` — toggle the Symfony Messenger consumer container (background worker for the `main`, `payment_request` and `catalog_promotion_removal` transports).
 * `madock service:enable encore` / `disable` — toggle the Webpack Encore watcher container (`yarn watch`, live asset rebuilds on `assets/` change).
 
 ## Demo data
@@ -76,17 +76,17 @@ The installer always loads the Sylius `default` fixture suite: channels, taxa, p
 | Service       | Default | Default version             | Notes                                                      |
 |---------------|---------|-----------------------------|------------------------------------------------------------|
 | PHP-FPM       | on      | 8.3 (Latest preset)         | Internal port 9000, served via nginx FastCGI               |
-| nginx         | on      | latest stable               | Project's TLS host (`https://<host>`)           |
-| MariaDB       | on      | mariadb:11.4                | Volume `dbdata`. PostgreSQL also supported — pick via the setup wizard or `db/type` in `config.xml` |
+| nginx         | on      | 1.30.7                      | Project's TLS host (`https://<host>`)           |
+| MariaDB       | on      | mariadb:11.4                | Volume `dbdata`. PostgreSQL also works, but the wizard does not offer it: set `db/type`, `db/repository` and `db/version` yourself after `setup` |
 | Redis         | on      | 7.4                         | Symfony cache + Doctrine result cache                      |
 | Node + Yarn   | on      | Node 22, Yarn 1.x           | Bundled into the PHP image for Webpack Encore builds       |
 | Mailpit       | on      | global madock service       | Catches outbound email at `host.docker.internal:1025`. Web UI at `http://localhost:8025` |
-| Messenger     | off     | reuses PHP image            | Enable with `service:enable messenger`. Auto-consumes `main`, `payment_request`, `catalog_promotion_removal` transports. Override with `SYLIUS_MESSENGER_TRANSPORTS` env on the service. Picks up `scheduler_*` transports when symfony/scheduler is wired |
+| Messenger     | off     | reuses PHP image            | Enable with `service:enable messenger`. Auto-consumes `main`, `payment_request`, `catalog_promotion_removal` transports. For other transports (`scheduler_*`, for example) list them all in `SYLIUS_MESSENGER_TRANSPORTS`, separated by spaces, in the container's environment |
 | Encore watch  | off     | reuses PHP image            | Enable with `service:enable encore`. Runs `yarn watch` against the project src — admin/shop/app bundles rebuild on save. `WATCHPACK_POLLING=true` keeps it responsive on macOS bind mounts |
 | Elasticsearch | off     | 8.11.4                      | Enable with `service:enable elasticsearch`. For `sylius/elasticsearch-plugin` / custom search integrations |
 | OpenSearch    | off     | 2.12.0                      | Enable with `service:enable opensearch`                    |
-| phpMyAdmin    | off     | latest                      | DB browser, enable with `service:enable phpmyadmin`        |
-| RabbitMQ      | off     | latest stable               | For Symfony Messenger backed by AMQP, enable manually      |
+| phpMyAdmin    | off     | 5.2.1                       | DB browser, enable with `service:enable phpmyadmin`        |
+| RabbitMQ      | off     | 3.12.10                     | For Symfony Messenger backed by AMQP, enable manually      |
 
 ## Ports
 
@@ -100,7 +100,7 @@ madock allocates host ports dynamically (starting from `17000`) — run `madock 
 Sylius ships three Webpack builds: `admin`, `shop`, `app` (the Symfony admin/shop split + the React-based new admin UI). They're built once during install. For ongoing dev:
 
 ```bash
-# Inside the PHP container (or via `madock bash`):
+# Inside the PHP container (`madock bash -u www-data`):
 yarn watch       # rebuild on file change (admin + shop)
 yarn dev         # one-shot dev build
 yarn build       # production-style build (what install runs)
@@ -123,7 +123,7 @@ madock sylius doctrine:query:sql "UPDATE sylius_channel SET hostname='<host>'"
 Webpack Encore hasn't built the admin bundle. Run inside the PHP container:
 
 ```bash
-madock bash
+madock bash -u www-data
 yarn install
 yarn build
 ```
@@ -134,14 +134,14 @@ Doctrine 3's `serverVersion` parser requires a 3-segment version (`major.minor.p
 
 ### `sylius:install` hangs waiting for input
 
-Sylius 1.x's install wizard ignores `--no-interaction` for the admin user step on some patch versions. `madock install` works around this by running `sylius:fixtures:load default` after install (the default fixture suite seeds an admin even when `sylius:install` skipped that step). The login is then set as described [above](#what-madock-install-does).
+Sylius 1.x's install wizard ignores `--no-interaction` for the admin user step on some patch versions. `madock install` passes `--fixture-suite=default` to it, and that suite seeds an admin of its own. The login is then set as described [above](#what-madock-install-does).
 
 ## Tips
 
-* Use `madock bash` to enter the PHP container as the `www-data` user (workdir `/var/www/html`).
+* Use `madock bash -u www-data` to enter the PHP container as the `www-data` user (workdir `/var/www/html`). Without `-u` the shell is root's.
 * Admin URL: `https://<host>/admin` (login: `admin` / `admin123` by default).
 * Storefront URL: `https://<host>/` — redirects to `/en_US/` by default. Override the locale via `php bin/console sylius:fixtures:load --customize` (see Sylius docs).
-* Run `madock sylius messenger:consume async` to drain the Messenger queue once by hand, or `madock service:enable messenger` to keep a consumer running.
+* Run `madock sylius messenger:consume main payment_request catalog_promotion_removal --time-limit=60` to work through the Messenger queue for a minute by hand, or `madock service:enable messenger` to keep a consumer running.
 
 ---
 

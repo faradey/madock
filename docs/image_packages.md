@@ -17,12 +17,12 @@ template. A project takes the tools it needs without copying a Dockerfile into
 | Key | Default | Image |
 |---|---|---|
 | `php/packages/default` | the apt list the php image always installed | php, first layer |
-| `php/packages/extra` | empty | php, last layer |
+| `php/packages/extra` | empty | php, after the shared package layers |
 | `php/extensions/default` | `bcmath cli common curl dev fpm gd intl mbstring mysql soap sqlite3 xml xsl zip imagick ctype dom fileinfo iconv simplexml sockets tokenizer xmlwriter ssh2 redis` | php, second layer, each name installed as `php<version>-<name>` |
-| `php/extensions/extra` | empty | php, last layer, `php<version>-<name>` |
+| `php/extensions/extra` | empty | php, after `php/packages/extra`, `php<version>-<name>` |
 | `app/packages/default` | the apt list the ubuntu-based application image always installed | `none`, `python`, `ruby` languages, first layer |
-| `app/packages/extra` | empty | `none`, `python`, `ruby`, `golang`, last layer |
-| `nodejs/packages/extra` | empty | the node container, last layer |
+| `app/packages/extra` | empty | `none`, `python`, `ruby`, `golang`, after the shared package layer |
+| `nodejs/packages/extra` | empty | the node container, after its npm packages |
 | `nodejs/npm/default` | `grunt-cli` | `npm install -g` wherever node is: the node container, node embedded in the application image (`nodejs/embedded/enabled`), the claude container. Empty installs none |
 | `nodejs/npm/extra` | empty | `npm install -g`, after `default`, in the same images |
 
@@ -42,10 +42,11 @@ The npm keys are not apt: a name the registry does not have stops the build, as
 
 ## `extra` — adding a tool
 
-The `extra` packages are installed as the image's **last** layers, after
-everything projects share. Docker keeps one copy of a layer for every image
-that has it, so the heavy layers below stay shared between the projects on a
-machine whatever each adds on top.
+The `extra` packages are installed **after** the package layers projects share.
+Docker keeps one copy of a layer for every image that has it, so those heavy
+layers stay shared between the projects on a machine whatever each adds. The
+steps that follow, Composer or Node for example, are built again when the list
+changes.
 
 All names are installed in one go first. When that fails, each is installed on
 its own, and a name the package index does not have is reported in the build
@@ -92,7 +93,7 @@ Checked against the code on 2026-10-07.
 | Name | What depends on it |
 |---|---|
 | `locales` | `locale-gen` in the same layer — the build fails without it |
-| `ca-certificates`, `curl` | NodeSource, when `nodejs/embedded/enabled` is on |
+| `ca-certificates`, `curl` | NodeSource, when `nodejs/embedded/enabled` is on (`python` and `ruby`; the `none` image does not install Node) |
 | `procps` | SSH access added by an extension, as above |
 | `build-essential` | native modules of `pip` and `gem` installs |
 

@@ -45,12 +45,12 @@ Open `https://<host>` — Hydrogen serves the storefront via the nodejs containe
 
 ### `app-remix` — Embedded Shopify App
 
-Scaffolds `npm init @shopify/app@latest` (Remix + Prisma + App Bridge). Install runs `npm install` and `npx prisma generate && npx prisma migrate deploy` (Prisma uses SQLite locally — no DB container needed).
+Clones `Shopify/shopify-app-template-remix` (Remix + Prisma + App Bridge). Install runs `npm install` and `npx prisma generate && npx prisma migrate deploy` (Prisma uses SQLite locally — no DB container needed).
 
 To start the Partner tunnel + Admin install flow:
 
 ```bash
-madock bash
+madock bash -u node
 npx shopify app dev
 ```
 
@@ -63,6 +63,7 @@ Scaffolds a `composer init` project pinned to `shopify/shopify-api:^6.0` (curren
 Bootstrap your scripts with:
 
 ```php
+use Shopify\Auth\FileSessionStorage;
 use Shopify\Context;
 
 Context::initialize(
@@ -94,19 +95,20 @@ Edit `config/shopify-app.php` (API key/secret/scopes), then visit `/authenticate
 | nginx            | ✓     | ✓         | ✓       | ✓               |
 | MariaDB          | —     | —         | ✓       | ✓               |
 | Redis            | —     | —         | ✓       | ✓               |
-| Node inside PHP  | —     | —         | —       | ✓ (asset pipeline) |
+| Node inside PHP  | —     | —         | ✓       | ✓ (asset pipeline) |
 
 `madock service:enable phpmyadmin / pgadmin / rabbitmq / grafana` works on PHP-stack presets like for any other PHP platform.
 
 ## Switching presets
 
-The preset is stored as `shopify/preset` in `config.xml`. Change it and re-run `madock rebuild` to switch stacks (you'll likely want to start in a fresh directory — the scaffolded project layout differs significantly between presets).
+The preset is applied by `setup`, so changing `shopify/preset` by hand does not switch the stack. Run `madock setup --platform shopify --preset <preset>` again, it rebuilds the containers too (you'll likely want to start in a fresh directory — the scaffolded project layout differs significantly between presets).
 
 ## Commands
 
-* `madock shopify <command>` — runs the Shopify CLI inside the container. Examples:
-  * Hydrogen: `madock bash` then `npx shopify hydrogen dev`
-  * Remix app: `madock bash` then `npx shopify app dev`
+* `madock shopify <command>` — runs `<command>` as you typed it inside the PHP container, in the project root (api-php / laravel-shopify only), e.g. `madock shopify php artisan migrate`.
+* The Shopify CLI on the Node presets:
+  * Hydrogen: `madock bash -u node` then `npx shopify hydrogen dev`
+  * Remix app: `madock bash -u node` then `npx shopify app dev`
 * `madock composer <command>` — Composer inside the PHP container (api-php / laravel-shopify only).
 * `madock install` — re-run install. Hydrogen/Remix install is idempotent (npm install + patches are no-op on second run). Laravel install also re-runs migrations safely.
 * `madock start` / `madock stop` / `madock restart` — standard.
@@ -133,11 +135,11 @@ Restart with `madock restart`.
 
 ### Remix app: "Partner authentication required"
 
-`npx shopify app dev` needs a Shopify Partner account. Sign in once at https://partners.shopify.com, then `madock bash` + `npx shopify app dev` to spin up the tunnel.
+`npx shopify app dev` needs a Shopify Partner account. Sign in once at https://partners.shopify.com, then `madock bash -u node` + `npx shopify app dev` to spin up the tunnel.
 
 ### Laravel app: routes return 404
 
-`Kyon147/laravel-shopify` ships its own routes; if `php artisan vendor:publish --tag=shopify-routes` didn't run, do it manually: `madock bash` + `php artisan vendor:publish --tag=shopify-routes`.
+`Kyon147/laravel-shopify` ships its own routes; if `php artisan vendor:publish --tag=shopify-routes` didn't run, do it manually: `madock bash -u www-data` + `php artisan vendor:publish --tag=shopify-routes`.
 
 ### Hydrogen dev server returns 502 right after install
 
@@ -152,8 +154,8 @@ Older madock versions used the `shopify/shopify-app-template-php` Laravel templa
 
 ## Tips
 
-* `madock bash` enters the main service container as the project user (`node` for hydrogen/app-remix, `www-data` for api-php/laravel-shopify).
-* For Hydrogen + Remix: don't run `npm install` on the host (host Node may differ from container Node 22) — always inside `madock bash`.
+* `madock bash` enters the main service container as root. To work on the project's files, enter as the project user: `madock bash -u node` for hydrogen/app-remix, `madock bash -u www-data` for api-php/laravel-shopify.
+* For Hydrogen + Remix: don't run `npm install` on the host (host Node may differ from container Node 22) — always inside `madock bash -u node`.
 
 ---
 

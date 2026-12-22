@@ -33,7 +33,7 @@ echo "127.0.0.1 magento.local" | sudo tee -a /etc/hosts
 madock setup --download --install
 
 # Or use a preset, by its version or name; `madock matrix --platform magento2` lists them
-madock setup --preset 2.4.8
+madock setup --download --install --preset 2.4.8
 ```
 
 A `--preset` that matches no preset is refused before anything is written,
@@ -210,7 +210,7 @@ madock open --service phpmyadmin
 madock service:enable nodejs/embedded
 
 # Enter container and run grunt
-madock bash
+madock bash -u www-data
 npm install
 grunt exec:all
 grunt watch
@@ -253,7 +253,7 @@ madock rebuild --with-chown
 If cache directories cause problems:
 
 ```bash
-madock bash
+madock bash -u www-data
 rm -rf var/cache/* var/page_cache/* generated/*
 exit
 madock m cache:flush
@@ -344,7 +344,8 @@ See [Cron](cron.md) for more details.
 | `madock cloud <command>` | Run Magento Cloud CLI |
 | `madock mftf <command>` | Run MFTF command |
 | `madock composer <args>` | Run composer |
-| `madock bash` | Enter container as www-data |
+| `madock bash -u www-data` | Enter container as www-data |
+| `madock bash` | Enter container as root |
 | `madock db:import <file>` | Import database |
 | `madock db:export` | Export database |
 | `madock logs php` | View PHP container logs |
