@@ -3,7 +3,12 @@ package clone
 import (
 	"os"
 	"path/filepath"
+	"runtime"
+	"sync/atomic"
 	"testing"
+	"time"
+
+	"github.com/faradey/madock/v4/src/helper/snapshotengine"
 )
 
 // linkedClone makes the state linkCode leaves: the clone's directory replaced by
@@ -13,9 +18,115 @@ func linkedClone(t *testing.T, r *rollback, dir string) {
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		t.Fatal(err)
 	}
-	r.noteLink(dir)
-	if err := linkCode(dir, filepath.Join(t.TempDir(), "gone", "code")); err != nil {
+	if err := r.linkCode(dir, filepath.Join(t.TempDir(), "gone", "code")); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// parked replaces the end of the process with the end of the goroutine that
+// asked for it, and counts those.
+func parked(t *testing.T) *atomic.Int32 {
+	t.Helper()
+	var count atomic.Int32
+	orig := park
+	t.Cleanup(func() { park = orig })
+	park = func() {
+		count.Add(1)
+		runtime.Goexit()
+	}
+	return &count
+}
+
+// Execute, waiting to link the code while a signal's undo and sweep run, comes
+// through when both are done. It must not make the link then: nothing takes it
+// away any more, and the next clone of the name is refused over it.
+func TestNoLinkIsMadeOnceTheUndoHasRun(t *testing.T) {
+	undoWithoutDocker(t)
+	count := parked(t)
+	dir := filepath.Join(t.TempDir(), "shop-copy")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r := &rollback{name: "half", path: dir, ownsPath: true}
+
+	// The undo is inside, holding the lock, when Execute arrives at the link.
+	undoing, goOn := make(chan struct{}), make(chan struct{})
+	first := true
+	discard = func(string) {
+		if first {
+			first = false
+			close(undoing)
+			<-goOn
+		}
+	}
+	signalled := make(chan struct{})
+	go func() {
+		defer close(signalled)
+		r.run()
+		r.sweep()
+	}()
+	<-undoing
+	executed := make(chan struct{})
+	go func() {
+		defer close(executed)
+		_ = r.linkCode(dir, filepath.Join(t.TempDir(), "gone", "code"))
+	}()
+	close(goOn)
+	<-signalled
+	<-executed
+
+	if info, err := os.Lstat(dir); err == nil {
+		t.Errorf("the clone's directory is left as %v after the undo", info.Mode())
+	}
+	if count.Load() != 1 {
+		t.Errorf("Execute stopped %d times, want once", count.Load())
+	}
+}
+
+// Nor may the engine start giving the clone storage: a dataset made after the
+// undo is left, and the next clone of the name is refused over it.
+func TestTheEngineDoesNotStartOnceTheUndoHasRun(t *testing.T) {
+	undoWithoutDocker(t)
+	count := parked(t)
+	r := &rollback{name: "half"}
+	r.run()
+
+	started := false
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		r.armStorage(&fakeDiscarder{}, snapshotengine.Project{Name: "half"})
+		started = true // where Execute calls the engine
+	}()
+	<-done
+	if started || count.Load() != 1 {
+		t.Errorf("Execute went on to the engine after the undo (stopped %d times)", count.Load())
+	}
+}
+
+// The sweep still gets the lock after Execute has stopped at a step.
+func TestAStoppedStepDoesNotHoldUpTheSweep(t *testing.T) {
+	undoWithoutDocker(t)
+	orig := park
+	release := make(chan struct{})
+	stopped := make(chan struct{})
+	t.Cleanup(func() { close(release); park = orig })
+	park = func() { close(stopped); <-release }
+	r := &rollback{name: "half"}
+	r.run()
+	go func() { _ = r.step(func() error { return nil }) }()
+	select {
+	case <-stopped:
+	case <-time.After(10 * time.Second):
+		t.Fatal("a step after the undo did not stop")
+	}
+
+	swept := make(chan struct{})
+	go func() { r.sweep(); close(swept) }()
+	select {
+	case <-swept:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the sweep waits for a step that has stopped for good")
 	}
 }
 

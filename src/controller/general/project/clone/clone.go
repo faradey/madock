@@ -90,25 +90,53 @@ type rollback struct {
 	storage func() error
 	// link is the clone's directory once linkCode is about to turn it into a
 	// link to the code in the engine's storage; linkMode is the mode of the
-	// directory it replaced. See noteLink.
+	// directory it replaced. See linkCode.
 	link     string
 	linkMode os.FileMode
 }
 
-// noteLink records the clone's directory before linkCode replaces it with a
-// link to the code in the engine's storage. A directory this run created goes
-// with path; one that was there before is somebody's, and the undo puts it
-// back empty instead of leaving a link into storage it has just removed —
-// the next clone of that name was refused with "is a symlink to …, which does
-// not exist" (found 2026-12-11 by the zfs clone undo e2e test).
-func (r *rollback) noteLink(dir string) {
-	info, err := os.Lstat(dir)
+// park stops Execute's goroutine for good: the signal's goroutine, which holds
+// the exit, ends the process. Replaced in tests.
+var park = func() { logger.Exit(1) }
+
+// step makes one thing the undo takes back, as one move with the note of it:
+// the undo sees either both or neither. Once the undo has run, step makes
+// nothing and stops Execute instead.
+//
+// Execute used to take the lock only for the note. A signal's undo holds that
+// lock, and so does its sweep right after it, so Execute waited there and came
+// through when both were done — with nothing left to take away what it made
+// next. Measured 2026-12-22 on zfs: of 18 clones ended within 80 ms of their
+// dataset appearing, 15 left the clone's directory as a link into the dataset
+// that was gone, and the next clone of that name was refused with "is a
+// symlink to …, which does not exist".
+//
+// do must return its failure and not end in Fatal: Fatal runs the undo on this
+// goroutine, and the undo wants the lock step holds.
+func (r *rollback) step(do func() error) error {
 	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.link = dir
-	if err == nil && info.IsDir() {
-		r.linkMode = info.Mode().Perm()
+	if r.done {
+		// Not under the lock: the sweep still needs it.
+		r.mu.Unlock()
+		park()
+		return nil
 	}
+	defer r.mu.Unlock()
+	return do()
+}
+
+// linkCode replaces the clone's directory with a link to the code in the
+// engine's storage; see the function of that name. A directory this run created
+// goes with path; one that was there before is somebody's, and the undo puts it
+// back empty instead of leaving a link into storage it has just removed.
+func (r *rollback) linkCode(dir, codeDir string) error {
+	return r.step(func() error {
+		r.link = dir
+		if info, err := os.Lstat(dir); err == nil && info.IsDir() {
+			r.linkMode = info.Mode().Perm()
+		}
+		return linkCode(dir, codeDir)
+	})
 }
 
 // unlink takes the link back out and, for a directory that was there before
@@ -149,9 +177,12 @@ func (r *rollback) armStorage(e any, clone snapshotengine.Project) {
 	if err != nil || held {
 		return
 	}
-	r.mu.Lock()
-	r.storage = func() error { return d.DiscardClone(clone) }
-	r.mu.Unlock()
+	// A step, though nothing is made yet: once the undo has run, the engine
+	// must not start.
+	_ = r.step(func() error {
+		r.storage = func() error { return d.DiscardClone(clone) }
+		return nil
+	})
 }
 
 // keep says the clone is made and nothing is to be undone. False when the undo
@@ -423,8 +454,7 @@ func Execute() {
 	}
 	if codeEngine != nil {
 		if dir := snapshotengine.CodeDirOf(codeEngine, clone); dir != "" {
-			undo.noteLink(clonePath)
-			if err := linkCode(clonePath, dir); err != nil {
+			if err := undo.linkCode(clonePath, dir); err != nil {
 				refuse(w, err.Error())
 			}
 		}
