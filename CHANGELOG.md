@@ -1,3 +1,15 @@
+**v4.8.1**
+
+Fixed:
+- **An interrupted `project:clone` could leave the clone's directory as a link to code that was gone, and the next clone of that name was refused** with "is a symlink to …, which does not exist". It concerns clones whose snapshot engine keeps the code; a clone made from archives has no such link. A signal's undo runs beside the command. The command waited for the undo to finish and then made the link, with nothing left to take it away. Once the undo has run, the command makes nothing more, and an engine does not start on a clone already taken back. Measured on zfs with SIGTERM within 0.3 s of the clone's dataset appearing: 15 of 60 clones left the link before, 0 of 60 after. A link left earlier has to be removed by hand.
+
+Changed:
+- **The documentation reads as one route, from the first command to the reference.** `docs/` has an index in reading order, with new pages on how madock works, installation, the first project and troubleshooting. Every page links back and on. Commands and settings that the pages had wrong are corrected.
+
+Tests, proven by breaking the code:
+- `TestNoLinkIsMadeOnceTheUndoHasRun`, `TestTheEngineDoesNotStartOnceTheUndoHasRun` and `TestAStoppedStepDoesNotHoldUpTheSweep` fail when a step goes on after the undo, when the link or the engine is outside a step, and when a stopped step keeps the lock.
+- `src/controller/all/docs_test.go` fails on a dead link or heading, a command that does not exist, and a page outside the route.
+
 **v4.8.0**
 
 Upgrading:
