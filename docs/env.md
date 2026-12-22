@@ -1,48 +1,44 @@
-# Environment Variables
+# Environment variables
 
-Madock supports several environment variables that allow you to customize command behavior without modifying configuration files.
+A few variables change how one madock command runs, without touching any setting. They are for scripts and CI, and for the rare moment when you need
+another user or another container once.
 
-## Available Variables
+| Variable | What it changes | Without it | For example |
+|---|---|---|---|
+| `MADOCK_TTY_ENABLED` | whether the command gets a terminal | `1` | `0` in CI |
+| `MADOCK_USER` | the user inside the container | `www-data` | `root` |
+| `MADOCK_SERVICE_NAME` | the container the command runs in | the project's main one | `db`, `nginx`, `nodejs` |
+| `MADOCK_WORKDIR` | the directory it starts in | `/var/www/html` | `/var/www/html/app` |
 
-| Variable | Description | Default | Example |
-|----------|-------------|---------|---------|
-| `MADOCK_SERVICE_NAME` | Override the target container for command execution | `php` | `db`, `nginx`, `node` |
-| `MADOCK_USER` | Override the user inside the container | `www-data` | `root` |
-| `MADOCK_WORKDIR` | Override the working directory inside the container | `/var/www/html` | `/var/www/html/app` |
-| `MADOCK_TTY_ENABLED` | Enable/disable TTY mode (useful for CI/CD pipelines) | `1` | `0` or `1` |
+## In CI
 
-## Usage Examples
+A pipeline has no terminal, and a command that expects one fails. Turn it off:
 
-### Disable TTY for CI/CD pipelines
-```bash
-MADOCK_TTY_ENABLED="0" madock cli ls
-```
-
-### Run command as root user
-```bash
-MADOCK_USER="root" madock cli whoami
-```
-
-### Execute command in a different container
-```bash
-MADOCK_SERVICE_NAME="db" madock bash
-```
-
-### Combine multiple variables
-```bash
-MADOCK_USER="root" MADOCK_TTY_ENABLED="0" madock cli "php bin/magento setup:upgrade"
-```
-
-## Use Cases
-
-### CI/CD Integration
-When running Madock commands in non-interactive environments (GitHub Actions, GitLab CI, Jenkins), disable TTY:
 ```bash
 MADOCK_TTY_ENABLED="0" madock composer install --no-interaction
 ```
 
-### Debugging with root access
-When you need root privileges to debug permission issues:
+For the output side of the same job see [JSON output](json_output.md) and [quiet mode](quiet_mode.md).
+
+## As root, once
+
 ```bash
-MADOCK_USER="root" madock bash
+MADOCK_USER="root" madock cli whoami
 ```
+
+Files that root creates in the project belong to root, and the application may then fail to change them.
+[Permission denied](troubleshooting.md#permission-denied) shows how to put that right.
+
+## In another container
+
+```bash
+MADOCK_SERVICE_NAME="db" madock bash
+```
+
+`madock bash --service db` and `madock cli --service db <command>` do the same and read better when you type them by hand.
+
+---
+
+**Back:** [Clone a project](project_clone.md) · **Next:** [JSON output](json_output.md)
+
+**Related:** [Quiet mode](quiet_mode.md) · [Commands](commands.md) · [All pages](README.md)

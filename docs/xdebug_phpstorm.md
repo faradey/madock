@@ -1,29 +1,52 @@
-# PHPStorm + Xdebug Setup
+# Xdebug with PhpStorm
 
-## Enable Xdebug
+A debugger stops your code on a line you choose and shows every variable there. madock installs Xdebug into the project's PHP; you tell
+PhpStorm to listen for it. The IDE part is done once per project.
 
-Xdebug needs to be enabled inside the `phpfpm` container.
+## 1. Turn Xdebug on
 
-```
+```bash
 madock debug:enable
 ```
 
-## PHPStorm configuration
+It rebuilds the PHP container with Xdebug in it. PHP is slower while it is on, so turn it off when you are done:
+`madock debug:disable`.
 
-1. `PHPStorm > Preferences > PHP > Debug`
-    * Debug Ports: 9001 and 9003
+## 2. Tell PhpStorm where the code is
 
-2. `PHPStorm > Preferences > PHP > Servers`
+1. **Settings → PHP → Debug**: the Xdebug port list contains `9003`.
+2. **Settings → PHP → Servers**: add a server.
+   - **Name** and **Host**: the project's host name, `shop.test`.
+   - **Port**: `443`. **Debugger**: Xdebug.
+   - Turn on **Use path mappings** and map the project directory to `/var/www/html`.
 
-    * Name: `[your-domain].[xxx]` (for example world.test)
-    * Port: 80
-    * Mapping: `/Users/<username>/Sites/<project> -> /var/www/html`
+The mapping matters most. Without it PhpStorm receives the connection but does not know which of your files the container is talking about.
 
-3. Start Listening for PHP Debug connections
+## 3. Stop on a line
 
-   **NOTE**: Be sure to activate that only after setting the right debug port. Changes in Debug port are ignored once the listener has started.
+1. Turn on **Start Listening for PHP Debug Connections**, the telephone icon.
+2. Click beside a line number to set a breakpoint.
+3. Open the page. Xdebug connects on every request, so no browser extension is needed.
 
-4. If you are using profiling, you can find the profile files in the <project>/var folder
-	
-	
-	
+A console command stops as well: `madock m cache:flush` with a breakpoint in its code.
+
+## If it does not stop
+
+- The listener was started before the port was changed: switch it off and on.
+- `madock status` says whether the debugger is enabled.
+- The IDE key is `PHPSTORM`, the setting `php/xdebug/ide_key`, if your IDE filters by it.
+
+## Find what is slow
+
+```bash
+madock debug:profile:enable
+```
+
+Now every request writes a `cachegrind.out.*` file into the project's `var/` directory. Create `var/` if there is none. Open the file
+with **Tools → Analyze Xdebug Profiler Snapshot**. These files grow quickly: `madock debug:profile:disable` when you have what you need.
+
+---
+
+**Back:** [Media files](media.md) · **Next:** [Xdebug with VS Code](xdebug_vscode.md)
+
+**Related:** [Commands](commands.md#debugenable) · [PHP settings](config_reference.md#php) · [Daily workflow](workflow.md) · [All pages](README.md)

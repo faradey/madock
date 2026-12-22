@@ -1,6 +1,8 @@
-# HMR / file watching on macOS
+# File watching on macOS
 
-This page applies to **any** madock project — Magento, Medusa, Shopware, custom Node/Python/Go/Ruby — running on macOS hosts. On Linux the issue does not exist; the env vars below are no-ops there.
+You save a file, and the dev server in the container does not notice. On a Mac this is common, it is not your project's fault, and one environment variable
+usually fixes it. The page applies to **any** madock project on macOS: Magento, Medusa, Shopware, custom Node, Python, Go or Ruby. On Linux the problem does
+not exist.
 
 ## The problem
 
@@ -37,9 +39,9 @@ Each tool reads its own env var or config key:
 
 madock containers read environment from the `environment:` section of the relevant compose snippet. Three places to set them, in order of preference:
 
-1. **Project-local `docker-compose.override.yml`** — best for one-off project tweaks. Create `<project>/.madock/docker/snippets/docker-compose/<service>.yml` or add an override compose file. See [customizations.md](customizations.md) for path resolution.
-2. **Project config (`config.xml`)** — for env values consumed by snippets via `{{{...}}}` placeholders. Useful when you maintain a fork of the snippet.
-3. **`package.json` scripts** — works without touching docker. Example: `"dev": "WATCHPACK_POLLING=true next dev"`.
+1. **`package.json` scripts** — works without touching Docker. Example: `"dev": "WATCHPACK_POLLING=true next dev"`.
+2. **A Compose override** — a few lines of `environment:` for the service, kept in the project. See [Docker Compose override](docker_compose_override.md).
+3. **Your own copy of the service's snippet** — when you already maintain one. See [Customizing Docker files](customizations.md).
 
 The bundled Medusa storefront container already sets `WATCHPACK_POLLING` and `CHOKIDAR_USEPOLLING` in its snippet — out of the box HMR works on macOS for the storefront.
 
@@ -53,20 +55,25 @@ For the backend (`nodejs` service running `medusa develop`, or a custom Node pro
 }
 ```
 
-Or extend the snippet through an override.
-
 ## Verifying
 
-Run inside the container:
+If you set the variable for the service, open a shell in it and look:
 
 ```bash
-docker exec -it <container> sh -c 'env | grep -E "POLLING|USEPOLLING"'
+madock bash --service nodejs
+env | grep POLLING
 ```
 
-Then edit a watched source file on the host and watch the container logs — the build should re-run within ~1s.
+Then edit a watched source file on the host and follow the log with `madock logs nodejs`: the build should run again within about a second.
 
-If polling is on and HMR still doesn't fire, check that the file you edit is actually inside the bind mount (`docker exec <container> ls -la /path/to/file` should show the new mtime).
+If polling is on and still nothing happens, check that the container sees your edit at all: `ls -la <file>` in the same shell should show the new time.
 
 ## Why not just use `:delegated`?
 
 The `consistent` / `cached` / `delegated` flags control **consistency direction** (host vs. container as authority for write conflicts), not event forwarding. None of them turns inotify back on. The bundled snippets use `:cached` because source code is host-authoritative and Linux read-path is faster that way, but `:delegated` would not improve HMR.
+
+---
+
+**Back:** [LiveReload](livereload.md) · **Next:** [Database](database.md)
+
+**Related:** [Troubleshooting](troubleshooting.md) · [Docker Compose override](docker_compose_override.md) · [Medusa](medusa.md) · [All pages](README.md)

@@ -1,6 +1,7 @@
 # PrestaShop
 
-This guide covers working with PrestaShop projects in madock.
+PrestaShop runs on the ordinary PHP stack of madock, so there is little to learn: one command for its console, and a few habits about caches and file
+permissions. The steps below take a shop you already have; for its database see [Bring an existing project](deployment-guide.md).
 
 ## Quick Start
 
@@ -131,14 +132,14 @@ madock ps module:install module_name
 
 ### Database Connection
 
-Ensure database settings in `app/config/parameters.php`:
+Ensure database settings in `app/config/parameters.php`. These are madock's defaults; `madock db:info` prints the project's own:
 
 ```php
 'database_host' => 'db',
 'database_port' => '3306',
-'database_name' => 'magento',
-'database_user' => 'magento',
-'database_password' => 'magento',
+'database_name' => 'db',
+'database_user' => 'db',
+'database_password' => 'db',
 ```
 
 ### Redis Configuration
@@ -201,3 +202,9 @@ madock service:enable elasticsearch
 madock service:enable phpmyadmin
 madock service:enable xdebug
 ```
+
+---
+
+**Back:** [Bring an existing project](deployment-guide.md) · **Next:** [Daily workflow](workflow.md)
+
+**Related:** [Database](database.md) · [Xdebug with PhpStorm](xdebug_phpstorm.md) · [Commands](commands.md#other-platforms) · [All pages](README.md)

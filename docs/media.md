@@ -1,38 +1,35 @@
-# Media Synchronization
+# Media files
 
-With `madock` you can sync media files between your dev site and your local site.
+With the database from the server come links to thousands of product images that your machine does not have.
+`remote:sync:media` downloads them.
 
-## Configuration
+**You need** the server described in the project's settings: [Remote server over SSH](ssh_example.md).
 
-For synchronization, you must specify the SSH connection data in the project settings file:
-- `madock/projects/{project_name}/config.xml` or
-- `{project_root}/.madock/config.xml`
-
-See [SSH configuration examples](./ssh_example.md) for details.
-
-## Commands
-
-Sync all media files:
-```
+```bash
 madock remote:sync:media
 ```
 
-Sync only images with compression (reduces file size to ~30% of original):
-```
+It copies the `media` directory of the web root, `pub/media` on Magento, into the same place in your project. On a large shop that takes long. Images only, compressed to about a third of their
+size, are usually enough for development:
+
+```bash
 madock remote:sync:media --images-only --compress
 ```
 
-### Available options
+| Option | Short | What it does |
+|---|---|---|
+| `--images-only` | `-i` | Images only: no PDFs, no videos |
+| `--compress` | `-c` | Lossy compression, about 30% of the original size |
+| `--ssh-type <type>` | `-s` | Another server: the settings block `ssh_<type>` |
 
-| Option | Short | Description |
-|--------|-------|-------------|
-| `--images-only` | `-i` | Synchronize images only |
-| `--compress` | `-c` | Apply lossy compression to images |
-| `--ssh-type` | `-s` | SSH type (dev, stage, prod) |
+From the dev server, for example:
 
-## Example
-
-Sync images from dev environment:
-```
+```bash
 madock remote:sync:media --images-only --ssh-type dev
 ```
+
+---
+
+**Back:** [Remote server over SSH](ssh_example.md) · **Next:** [Xdebug with PhpStorm](xdebug_phpstorm.md)
+
+**Related:** [Database](database.md) · [Commands](commands.md#remotesyncmedia) · [All pages](README.md)

@@ -1,10 +1,20 @@
-With `madock` you can use MFTF tests.
+# MFTF: Magento's browser tests
 
-Enable MFTF tests for the project.
-```
+The Magento Functional Testing Framework drives a real browser through the shop and the admin. madock adds what it needs, a Chrome in a container of its
+own, and the command to run it.
+
+**You need** a [Magento 2](magento.md) project that opens in the browser, and an admin user.
+
+## 1. Turn it on
+
+```bash
 madock service:enable mftf
 ```
-Set up the dev/tests/acceptance/.env file
+
+## 2. Describe the shop
+
+Two files in `dev/tests/acceptance/`. The first is `.env`:
+
 ```
 MAGENTO_BASE_URL=https://my.site.test/
 MAGENTO_BACKEND_NAME=admin
@@ -22,32 +32,37 @@ SELENIUM_PROTOCOL=http
 SELENIUM_PATH=/
 ```
 
-Set up the dev/tests/acceptance/.credentials file (only required parameters are indicated here, you can add or uncomment the rest as needed)
+`SELENIUM_HOST=selenium` is the browser's container; the address, the backend name and the login are your shop's.
+
+The second is `.credentials`. These two are required, add others as your tests need them:
+
 ```
 magento/tfa/OTP_SHARED_SECRET=MFZWIZTHNBVGW3D2
 magento/MAGENTO_ADMIN_PASSWORD=admin123
 ```
 
-Init MFTF configuration
-```
+Then let madock prepare Magento for the tests:
+
+```bash
 madock mftf:init
 ```
 
-Generate MFTF tests
-```
-madock mftf generate:tests 
-```
+## 3. Generate and run
 
-Run MFTF test by name(s)
-```
+```bash
+madock mftf generate:tests
 madock mftf run:test AdminLoginSuccessfulTest StorefrontPersistedCustomerLoginTest -r
-```
-or run for group
-```
 madock mftf run:group product -r
 ```
 
-(Optional) To see what is happening inside the container, head to
+To watch the browser while a test runs, open:
+
 ```
 https://my.site.test/mftf-selenium/?autoconnect=1&resize=scale&password=secret
 ```
+
+---
+
+**Back:** [Store scopes](store_scopes.md) · **Next:** [Daily workflow](workflow.md)
+
+**Related:** [Magento 2](magento.md) · [Commands](commands.md#mftf) · [All pages](README.md)

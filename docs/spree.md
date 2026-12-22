@@ -1,15 +1,15 @@
 # Spree Commerce
 
-madock runs Spree Commerce projects locally inside Docker: Rails admin backend, PostgreSQL, Redis, optional Sidekiq worker, plus an auto-provisioned Next.js storefront container.
+madock runs Spree Commerce projects locally inside Docker: Rails admin backend, PostgreSQL, Redis, optional Sidekiq worker, plus an auto-provisioned Next.js storefront container. One command takes you from an empty directory to a working store with demo products. `<host>` on this page is the host name you gave at `setup`.
 
 ## Quick start
 
 ```bash
 # In an empty directory or your existing Spree project root
-madock setup -d -i -s --platform spree
+madock setup -d -i --platform spree
 ```
 
-`-d` downloads `spree/spree_starter` + `spree/storefront`, `-i` runs the install pipeline end-to-end, `-s` starts containers. The setup wizard offers presets (5.x Latest, 4.x Stable) and writes a `config.xml` with sane defaults. You can skip the wizard with `--preset`:
+`-d` downloads `spree/spree_starter` + `spree/storefront`, `-i` runs the install pipeline end-to-end; the containers are started on the way. The setup wizard offers presets (5.x Latest, 4.x Stable) and writes a `config.xml` with sane defaults. You can skip the wizard with `--preset`:
 
 ```bash
 madock setup --platform spree --preset 5         # Spree 5.x with Ruby 4.0, PostgreSQL 16, Redis 7.2 (Rails 8)
@@ -86,7 +86,7 @@ DNS for both upstreams resolves lazily through Docker's embedded resolver (`127.
 
 madock allocates host ports dynamically (starting from `17000`) to avoid collisions between projects. Run `madock info` or `madock info:ports` to see the current allocation.
 
-* **Backend (`ruby`)** — only reachable via the project's nginx host (`https://loc.<project>.com`). No direct host port to avoid conflicts. The nginx upstream is configured to hit `ruby:3000`.
+* **Backend (`ruby`)** — only reachable via the project's nginx host (`https://<host>`). No direct host port to avoid conflicts. The nginx upstream is configured to hit `ruby:3000`.
 * **Storefront** — `http://localhost:<port/storefront>` direct, or via the project nginx host at `/`. The container listens on `3001` internally.
 * **PostgreSQL** — `localhost:<port/db>` for tools like psql/DBeaver.
 
@@ -98,7 +98,7 @@ Runs `spree/storefront` (Next.js 16, TypeScript) in dev mode. Cloned automatical
 
 * `SPREE_API_URL=http://ruby:3000` — server-side (SSR) calls inside the docker network.
 * `SPREE_PUBLISHABLE_KEY=pk_…` — extracted from the `Spree::ApiKey` row seeded by `spree_sample:load`.
-* `NEXT_PUBLIC_SITE_URL=https://loc.<project>.com` — used for SEO meta tags, Open Graph URLs, canonical links.
+* `NEXT_PUBLIC_SITE_URL=https://<host>` — used for SEO meta tags, Open Graph URLs, canonical links.
 * `NEXT_PUBLIC_DEFAULT_COUNTRY=us` (override via `spree/storefront/country`).
 * `NEXT_PUBLIC_DEFAULT_LOCALE=en` (override via `spree/storefront/locale`).
 * `NEXT_PUBLIC_STORE_NAME="Spree Store"` (override via `spree/storefront/store_name`).
@@ -168,6 +168,12 @@ Spree storefront's `@inquirer/confirm` transitive dep needs Node 22.13+. The ima
 
 * Run `madock spree db:migrate` after pulling new Spree releases or adding gems — keeps schema in sync.
 * Use `madock bash` to enter the backend container as the `ruby` user (workdir `/var/www/html`).
-* Admin URL: `https://loc.<project>.com/admin` (login: `admin@example.com` / `spree123`).
-* Storefront URL: `https://loc.<project>.com/` — middleware redirects to `/us/en` by default.
-* Health check: `https://loc.<project>.com/up` (Rails 8 built-in probe).
+* Admin URL: `https://<host>/admin` (login: `admin@example.com` / `spree123`).
+* Storefront URL: `https://<host>/` — middleware redirects to `/us/en` by default.
+* Health check: `https://<host>/up` (Rails 8 built-in probe).
+
+---
+
+**Back:** [Bring an existing project](deployment-guide.md) · **Next:** [Daily workflow](workflow.md)
+
+**Related:** [File watching on macOS](macos-hmr.md) · [Database](database.md) · [Commands](commands.md#other-platforms) · [All pages](README.md)

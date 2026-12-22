@@ -1,9 +1,16 @@
-**Clone project**
+# Clone a project
 
-To clone the existing project execute the command:
+A clone is a second project beside the first, with a copy of its code and its database and with a host name of its own. Use it to try an upgrade while the
+original keeps working, or to compare the two side by side.
+
+Run it in the project you want to copy:
+
+```bash
+madock project:clone --name=shop-copy --domain-suffix=-copy
 ```
-madock project:clone --name={project_name} --domain-suffix=-copy
-```
+
+Then add the new name to `/etc/hosts`, `127.0.0.1 shop-copy.test`, and change the address the application keeps in its own database, as in
+[Bring an existing project](deployment-guide.md#6-the-new-address).
 
 `--domain-suffix` is inserted before the last dot of every host of the clone, so
 `shop.test` becomes `shop-copy.test` and the two projects do not collide. The
@@ -65,3 +72,9 @@ space, a project managed by deployer, a `--from` snapshot that does not exist, a
 stdout, with the progress on stderr; a failure is `{"success": false, "error":
 "…"}` carrying docker's message, and the half-made clone is removed. See
 [JSON output](json_output.md).
+
+---
+
+**Back:** [Snapshots](snapshot.md) · **Next:** [Environment variables](env.md)
+
+**Related:** [Scopes](scopes.md#a-scope-or-a-clone) · [Isolation](isolation.md) · [Commands](commands.md#projectclone) · [All pages](README.md)

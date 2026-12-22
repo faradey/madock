@@ -1,6 +1,7 @@
 # Shopify
 
-madock can scaffold a Shopify project from any of four SDK/framework presets, each backed by a different container stack:
+"A Shopify project" can mean a storefront, an app for the App Store or a script that talks to the API, and each needs different containers. So you begin by
+choosing one of four presets; madock downloads the starter code and builds what it needs. `<host>` on this page is the host name you gave at `setup`.
 
 | Preset            | Language    | Use case                                           | Stack                          |
 |-------------------|-------------|----------------------------------------------------|--------------------------------|
@@ -11,14 +12,14 @@ madock can scaffold a Shopify project from any of four SDK/framework presets, ea
 
 ## Quick start
 
-Pick the preset and let madock scaffold + boot containers in one shot:
+One command downloads the code (`-d`), starts the containers and installs the dependencies (`-i`):
 
 ```bash
 # In an empty project directory
-madock setup -d -i -s --platform shopify --preset hydrogen          # Node storefront
-madock setup -d -i -s --platform shopify --preset app-remix         # Node embedded app
-madock setup -d -i -s --platform shopify --preset api-php           # PHP backend SDK
-madock setup -d -i -s --platform shopify --preset laravel-shopify   # PHP/Laravel app
+madock setup -d -i --platform shopify --preset hydrogen          # Node storefront
+madock setup -d -i --platform shopify --preset app-remix         # Node embedded app
+madock setup -d -i --platform shopify --preset api-php           # PHP backend SDK
+madock setup -d -i --platform shopify --preset laravel-shopify   # PHP/Laravel app
 ```
 
 Without `--preset` the setup wizard pops a picker. Aliases work too: `--preset node`, `--preset storefront` → hydrogen; `--preset app`, `--preset remix` → app-remix; `--preset php`, `--preset api` → api-php; `--preset laravel` → laravel-shopify.
@@ -40,7 +41,7 @@ PUBLIC_STOREFRONT_API_TOKEN=...
 SESSION_SECRET=...
 ```
 
-Open `https://loc.<project>.com` — Hydrogen serves the storefront via the nodejs container on port 3000.
+Open `https://<host>` — Hydrogen serves the storefront via the nodejs container on port 3000.
 
 ### `app-remix` — Embedded Shopify App
 
@@ -68,7 +69,7 @@ Context::initialize(
     apiKey: getenv('SHOPIFY_API_KEY'),
     apiSecretKey: getenv('SHOPIFY_API_SECRET'),
     scopes: ['read_products'],
-    hostName: 'loc.<project>.com',
+    hostName: '<host>',
     sessionStorage: new FileSessionStorage(),
     apiVersion: '2024-10',
 );
@@ -121,7 +122,7 @@ Hydrogen wraps Vite via the Oxygen plugin and overrides the `server` config. mad
 export default defineConfig({
   server: {
     host: true,
-    allowedHosts: ['loc.<project>.com', '.test'],
+    allowedHosts: ['<host>', '.test'],
   },
   plugins: [hydrogen(), oxygen(), reactRouter()],
   // ...
@@ -153,3 +154,9 @@ Older madock versions used the `shopify/shopify-app-template-php` Laravel templa
 
 * `madock bash` enters the main service container as the project user (`node` for hydrogen/app-remix, `www-data` for api-php/laravel-shopify).
 * For Hydrogen + Remix: don't run `npm install` on the host (host Node may differ from container Node 22) — always inside `madock bash`.
+
+---
+
+**Back:** [Bring an existing project](deployment-guide.md) · **Next:** [Daily workflow](workflow.md)
+
+**Related:** [File watching on macOS](macos-hmr.md) · [Database](database.md) · [Commands](commands.md#other-platforms) · [All pages](README.md)

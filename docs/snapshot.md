@@ -1,13 +1,14 @@
 # Snapshots
 
-Snapshots allow you to quickly save and restore the complete state of your project, including database and files.
+A snapshot is the whole project at one moment, the database and the files together. Take one before an upgrade, an import or a clean-up you are not sure
+about; if it goes wrong, one command brings everything back.
 
-## Use Cases
+```bash
+madock snapshot:create --name=before-upgrade
+madock snapshot:restore --name=before-upgrade
+```
 
-- **Before major updates**: Create a snapshot before upgrading Magento, Shopware, or other platforms
-- **Testing**: Save state before testing destructive operations
-- **Quick rollback**: Restore to a known working state after failures
-- **Environment cloning**: Duplicate project state for testing
+**Restoring replaces what is there now**, the code included. Commit or copy away the work you want to keep.
 
 ## Commands
 
@@ -65,7 +66,7 @@ all).
 madock project:clone --name=shop-demo --domain-suffix=-demo --from=golden
 ```
 
-See [project_clone.md](project_clone.md).
+See [Clone a project](project_clone.md).
 
 ### JSON
 
@@ -139,7 +140,7 @@ restoring it leaves the configuration as it is.
 Snapshots are stored next to the madock installation, under the project's
 backup directory:
 ```
-{madock_dir}/projects/{project_name}/backup/snapshot/{snapshot_name}/
+<installation>/projects/<project>/backup/snapshot/<snapshot>/
 ```
 
 Each snapshot is a directory holding `db.tar.gz`, `files.tar.gz` and, when the
@@ -181,3 +182,9 @@ snapshots when no longer needed.
 files, so no `composer install` is needed unless the restored state predates a
 dependency change. Clearing the platform cache (`madock m cache:clean`) is worth
 doing when the restored state is much older than the code.
+
+---
+
+**Back:** [Isolation](isolation.md) · **Next:** [Clone a project](project_clone.md)
+
+**Related:** [Database](database.md) · [Commands](commands.md#snapshots) · [JSON output](json_output.md) · [All pages](README.md)

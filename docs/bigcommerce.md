@@ -1,6 +1,7 @@
 # BigCommerce
 
-madock can scaffold a BigCommerce project from any of four SDK/framework presets, each backed by a different container stack:
+A headless storefront, a theme, an app and an API script need different containers. So you begin by choosing one of four presets; madock downloads the
+starter code and builds what it needs. `<host>` on this page is the host name you gave at `setup`.
 
 | Preset      | Language    | Use case                                                  | Stack                              |
 |-------------|-------------|-----------------------------------------------------------|------------------------------------|
@@ -11,12 +12,14 @@ madock can scaffold a BigCommerce project from any of four SDK/framework presets
 
 ## Quick start
 
+One command downloads the code (`-d`), starts the containers and installs the dependencies (`-i`):
+
 ```bash
 # In an empty project directory
-madock setup -d -i -s --platform bigcommerce --preset catalyst     # Next.js storefront
-madock setup -d -i -s --platform bigcommerce --preset stencil      # Cornerstone theme dev
-madock setup -d -i -s --platform bigcommerce --preset api-php      # PHP backend SDK
-madock setup -d -i -s --platform bigcommerce --preset app-node     # Node embedded app
+madock setup -d -i --platform bigcommerce --preset catalyst     # Next.js storefront
+madock setup -d -i --platform bigcommerce --preset stencil      # Cornerstone theme dev
+madock setup -d -i --platform bigcommerce --preset api-php      # PHP backend SDK
+madock setup -d -i --platform bigcommerce --preset app-node     # Node embedded app
 ```
 
 Without `--preset` the setup wizard pops a picker. Aliases work: `--preset next` / `--preset storefront` → catalyst; `--preset theme` → stencil; `--preset php` / `--preset api` → api-php; `--preset app` / `--preset node` → app-node.
@@ -43,7 +46,7 @@ madock bash
 npm run dev:catalyst
 ```
 
-Open `https://loc.<project>.com` — turbo runs Next.js dev for `core/` only on port 3000, nginx proxies through.
+Open `https://<host>` — turbo runs Next.js dev for `core/` only on port 3000, nginx proxies through.
 
 ### `stencil` — Cornerstone theme dev
 
@@ -126,3 +129,9 @@ The Node app expects BigCommerce Developer credentials. Create a draft app at ht
 * `madock bash` enters the main service container as the project user (`node` for catalyst/stencil/app-node, `www-data` for api-php).
 * Catalyst monorepo workspaces require pnpm — madock pre-installs it globally in the nodejs image so the entrypoint's `pnpm dev` works after restart.
 * For pure backend work without a storefront, pick `api-php` — it's the lightest preset (PHP + MariaDB + Redis, no node monorepo overhead).
+
+---
+
+**Back:** [Bring an existing project](deployment-guide.md) · **Next:** [Daily workflow](workflow.md)
+
+**Related:** [File watching on macOS](macos-hmr.md) · [Database](database.md) · [Commands](commands.md#other-platforms) · [All pages](README.md)

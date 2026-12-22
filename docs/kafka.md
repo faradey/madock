@@ -218,3 +218,9 @@ first, or a new project.
 - One broker. Nothing that needs a quorum of brokers — replication, `min.insync.replicas` above 1, partition reassignment — can be tried here.
 - No authentication or TLS. Anything that can reach the host port can read and write every topic. Keep `ports/publish` off on a machine that others can reach, or use [isolation](isolation.md).
 - No Schema Registry and no Kafka Connect.
+
+---
+
+**Back:** [Memcached](memcached.md) · **Next:** [Image packages](image_packages.md)
+
+**Related:** [Workers](workers.md) · [Custom platform](deployment-guide.md#custom-platform) · [Kafka settings](config_reference.md) · [All pages](README.md)

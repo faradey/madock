@@ -1,16 +1,23 @@
-# MCP Server (AI Integration)
+# MCP server
 
-madock includes a built-in [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server that allows AI assistants to interact with your development environment directly.
+If an AI assistant already helps you with the code, it can look after the environment too: see whether the containers run, read a log, change the PHP
+version, import a dump. `madock mcp` gives it madock's commands as tools, over [MCP](https://modelcontextprotocol.io), the protocol Claude Code, Cursor,
+VS Code and others share. You need a madock project that already starts and one of those assistants.
 
-## What is MCP?
-
-MCP is an open standard that allows AI assistants (Claude Code, Cursor, VS Code Copilot, etc.) to use external tools. With `madock mcp`, an AI assistant can check container status, change configuration, run Magento/Composer commands, import databases, and more — all without you typing commands manually.
+The assistant then acts with your rights, and some tools change data: `madock_db_import` and `madock_db_execute` write to the project's database. Keep the
+assistant's own confirmation switched on for those.
 
 ## Setup
 
 ### Claude Code
 
-Add to `~/.claude/settings.json` (global) or `.claude/settings.json` (per-project):
+For every project on the machine:
+
+```bash
+claude mcp add --scope user madock -- madock mcp
+```
+
+For one project, shared with the team, put this in `.mcp.json` in the project's root:
 
 ```json
 {
@@ -147,4 +154,8 @@ Once configured, you can ask your AI assistant things like:
 - "Sync the database from production"
 - "Add a new scope for the B2B store"
 
-The AI assistant will use the appropriate madock tools to execute these operations.
+---
+
+**Back:** [Quiet mode](quiet_mode.md) · **Next:** [AI assistants in a project](ai_assistants.md)
+
+**Related:** [JSON output](json_output.md) · [Commands](commands.md) · [Snapshots](snapshot.md) · [All pages](README.md)

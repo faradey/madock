@@ -81,7 +81,7 @@ madock setup [--json] [--quiet] [--verbose] [--download] [--install] [--sample-d
 | `--nodejs NODEJS` | Node.js version |
 | `--yarn YARN` | Yarn version |
 
-More: [workflow.md](workflow.md)
+More: [Your first project](first_project.md), [Bring an existing project](deployment-guide.md)
 
 ### `setup:env`
 
@@ -1218,3 +1218,9 @@ More: [mcp.md](mcp.md)
 
 A project can add commands of its own under `custom_commands` in its configuration — an alias and the
 command it stands for. See [Custom commands](custom_commands.md).
+
+---
+
+**Back:** [Troubleshooting](troubleshooting.md) · **Next:** [Configuration reference](config_reference.md)
+
+**Related:** [Daily workflow](workflow.md) · [JSON output](json_output.md) · [Quiet mode](quiet_mode.md) · [All pages](README.md)

@@ -1,6 +1,9 @@
 # Cron
 
-Madock provides built-in cron support for running scheduled tasks — commands that start, do their work and exit.
+Shops do half of their work on a schedule: indexes, mails, prices. On your machine that is off until you ask for it, so a project you are not
+testing does not keep the processor busy. This page turns it on, adds jobs of your own, and shows how to tell that it really runs.
+
+Cron is for commands that start, do their work and exit.
 
 For a process that has to **stay** running — a queue worker, a message consumer — see [Workers](workers.md). Scheduling `queue:work` from cron is the usual way to end up with several of them at once, each waiting on the next.
 
@@ -195,4 +198,10 @@ madock cli "php bin/magento cron:install"
 | Shopware | ✅ Full support |
 | PrestaShop | ✅ Full support |
 | Shopify | ✅ Full support |
-| Custom PHP | ✅ Configurable |
+| Any other | ✅ The jobs you configure |
+
+---
+
+**Back:** [Custom commands](custom_commands.md) · **Next:** [Workers](workers.md)
+
+**Related:** [Commands](commands.md#cron-and-debugging) · [Project configuration](config.md) · [Troubleshooting](troubleshooting.md) · [All pages](README.md)

@@ -1,15 +1,15 @@
 # Medusa.js
 
-madock runs Medusa.js commerce projects locally inside Docker: Node.js backend, PostgreSQL, Redis, optional Meilisearch, plus an auto-provisioned Next.js storefront container.
+madock runs Medusa.js commerce projects locally inside Docker: Node.js backend, PostgreSQL, Redis, optional Meilisearch, plus an auto-provisioned Next.js storefront container. One command takes you from an empty directory to a working store with demo products. `<host>` on this page is the host name you gave at `setup`.
 
 ## Quick start
 
 ```bash
 # In an empty directory or your existing Medusa project root
-madock setup -d -i -s --platform medusa
+madock setup -d -i --platform medusa
 ```
 
-`-d` downloads `medusa-starter-default` + `nextjs-starter-medusa`, `-i` runs the install pipeline end-to-end, `-s` starts containers. The setup wizard offers presets (Latest, Stable, Legacy) and writes a `config.xml` with sane defaults. You can skip the wizard with `--preset`:
+`-d` downloads `medusa-starter-default` + `nextjs-starter-medusa`, `-i` runs the install pipeline end-to-end; the containers are started on the way. The setup wizard offers presets (Latest, Stable, Legacy) and writes a `config.xml` with sane defaults. You can skip the wizard with `--preset`:
 
 ```bash
 madock setup --platform medusa --preset latest   # Medusa 2.x with Node 22, PostgreSQL 17, Redis 7.4
@@ -84,7 +84,7 @@ DNS for both upstreams is resolved lazily through Docker's embedded resolver (`1
 
 madock allocates host ports dynamically (starting from `17000`) to avoid collisions between projects. Run `madock info` or `madock info:ports` to see the current allocation.
 
-* **Backend (`nodejs`)** — only reachable via the project's nginx host (`https://loc.<project>.com`). No direct host port to avoid conflicts. The nginx upstream is configured to hit `nodejs:9000`.
+* **Backend (`nodejs`)** — only reachable via the project's nginx host (`https://<host>`). No direct host port to avoid conflicts. The nginx upstream is configured to hit `nodejs:9000`.
 * **Storefront** — `http://localhost:<port/storefront>` direct, or via the project nginx host at `/`. The container listens on `8000` internally.
 * **Meilisearch** — `http://localhost:<port/meilisearch>` on the host. The container listens on `7700` internally.
 * **PostgreSQL** — `localhost:<port/db>` for tools like psql/DBeaver.
@@ -96,8 +96,8 @@ The Medusa backend connects to Postgres and Redis using their internal docker ho
 Runs the Medusa Next.js storefront starter (`medusajs/nextjs-starter-medusa`) in dev mode. Cloned automatically by `madock setup -d` into the `storefront/` subfolder, installed by `madock install`. Env vars written to `storefront/.env.local`:
 
 * `MEDUSA_BACKEND_URL=http://nodejs:9000` — server-side (SSR) calls inside the docker network.
-* `NEXT_PUBLIC_MEDUSA_BACKEND_URL=https://loc.<project>.com` — browser-side (CSR) calls go through the public nginx host. Override via `medusa/storefront/public_backend_url`.
-* `NEXT_PUBLIC_BASE_URL=https://loc.<project>.com`.
+* `NEXT_PUBLIC_MEDUSA_BACKEND_URL=https://<host>` — browser-side (CSR) calls go through the public nginx host. Override via `medusa/storefront/public_backend_url`.
+* `NEXT_PUBLIC_BASE_URL=https://<host>`.
 * `NEXT_PUBLIC_DEFAULT_REGION=gb` — first country in the seed's Europe region. Override via `medusa/storefront/region`.
 * `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=pk_…` — the key reused or created during install.
 
@@ -169,11 +169,11 @@ Restart the backend after editing. The `Local Event Bus installed. This is not r
 Medusa v2 requires every storefront request to carry a publishable API key. `madock install` seeds one automatically. If you bypassed the install step, run it once or create the key manually:
 
 ```bash
-TOKEN=$(curl -sk https://loc.<project>.com/auth/user/emailpass \
+TOKEN=$(curl -sk https://<host>/auth/user/emailpass \
   -H 'Content-Type: application/json' \
   -d '{"email":"admin@example.com","password":"admin"}' | jq -r .token)
 
-KEY=$(curl -sk -X POST https://loc.<project>.com/admin/api-keys \
+KEY=$(curl -sk -X POST https://<host>/admin/api-keys \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"title":"storefront","type":"publishable"}' | jq -r .api_key.token)
 
@@ -192,17 +192,23 @@ madock restart
 admin: {
   vite: () => ({
     server: {
-      allowedHosts: true,   // or ["loc.<project>.com"]
+      allowedHosts: true,   // or ["<host>"]
     },
   }),
 },
 ```
 
-Restart the backend (`madock restart`). The admin UI at `https://loc.<project>.com/app` will load.
+Restart the backend (`madock restart`). The admin UI at `https://<host>/app` will load.
 
 ## Tips
 
 * Run `madock medusa db:migrate` after updating dependencies — keeps the database in sync with the latest module schemas.
 * Use `madock bash` to enter the backend container as the `node` user (workdir `/var/www/html`).
-* The built-in Medusa admin UI is reachable at `https://loc.<project>.com/app` once the backend is running.
-* Browse the storefront at `https://loc.<project>.com/` — middleware redirects to the default region (`/gb` by default).
+* The built-in Medusa admin UI is reachable at `https://<host>/app` once the backend is running.
+* Browse the storefront at `https://<host>/` — middleware redirects to the default region (`/gb` by default).
+
+---
+
+**Back:** [Bring an existing project](deployment-guide.md) · **Next:** [Daily workflow](workflow.md)
+
+**Related:** [File watching on macOS](macos-hmr.md) · [Database](database.md) · [Commands](commands.md#other-platforms) · [All pages](README.md)

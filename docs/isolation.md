@@ -1,31 +1,16 @@
-# Isolation Mode
+# Isolation
 
-Isolation mode prevents your project from making external network requests, keeping all traffic local.
+A copy of a live shop knows the live addresses: the payment gateway, the warehouse, the newsletter. Isolation takes the project's way out to the
+internet away, so a click on your machine cannot charge a card or send an order. The site itself still opens in your browser.
 
-## Use Cases
+It is also the first step when you have to run code you do not trust; the rest is [below](#what-madock-does-not-promise).
 
-- **Security testing**: Test how your application behaves without external dependencies
-- **Offline development**: Work without internet connection
-- **Performance testing**: Eliminate network latency from tests
-- **Payment testing**: Prevent accidental charges to real payment gateways
-- **API isolation**: Ensure no external API calls during development
-
-## Commands
-
-Enable isolation mode:
 ```bash
 madock service:enable isolation
-```
-
-Disable isolation mode:
-```bash
 madock service:disable isolation
 ```
 
-After enabling/disabling, rebuild your containers:
-```bash
-madock rebuild
-```
+Both rebuild the project.
 
 ## What Gets Blocked
 
@@ -102,7 +87,7 @@ madock rebuild
 | `php/composer/shared_cache` | `true` | The download cache is the project's own |
 
 Check what was rendered before running anything: the generated
-`<madock installation>/aruntime/projects/<project>/docker-compose.yml` should
+`<installation>/aruntime/projects/<project>/docker-compose.yml` should
 carry no `./ssh` line and no `ports:` block.
 
 ### What madock does not promise
@@ -121,3 +106,9 @@ For code that is really hostile, run madock inside a disposable virtual machine
 (Lima, Multipass, UTM) that has no access to your home directory, apply the
 settings above there too, and delete the VM when the work is done. Nothing on
 your own machine — keys, tokens, other projects — is then within reach at all.
+
+---
+
+**Back:** [Docker Compose override](docker_compose_override.md) · **Next:** [Snapshots](snapshot.md)
+
+**Related:** [Clone a project](project_clone.md) · [How madock works](how_it_works.md) · [Project configuration](config.md) · [All pages](README.md)

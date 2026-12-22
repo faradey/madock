@@ -1,6 +1,8 @@
-# Testing
+# Testing madock
 
-Three layers, each answering a different question.
+This page is for those who change madock itself. To use madock you need nothing from it.
+
+There are three layers, each answering a different question.
 
 | Layer | Where | Question | Cost |
 |---|---|---|---|
@@ -122,3 +124,9 @@ Two habits worth keeping:
   image to build, no Magento to install: the whole lifecycle in twenty seconds.
 - **Give each test its own project name.** `MADOCK_EXEC_DIR` isolates the files,
   not the container names, so two tests sharing a name share containers.
+
+---
+
+**Back:** [Docker images](docker_images.md)
+
+**Related:** [How madock works](how_it_works.md) · [Version matrix](version_matrix.md) · [All pages](README.md)

@@ -431,3 +431,9 @@ One proxy serves every project on the machine, so these are read from the instal
 | `opencode/context` | `65536` | The model's context window, tokens |
 | `opencode/output` | `8192` | The most tokens it may answer with |
 | `opencode/agents_file` | *(empty)* | Your own instructions file for the model. Empty uses madock's default |
+
+---
+
+**Back:** [Commands](commands.md) · **Next:** [Version matrix](version_matrix.md)
+
+**Related:** [Project configuration](config.md) · [Scopes](scopes.md) · [Customizing Docker files](customizations.md) · [All pages](README.md)

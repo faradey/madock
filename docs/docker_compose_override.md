@@ -1,60 +1,61 @@
-# Docker Compose Override
+# Docker Compose override
 
-Madock lets you inject extra `docker-compose` configuration without touching the generated files. The override is **optional** — if you don't create it, nothing happens; if you do, it is merged on top of the generated stack.
+Sometimes a container needs one more variable, one more volume, one more host name, and no setting exists for it. Add a small Compose file with just
+that. madock lays it over the stack it generates, and your project keeps receiving every fix of the original.
 
-## How it works
+If you need to change the insides of an image or a configuration file, that is [Customizing Docker files](customizations.md).
 
-On every `madock start` / `madock rebuild`, Madock looks for a platform-specific override file:
+## Write one
 
-```
-docker-compose.<GOOS>.yml
-```
+The file's name says which system it is for:
 
-where `<GOOS>` is the operating system of the host that runs Madock:
+| Your system | File |
+|---|---|
+| macOS | `docker-compose.darwin.yml` |
+| Linux, WSL2 | `docker-compose.linux.yml` |
 
-| Host OS | File name |
-|---------|-----------|
-| macOS   | `docker-compose.darwin.yml`  |
-| Linux   | `docker-compose.linux.yml`   |
-| Windows | `docker-compose.windows.yml` |
-
-If the file exists, its contents become `docker-compose.override.yml` in the project runtime and are passed to `docker compose` via `-f`. If it does **not** exist, an empty override is generated — no error, no extra services.
-
-## Where to put it
-
-The file is resolved through the standard fallback chain (first found wins). The most common place is an in-project override:
-
-```
-<PROJECT_ROOT>/.madock/docker/docker-compose.darwin.yml
-```
-
-Full resolution order:
-
-1. `<PROJECT_ROOT>/.madock/docker/docker-compose.<GOOS>.yml` — in-project override (highest priority)
-2. `<MADOCK_ROOT>/projects/<PROJECT_NAME>/docker/docker-compose.<GOOS>.yml` — per-project override
-3. `<MADOCK_ROOT>/docker/<PLATFORM>/docker-compose.<GOOS>.yml` — platform default
-4. `<MADOCK_ROOT>/docker/languages/<LANGUAGE>/docker-compose.<GOOS>.yml` — language default
-5. `<MADOCK_ROOT>/docker/general/service/docker-compose.<GOOS>.yml` — general default
-
-See [Customizations](customizations.md) for the same fallback chain applied to all Docker config files.
-
-## Example
-
-`<PROJECT_ROOT>/.madock/docker/docker-compose.darwin.yml`:
+Put it into the project's `.madock/docker/`. For example `.madock/docker/docker-compose.darwin.yml`:
 
 ```yaml
 services:
-  phpfpm:
+  php:
     environment:
       MY_CUSTOM_VAR: "value"
     volumes:
-      - ./extra:/var/www/extra
+      - ./src/extra:/var/www/extra
 ```
 
-Apply with:
+Service names are the ones `madock status` prints. `./src` is the project's directory; other relative paths start from the directory madock generates the
+stack in, so an absolute path is safer for anything outside the project.
+
+Apply it:
 
 ```bash
 madock rebuild
 ```
 
-> The standard Compose merge rules apply: maps are merged, scalars are replaced, and lists are replaced (not appended).
+In a team with both systems, commit both files.
+
+## How it is combined
+
+These are Docker Compose's own rules. A single value replaces the generated one. `environment`, `labels` and `volumes` are merged entry by entry. `ports`
+are added to those already there. More in
+[Docker's documentation](https://docs.docker.com/reference/compose-file/merge/).
+
+## Where madock looks for it
+
+The first one found is used:
+
+1. `.madock/docker/` in the project;
+2. `<installation>/projects/<project>/docker/`, for this machine only;
+3. `<installation>/docker/<platform>/`;
+4. `<installation>/docker/languages/<language>/`;
+5. `<installation>/docker/general/service/`.
+
+With no file anywhere the override is empty, and nothing changes.
+
+---
+
+**Back:** [Customizing Docker files](customizations.md) · **Next:** [Isolation](isolation.md)
+
+**Related:** [Image packages](image_packages.md) · [Workers](workers.md) · [All pages](README.md)

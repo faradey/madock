@@ -1,6 +1,6 @@
 # Saleor
 
-madock runs Saleor 3.x commerce projects locally inside Docker: Python (uvicorn/runserver), PostgreSQL, Redis, optional Celery worker and Saleor Dashboard.
+madock runs Saleor 3.x commerce projects locally inside Docker: Python (uvicorn/runserver), PostgreSQL, Redis, optional Celery worker and Saleor Dashboard. Unlike the other platforms, the code is cloned by you; madock does the rest. `<host>` on this page is the host name you gave at `setup`.
 
 ## Quick start
 
@@ -39,14 +39,14 @@ Auto-detection: if your project root has a `pyproject.toml`, `uv.lock`, `poetry.
 | Redis         | on      | 7.2.5                 | Used as Django cache backend AND Celery broker (no separate broker)  |
 | Dashboard     | off     | 3.23                  | Enable with `service:enable dashboard`                               |
 | Worker        | off     | shares python image   | Enable with `service:enable worker` — `celery -A saleor worker -B`   |
-| Mailpit       | on      | latest                | Catches outgoing SMTP, UI at `madock proxy` mailpit URL              |
+| Mailpit       | on      | latest                | Catches outgoing SMTP, UI at `http://localhost:8025`                  |
 | pgAdmin       | off     | latest                | DB browser, enable with `service:enable pgadmin`                     |
 
 ## Ports
 
 madock allocates host ports dynamically (starting from `17000`) to avoid collisions between projects. Run `madock info` or `madock info:ports` to see the current allocation.
 
-* **API** (`python` service) — reachable via the project nginx host (`https://loc.<project>.com`). No direct host port to avoid conflicts. nginx upstream is `python:8000`.
+* **API** (`python` service) — reachable via the project nginx host (`https://<host>`). No direct host port to avoid conflicts. nginx upstream is `python:8000`.
 * **Dashboard** — `http://localhost:<port/saleor_dashboard>` on the host. Internally listens on `80`.
 * **PostgreSQL** — `localhost:<port/db>` for tools like psql / DBeaver.
 
@@ -73,7 +73,7 @@ For deeper inotify-like reload (e.g. with `django-extensions` `runserver_plus`),
 
 ### Saleor does not auto-load .env
 
-Saleor reads configuration from `os.environ` via `dj_database_url` and `os.environ.get(...)`. It does NOT auto-source `.env`. `madock install` and the python container entrypoint both `set -a; . ./.env; set +a` before invoking `manage.py`. If you run a one-off command via `docker exec` without madock, source the file yourself or wrap with `env $(cat .env | xargs)`.
+Saleor reads configuration from `os.environ` via `dj_database_url` and `os.environ.get(...)`. It does NOT auto-source `.env`. `madock install` and the python container entrypoint both `set -a; . ./.env; set +a` before invoking `manage.py`. If you run something else in a shell of your own (`madock bash`), load the file first the same way.
 
 ### Database password contains URL-special characters
 
@@ -97,4 +97,10 @@ The Saleor Dashboard is a static SPA that points to a GraphQL endpoint via an en
 * `madock saleor createsuperuser` — additional admin users.
 * `madock saleor populatedb --createsuperuser` — re-seed sample data; safe to re-run.
 * Use `madock bash` to enter the python container as the `saleor` user (workdir `/var/www/html`).
-* GraphQL endpoint: `https://loc.<project>.com/graphql/`. Schema introspection works (Saleor exposes it in DEBUG mode).
+* GraphQL endpoint: `https://<host>/graphql/`. Schema introspection works (Saleor exposes it in DEBUG mode).
+
+---
+
+**Back:** [Bring an existing project](deployment-guide.md) · **Next:** [Daily workflow](workflow.md)
+
+**Related:** [Workers](workers.md) · [Database](database.md) · [Commands](commands.md#other-platforms) · [All pages](README.md)

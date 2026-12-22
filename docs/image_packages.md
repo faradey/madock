@@ -1,5 +1,13 @@
 # Image packages
 
+Your code needs `ffmpeg`, or one more PHP extension. Installed by hand in a running container it is gone at the next rebuild. Named in the settings it
+is there every time, for everybody:
+
+```bash
+madock config:set --name=php/packages/extra --value="ffmpeg"
+madock rebuild
+```
+
 What the php and application images install is a setting, not a list inside a
 template. A project takes the tools it needs without copying a Dockerfile into
 `.madock/docker/` — a copy that would then stop receiving every later fix.
@@ -87,3 +95,9 @@ Checked against the code on 2026-10-07.
 | `ca-certificates`, `curl` | NodeSource, when `nodejs/embedded/enabled` is on |
 | `procps` | SSH access added by an extension, as above |
 | `build-essential` | native modules of `pip` and `gem` installs |
+
+---
+
+**Back:** [Apache Kafka](kafka.md) · **Next:** [Customizing Docker files](customizations.md)
+
+**Related:** [Docker images](docker_images.md) · [Configuration reference](config_reference.md#images) · [All pages](README.md)

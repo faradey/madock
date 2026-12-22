@@ -117,3 +117,9 @@ plainly when something failed, and not to commit or push unless asked.
 - Your assistant already runs on your machine and should start, stop and
   inspect projects itself: [`madock mcp`](mcp.md), together with
   [quiet mode](quiet_mode.md) and [JSON output](json_output.md).
+
+---
+
+**Back:** [MCP server](mcp.md) · **Next:** [Troubleshooting](troubleshooting.md)
+
+**Related:** [Isolation](isolation.md) · [Project configuration](config.md) · [All pages](README.md)

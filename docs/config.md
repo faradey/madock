@@ -1,52 +1,64 @@
-# Project Configuration
+# Project configuration
 
-Madock configuration can be stored either globally or within a project folder.
+Everything madock builds for a project, it builds from settings. This page says where they live, which one wins when two
+disagree, how to change one, and then goes through the groups you are most likely to need. For a single key and its default
+use the [configuration reference](config_reference.md).
 
-## Configuration Locations
+For the everyday case three lines are enough:
 
-### Global configuration (default)
+```bash
+madock config:list                                     # what the project has now
+madock config:set --name=php/version --value=8.4       # change one
+madock rebuild                                         # apply it
 ```
-~/.madock/
-├── config.xml                    # Global settings
+
+## Where settings live
+
+On this machine, in the directory the madock binary lies in, called `<installation>` on these pages (`~/.madock` if you followed
+[Installation](installation.md)):
+
+```
+<installation>/
+├── config.xml                    # defaults and settings of the installation
 └── projects/
-    └── {project_name}/
-        ├── config.xml            # Project-specific settings
-        └── backup/
-            └── db/               # Database backups
+    ├── config.xml                # all projects on this machine: config:set --global
+    └── <project>/
+        ├── config.xml            # this project on this machine: setup, config:set, service:enable
+        └── backup/db/            # database dumps
 ```
 
-### Project-local configuration
+In the project itself, committed with the code:
+
 ```
-{project_root}/
+<project directory>/
 └── .madock/
-    ├── config.xml                # Project settings (version controlled)
-    ├── backup/
-    │   └── db/                   # Database backups
-    └── docker/                   # Custom Docker overrides
+    ├── config.xml                # settings the whole team shares
+    └── docker/                   # the project's own Docker templates
 ```
 
-## Setting Up Project-Local Configuration
+## Share settings with the team
 
-1. Create the `.madock` folder in your project root:
-```bash
-mkdir -p .madock
-```
+1. Create the directory and start from what the project has now:
 
-2. Create or copy `config.xml` with the settings you want:
-```bash
-cp ~/.madock/projects/{project_name}/config.xml .madock/config.xml
-```
+   ```bash
+   mkdir -p .madock
+   cp <installation>/projects/<project>/config.xml .madock/config.xml
+   ```
 
-3. Edit `.madock/config.xml` manually as needed.
+2. Edit `.madock/config.xml`: keep what everybody should have, and delete what is about your machine only — `path`, the `ssh` block,
+   passwords.
+3. Commit it.
 
-> **Important**: `.madock/config.xml` is read-only for madock — CLI commands (`service:enable/disable`, `config:set`, `debug:enable/disable`, `cron:enable/disable`) always write to `~/.madock/projects/{project_name}/config.xml`. This allows `.madock/config.xml` to be safely committed to your repository without unexpected modifications on servers or CI environments.
+> **madock never writes `.madock/config.xml`.** `config:set`, `service:enable`, `debug:enable` and `cron:enable` write to
+> `<installation>/projects/<project>/config.xml`, so the committed file does not change by itself on a server or in CI. It also wins
+> over that copy: a key set in both has the committed value.
 
 ## What is shared by a team, and which madock it needs
 
 Everything under the project's `.madock/` is committed, so every developer and
 every server on the project reads the same files: `config.xml` and every
 template under `.madock/docker/`. What `config:set` writes —
-`~/.madock/projects/<project>/` — is each machine's own.
+`<installation>/projects/<project>/` — is each machine's own.
 
 The people sharing those files do not all run the same madock. A newer madock
 keeps reading names that were renamed, so an older file is never the problem.
@@ -84,14 +96,7 @@ Support for old names and old syntax lasts until the next major release and is
 removed in it; `src/helper/deprecation/deprecation.go` lists what is kept and
 the release that removes it.
 
-## Benefits of Project-Local Configuration
-
-- **Version Control**: Track configuration changes in Git without risk of automatic overwrites
-- **Team Sharing**: Share consistent environment settings with team members
-- **Portability**: Move project with all settings intact
-- **Server Safety**: CLI commands won't modify committed config files
-
-## Configuration Commands
+## Configuration commands
 
 List all project settings:
 ```bash
@@ -146,7 +151,7 @@ madock config:unset -n a -n b --global
 
 **Why this exists.** madock keeps two copies of a project's configuration: the
 one in the project (`{project}/.madock/config.xml`, committed to your
-repository) and a machine-side one under `~/.madock/projects/{name}/`, seeded
+repository) and a machine-side one under `<installation>/projects/<project>/`, seeded
 from it the first time the project is seen. Reads merge both, and the project's
 copy wins — so adding or changing a setting in git reaches every machine.
 **Deleting one did not.** The machine-side copy kept it, `config:set` can only
@@ -165,13 +170,17 @@ Clear configuration cache:
 madock config:cache:clean
 ```
 
-## Configuration Inheritance
+## Which setting wins
 
-Settings are inherited in this order (later overrides earlier):
-1. `~/.madock/config.xml` (global defaults)
-2. `~/.madock/projects/config.xml` (global project defaults)
-3. `~/.madock/projects/{project_name}/config.xml` (project settings)
-4. `{project_root}/.madock/config.xml` (local project settings)
+A later place overrides an earlier one:
+
+1. `<installation>/config.xml` — the defaults;
+2. `<installation>/projects/config.xml` — all projects on this machine;
+3. `<installation>/projects/<project>/config.xml` — this project on this machine;
+4. `.madock/config.xml` in the project — the team's.
+
+`madock config:list --origin` prints the place each value came from. With more than one [scope](scopes.md), the active scope's value
+comes before the default scope's.
 
 ## Settings that belong to the installation, not the project
 
@@ -213,7 +222,7 @@ takes the same site down with nothing in front of it.
 It sits at the top level because everything under `<scopes>` is reachable from a
 project: the project's own `.madock/config.xml` overrides it and `config:set`
 writes it. A guard a project can switch off is not a guard, so this one is
-readable only from `~/.madock/config.xml` — the file belonging to whoever
+readable only from `<installation>/config.xml` — the file belonging to whoever
 administers the installation. A copy of the key inside a project's config, or
 inside `<scopes>`, is ignored.
 
@@ -227,11 +236,13 @@ A build made to run on
 servers can ship it as `false` — and the file still has the last word there, so a machine that needs it
 does not need a different binary.
 
-## Key Configuration Options
+## The keys you meet first
+
+All of them, with every other one, are in the [configuration reference](config_reference.md).
 
 | Key | Description | Default |
 |-----|-------------|---------|
-| `platform` | Project platform (`magento2`, `shopware`, `prestashop`, `shopify`, `custom`) | `magento2` |
+| `platform` | What the project is: `magento2`, `shopware`, `prestashop`, `woocommerce`, `shopify`, `bigcommerce`, `medusa`, `saleor`, `spree`, `sylius`, `custom`. Written by `setup` | `magento2` |
 | `nginx/enabled` | Give the project a web server — see below | `true` |
 | `language` | Programming language for custom platform (`php`, `nodejs`, `python`, `golang`, `ruby`, `none`) | `php` |
 | `timezone` | Container timezone | `UTC` |
@@ -266,7 +277,7 @@ madock config:set --name=nginx/max_body_size --value=200M
 madock rebuild --changed
 ```
 
-`config:set` writes `~/.madock/projects/<project>/config.xml`. A key that the
+`config:set` writes `<installation>/projects/<project>/config.xml`. A key that the
 project's own `.madock/config.xml` sets wins over it — edit it there instead.
 
 ### PHP
@@ -472,7 +483,7 @@ To check:
 ```bash
 madock status                                  # no nginx line
 madock info:ports                              # no port for nginx
-grep -c "<project-host>" <MADOCK_ROOT>/aruntime/ctx/proxy.conf   # 0
+grep -c "<project-host>" <installation>/aruntime/ctx/proxy.conf   # 0
 ```
 
 Varnish sits in front of nginx, so it has nothing to do on a project without
@@ -529,4 +540,8 @@ attempting: madock execs as a non-root user, so Playwright shells out to `sudo`
 and stops at a password prompt — and anything `apt` installs into a running
 container is gone at the next rebuild.
 
-See also: [Scopes](./scopes.md) for managing multiple environments per project.
+---
+
+**Back:** [Xdebug with VS Code](xdebug_vscode.md) · **Next:** [Scopes](scopes.md)
+
+**Related:** [Configuration reference](config_reference.md) · [Customizing Docker files](customizations.md) · [Image packages](image_packages.md) · [All pages](README.md)

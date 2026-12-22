@@ -1,25 +1,38 @@
-**Custom commands**
+# Custom commands
 
-To use custom commands, you need to add a similar code section in the file
-`madock/projects/config.xml`:
+A command you type every day deserves a short name. You can teach madock your own, for one project or for all of them.
+
+They are written in a `config.xml`: in `<installation>/projects/<project>/config.xml` for one project, in the project's
+`.madock/config.xml` for everybody who works on it, or in `<installation>/projects/config.xml` for all projects of this machine
+([where these files are](config.md#where-settings-live)):
 
 ```xml
-<custom_commands>
-    <ci>
-        <alias>c:i</alias>
-        <origin>madock composer install _args_</origin>
-    </ci>
-    <ls>
-        <alias>ls</alias>
-        <origin>madock cli ls</origin>
-    </ls>
-</custom_commands>
+<config>
+    <scopes>
+        <default>
+            <custom_commands>
+                <ci>
+                    <alias>c:i</alias>
+                    <origin>madock composer install _args_</origin>
+                </ci>
+                <ls>
+                    <alias>ls</alias>
+                    <origin>madock cli ls</origin>
+                </ls>
+            </custom_commands>
+        </default>
+    </scopes>
+</config>
 ```
 
-Where:
-- `alias` is the command you type in the command line.
-- `origin` is the command that will be executed.
-- `_args_` is a tag that will be replaced with the command-line arguments provided after the main command.
+- `alias` is what you type: `madock c:i`.
+- `origin` is what runs instead. It runs on your machine, so it starts with `madock` when it has to reach a container.
+- `_args_` stands for whatever you add on the command line. `madock c:i --no-dev` runs `madock composer install --no-dev`.
 
-You can also add unique custom commands for each project separately. 
-To do this, add the commands to the project's config file located at `madock/projects/{project_name}/config.xml`.
+The element's own name, `ci` or `ls` here, only has to be different for each command.
+
+---
+
+**Back:** [Scopes](scopes.md) · **Next:** [Cron](cron.md)
+
+**Related:** [Commands](commands.md) · [Project configuration](config.md) · [All pages](README.md)

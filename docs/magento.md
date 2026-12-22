@@ -1,6 +1,8 @@
 # Magento 2
 
-This guide covers working with Magento 2 projects in madock.
+Two ways lead in: a shop you already have, right below, and [a new one from scratch](#new-project-from-scratch). A new download meets one obstacle that is
+not madock's, [Composer's security advisories](#magento-and-composers-security-advisories); read that section first if `setup --download` stops. For
+the database of an existing shop see [Bring an existing project](deployment-guide.md).
 
 ## Quick Start
 
@@ -196,8 +198,9 @@ madock db:import dump.sql.gz
 # Export database
 madock db:export
 
-# Open phpMyAdmin (if enabled)
+# phpMyAdmin
 madock service:enable phpmyadmin
+madock open --service phpmyadmin
 ```
 
 ### Frontend Development
@@ -213,13 +216,13 @@ grunt exec:all
 grunt watch
 ```
 
-See [LiveReload documentation](livereload.md) for auto-refresh setup.
+See [LiveReload](livereload.md) to have the browser refresh by itself.
 
 ## Testing
 
 ### MFTF (Magento Functional Testing Framework)
 
-See [MFTF documentation](mftf.md) for complete setup.
+See [MFTF](mftf.md) for the complete setup.
 
 ```bash
 # Enable MFTF
@@ -327,10 +330,10 @@ madock cron:enable
 madock cron:disable
 
 # Check cron status
-madock status
+madock cron:status
 ```
 
-See [Cron documentation](cron.md) for more details.
+See [Cron](cron.md) for more details.
 
 ## Useful Commands
 
@@ -373,3 +376,9 @@ madock patch:create \
   --name=collect-data-cron.patch \
   --title="Collect data cron patch"
 ```
+
+---
+
+**Back:** [Bring an existing project](deployment-guide.md) · **Next:** [Daily workflow](workflow.md)
+
+**Related:** [Several websites and stores](store_scopes.md) · [MFTF](mftf.md) · [Varnish](varnish.md) · [Commands](commands.md#magento) · [All pages](README.md)

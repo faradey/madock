@@ -1,7 +1,8 @@
 # WooCommerce
 
 A WordPress site with WooCommerce as a madock project: PHP, nginx, a database,
-and [WP-CLI](https://wp-cli.org) in the PHP container.
+and [WP-CLI](https://wp-cli.org) in the PHP container. Start with the section that
+fits you: a new, empty store, or one that already exists.
 
 ## A new store
 
@@ -41,9 +42,8 @@ Change the password after the first login, or set the keys before `--install`.
 
 ```bash
 cd my-store                      # wp-config.php and wp-content/ are here
-madock setup --platform woocommerce
-madock start
-madock db:import                 # see "Database" for where it takes the dump from
+madock setup --platform woocommerce   # also starts the containers
+madock db:import ~/Downloads/shop.sql.gz
 ```
 
 See [Database](database.md) for import, export and synchronization with a
@@ -100,8 +100,8 @@ Everything else is the same as for any PHP project:
   [media synchronization](media.md), [snapshots](snapshot.md);
 - mail sent by WordPress lands in Mailpit, at `http://localhost:8025`.
 
-## See also
+---
 
-- [Commands](commands.md)
-- [Project configuration](config.md)
-- [Development workflow](workflow.md)
+**Back:** [Bring an existing project](deployment-guide.md) · **Next:** [Daily workflow](workflow.md)
+
+**Related:** [Database](database.md) · [Cron](cron.md) · [Commands](commands.md#other-platforms) · [All pages](README.md)

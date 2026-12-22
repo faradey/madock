@@ -1,6 +1,7 @@
-# JSON Output
+# JSON output
 
-Some commands support JSON output format for easy integration with scripts, APIs, and external tools.
+Text is for people. A script that reads it breaks with the first reworded line. The commands on this page answer with one JSON document instead, and their
+fields stay.
 
 ## Usage
 
@@ -466,3 +467,9 @@ madock config:list --json | jq -r '.data.config["php/version"]'
 ```bash
 madock service:list --json | jq -r '.data.services[] | select(.enabled == true) | .name'
 ```
+
+---
+
+**Back:** [Environment variables](env.md) · **Next:** [Quiet mode](quiet_mode.md)
+
+**Related:** [Commands](commands.md) · [MCP server](mcp.md) · [All pages](README.md)

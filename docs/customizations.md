@@ -1,37 +1,41 @@
-# Customizations
+# Customizing Docker files
 
-## Custom properties
+madock writes the Compose file, the Dockerfiles and the nginx configuration from templates. A project can bring its own version of any of them. Before
+you do, look for something smaller, because a copied template stops receiving madock's fixes on the day you copy it:
 
-There are some properties that can be customised if your project setup differs from default one. You can do so by adding a file in one of the following paths and setting your custom values.
+| You need | Use |
+|---|---|
+| another version, limit or port | a setting: [Configuration reference](config_reference.md) |
+| a package or a PHP extension in an image | [Image packages](image_packages.md) |
+| one more variable, volume or host name for a container | [Compose override](docker_compose_override.md) |
+| one more nginx `location` | [a vhost snippet](#adding-to-the-nginx-vhost-without-copying-it) |
+| something none of these can do | [your own template](#your-own-template) |
 
-### Default properties
+## Your own template
 
-* `<MADOCK_ROOT>/config.xml` - Origin Properties. This file cannot be changed
-* `<MADOCK_ROOT>/projects/config.xml` - Overridden properties. This file must be created manually if you want to override the default values
+Copy the original into the project's `.madock/docker/`, keeping its relative path, change it, and run `madock rebuild`. For the nginx configuration of a
+Magento project:
 
-Default list of properties that can be customised:
+```bash
+mkdir -p .madock/docker/nginx/conf
+cp <installation>/docker/magento2/nginx/conf/default.conf .madock/docker/nginx/conf/default.conf
+```
 
-* See [config.xml](../config.xml)
+madock takes the first file it finds:
 
+1. `.madock/docker/…` in the project, committed with it;
+2. `<installation>/projects/<project>/docker/…`, for this machine only;
+3. `<installation>/docker/<platform>/…`, the platform's original;
+4. `<installation>/docker/languages/<language>/…`, the language's;
+5. `<installation>/docker/general/service/…`, what everything shares.
 
-### Custom properties paths
+`<installation>` is [the directory madock lies in](how_it_works.md#4-settings-are-files-and-the-project-has-the-last-word). Do not edit the files under its own
+`docker/`: they are unpacked again with a new version.
 
-Docker configuration files are resolved using a fallback chain (first found wins):
+In a template `{{{.php.version}}}` is a setting: `php/version` with dots instead of slashes. The list of them is the
+[configuration reference](config_reference.md).
 
-1. `<PROJECT_ROOT>/.madock/docker/...` - In-project overrides (highest priority)
-2. `<MADOCK_ROOT>/projects/<PROJECT_NAME>/docker/...` - Per-project overrides
-3. `<MADOCK_ROOT>/docker/<PLATFORM>/...` - Platform-specific defaults (e.g., `magento2`, `shopware`)
-4. `<MADOCK_ROOT>/docker/languages/<LANGUAGE>/...` - Language-specific defaults (e.g., `php`, `python`, `golang`)
-5. `<MADOCK_ROOT>/docker/general/service/...` - General service defaults (lowest priority)
-
-To customize a Docker file, copy it from its origin to one of the override paths while keeping the relative path. Changes will be applied when you run `madock rebuild`.
-
-Default list of properties that can be customised:
-
-* [docker/docker-compose.yml](../docker/magento2/docker-compose.yml)
-* etc.
-
-### Adding to the nginx vhost without copying it
+## Adding to the nginx vhost without copying it
 
 A project that needs one `location` of its own does not have to copy the whole
 `nginx/conf/default.conf` — a copy stops receiving the template's fixes from
@@ -46,7 +50,7 @@ location = /healthz {
 }
 ```
 
-Every `*.conf` there (or in `<MADOCK_ROOT>/projects/<PROJECT_NAME>/docker/nginx/vhost.d/`,
+Every `*.conf` there (or in `<installation>/projects/<project>/docker/nginx/vhost.d/`,
 for a snippet that stays on one machine) is rendered with the same template
 syntax as the vhost and included **inside the server block**, before the
 platform's own rules. So a regex `location` of yours wins over the template's,
@@ -157,3 +161,9 @@ To convert by hand instead, the table is:
 | `{{{nginx/host_gateways}}}` | a `range` over `.nginx.hosts` |
 | `{{{db/type_is_mysql}}}` | `(eq .db.type "mysql")` |
 | `{{{db/use_default_auth_plugin}}}` | `(not (and (eq (lower .db.repository) "mysql") (versionGte .db.version "8.4")))` |
+
+---
+
+**Back:** [Image packages](image_packages.md) · **Next:** [Docker Compose override](docker_compose_override.md)
+
+**Related:** [Configuration reference](config_reference.md) · [Commands](commands.md#templateconvert) · [All pages](README.md)

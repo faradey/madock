@@ -1,15 +1,15 @@
 # Sylius
 
-madock runs Sylius Commerce projects locally inside Docker: PHP-FPM 8.3+, nginx, MariaDB, Redis, plus Node.js + Yarn in the PHP container for the Webpack Encore frontend pipeline.
+madock runs Sylius Commerce projects locally inside Docker: PHP-FPM 8.3+, nginx, MariaDB, Redis, plus Node.js + Yarn in the PHP container for the Webpack Encore frontend pipeline. One command takes you from an empty directory to a working store with demo products. `<host>` on this page is the host name you gave at `setup`.
 
 ## Quick start
 
 ```bash
 # In an empty directory or your existing Sylius project root
-madock setup -d -i -s --platform sylius
+madock setup -d -i --platform sylius
 ```
 
-`-d` downloads `Sylius/Sylius-Standard`, `-i` runs the install pipeline end-to-end, `-s` starts containers. The setup wizard offers presets (2.0 Latest, 1.13 Stable) and writes a `config.xml` with sane defaults. You can skip the wizard with `--preset`:
+`-d` downloads `Sylius/Sylius-Standard`, `-i` runs the install pipeline end-to-end; the containers are started on the way. The setup wizard offers presets (2.0 Latest, 1.13 Stable) and writes a `config.xml` with sane defaults. You can skip the wizard with `--preset`:
 
 ```bash
 madock setup --platform sylius --preset 2         # Sylius 2.0.x with PHP 8.3, MariaDB 11.4, Redis 7.4, Node 22
@@ -26,7 +26,7 @@ End-to-end pipeline inside the PHP container:
 2. `composer install --no-interaction --prefer-dist`.
 3. `php bin/console doctrine:database:create --if-not-exists`.
 4. `php bin/console doctrine:migrations:migrate --no-interaction`.
-5. `php bin/console sylius:install --no-interaction` — creates the default admin user (`sylius` / `sylius`), wires the base config.
+5. `php bin/console sylius:install --no-interaction` — creates the default admin user, wires the base config. madock then gives that user the login from `magento/admin_user` and `magento/admin_password`, `admin` / `admin123` unless you changed them; every PHP platform's installer uses the same two settings.
 6. `php bin/console sylius:fixtures:load --no-interaction default` — provisions channels, taxa, products, options, promotions, demo customers, sample orders, payments, addresses. **Always runs** — without it the storefront returns 500 with "Channel could not be found!" because Sylius resolves channels by hostname and the empty default channel has no matching host.
 7. `doctrine:query:sql UPDATE sylius_channel SET hostname='<project host>'` — points every seeded channel at the project's nginx host (the upstream fixtures use `localhost` / wildcards that don't match `*.test`).
 8. `yarn install && yarn build` — Webpack Encore compiles `public/build/{admin,shop,app}/` — without these `/admin/login` 500s with `entrypoints.json not found`.
@@ -67,16 +67,16 @@ nginx serves PHP-FPM via FastCGI from `<project>/public/` (Symfony front control
 * `madock service:enable messenger` / `disable` — toggle the Symfony Messenger consumer container (background worker for async + scheduler transports).
 * `madock service:enable encore` / `disable` — toggle the Webpack Encore watcher container (`yarn watch`, live asset rebuilds on `assets/` change).
 
-## Flags
+## Demo data
 
-* `--sample-data` — load the full Sylius `default` fixture suite (channels + taxa + 87 sample products + customers + sample orders + promotions). Default behaviour without the flag is the `minimum` suite (channel + locale + currency only).
+The installer always loads the Sylius `default` fixture suite: channels, taxa, products, customers, orders and promotions. `--sample-data` changes nothing here. For a slimmer set, define your own suite in `config/packages/sylius_fixtures.yaml` and name it in `sylius/install/fixture_suite` before `madock install`.
 
 ## Services
 
 | Service       | Default | Default version             | Notes                                                      |
 |---------------|---------|-----------------------------|------------------------------------------------------------|
 | PHP-FPM       | on      | 8.3 (Latest preset)         | Internal port 9000, served via nginx FastCGI               |
-| nginx         | on      | latest stable               | Project's TLS host (`https://loc.<project>.com`)           |
+| nginx         | on      | latest stable               | Project's TLS host (`https://<host>`)           |
 | MariaDB       | on      | mariadb:11.4                | Volume `dbdata`. PostgreSQL also supported — pick via the setup wizard or `db/type` in `config.xml` |
 | Redis         | on      | 7.4                         | Symfony cache + Doctrine result cache                      |
 | Node + Yarn   | on      | Node 22, Yarn 1.x           | Bundled into the PHP image for Webpack Encore builds       |
@@ -115,7 +115,7 @@ The container ships Node and Yarn via the shared `common/nodejs` Dockerfile snip
 Happens when the seeded channel's `hostname` doesn't match the request `HTTP_HOST`. `madock install` updates every channel's hostname to the project host. If you bypassed install, run:
 
 ```bash
-madock sylius doctrine:query:sql "UPDATE sylius_channel SET hostname='loc.<project>.com'"
+madock sylius doctrine:query:sql "UPDATE sylius_channel SET hostname='<host>'"
 ```
 
 ### `/admin/login` returns 500 "Could not find the entrypoints file from Webpack"
@@ -134,11 +134,17 @@ Doctrine 3's `serverVersion` parser requires a 3-segment version (`major.minor.p
 
 ### `sylius:install` hangs waiting for input
 
-Sylius 1.x's install wizard ignores `--no-interaction` for the admin user step on some patch versions. `madock install` works around this by running `sylius:fixtures:load default` after install (the default fixture suite seeds an admin even when `sylius:install` skipped that step). If you still get an `admin@sylius.com` / `sylius` account from fixtures rather than `sylius` / `sylius`, log in with that one — both have full admin rights.
+Sylius 1.x's install wizard ignores `--no-interaction` for the admin user step on some patch versions. `madock install` works around this by running `sylius:fixtures:load default` after install (the default fixture suite seeds an admin even when `sylius:install` skipped that step). The login is then set as described [above](#what-madock-install-does).
 
 ## Tips
 
 * Use `madock bash` to enter the PHP container as the `www-data` user (workdir `/var/www/html`).
-* Admin URL: `https://loc.<project>.com/admin` (login: `sylius` / `sylius`).
-* Storefront URL: `https://loc.<project>.com/` — redirects to `/en_US/` by default. Override the locale via `php bin/console sylius:fixtures:load --customize` (see Sylius docs).
-* Run `madock sylius messenger:consume async` to drain the Messenger queue locally (no Sidekiq-style supervisor by default — start one with `madock service:enable rabbitmq` + a custom Procfile if needed).
+* Admin URL: `https://<host>/admin` (login: `admin` / `admin123` by default).
+* Storefront URL: `https://<host>/` — redirects to `/en_US/` by default. Override the locale via `php bin/console sylius:fixtures:load --customize` (see Sylius docs).
+* Run `madock sylius messenger:consume async` to drain the Messenger queue once by hand, or `madock service:enable messenger` to keep a consumer running.
+
+---
+
+**Back:** [Bring an existing project](deployment-guide.md) · **Next:** [Daily workflow](workflow.md)
+
+**Related:** [Workers](workers.md) · [Database](database.md) · [Commands](commands.md#other-platforms) · [All pages](README.md)
