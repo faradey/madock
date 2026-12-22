@@ -27,6 +27,12 @@ This is measured, not theoretical: a deliberately broken entrypoint template
 passed a cached run and failed immediately with the flag. The pre-push hook
 passes it for this reason, and so should you.
 
+## The documentation is tested too
+
+`src/controller/all/docs_test.go` reads these pages with the unit tests. It fails on a link or a heading that is not there, on a `madock` command that does
+not exist, on a page missing from the [index](README.md), and on a page without its Back and Next. So a new page needs a place in the route: point its
+neighbours at it and add it to the index.
+
 ## Golden tests
 
 They render a project's whole docker configuration and compare it, file by
