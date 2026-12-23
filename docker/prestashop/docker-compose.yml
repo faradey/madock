@@ -10,6 +10,7 @@ services:
   {{{- template "snippets/docker-compose/nodejs.yml" .}}}
   {{{- template "snippets/docker-compose/elasticsearch.yml" .}}}
   {{{- template "snippets/docker-compose/opensearch.yml" .}}}
+  {{{- template "snippets/docker-compose/manticore.yml" .}}}
   {{{- template "snippets/docker-compose/redis.yml" .}}}
   {{{- template "snippets/docker-compose/valkey.yml" .}}}
   {{{- template "snippets/docker-compose/memcached.yml" .}}}

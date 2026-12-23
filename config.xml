@@ -447,6 +447,17 @@
                     <version>1.11.3</version>
                     <master_key>masterKey</master_key>
                 </meilisearch>
+                <manticore>
+                    <!--
+                        Manticore Search, wherever OpenSearch can run. Containers
+                        reach it at manticore:9308 (HTTP) and manticore:9306
+                        (MySQL protocol), the host at 127.0.0.1 and the published
+                        ports (madock info:ports). No password. docs/manticore.md.
+                    -->
+                    <enabled>false</enabled>
+                    <repository>manticoresearch/manticore</repository>
+                    <version>32.1.3</version>
+                </manticore>
             </search>
             <redis>
                 <enabled>false</enabled>

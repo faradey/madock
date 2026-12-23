@@ -16,6 +16,9 @@ volumes:
   {{{- if .search.meilisearch.enabled}}}
   meilisearch_vlm_{{{.search.meilisearch.version}}}:
   {{{- end}}}
+  {{{- if .search.manticore.enabled}}}
+  manticore_vlm_{{{.search.manticore.version}}}:
+  {{{- end}}}
   {{{- if .grafana.enabled}}}
   grafanadata:
   {{{- end}}}

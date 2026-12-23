@@ -391,7 +391,7 @@ madock service:enable [--json] [--quiet] [--verbose] [--global] [--service-versi
 |---|---|
 | `ARGS` | — |
 | `--global, -g` | Global |
-| `--service-version SERVICE-VERSION` | Service version (for services that support it, e.g. valkey, memcached, artemis, kafka) |
+| `--service-version SERVICE-VERSION` | Service version (for services that support it, e.g. valkey, memcached, artemis, kafka, manticore) |
 
 More: [config.md](config.md)
 

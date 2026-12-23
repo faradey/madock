@@ -100,7 +100,7 @@ func TestAClosedMenuIsLeftAsItIs(t *testing.T) {
 // does not match the file.
 func TestEveryMenuHasItsList(t *testing.T) {
 	for _, name := range []string{"php", "dbtype", "mariadb", "mysql", "postgresql", "mongodb", "composer",
-		"searchengine", "elasticsearch", "opensearch", "redis", "valkey", "memcached", "artemis", "kafka", "xdebug",
+		"searchengine", "elasticsearch", "opensearch", "redis", "valkey", "memcached", "artemis", "kafka", "manticore", "xdebug",
 		"rabbitmq", "nodejs", "yarn", "language", "python", "golang", "ruby"} {
 		if len(versions.Offer(name)) == 0 {
 			t.Errorf("no menu for %q in matrix/common.xml", name)

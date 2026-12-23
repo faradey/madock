@@ -222,6 +222,6 @@ first, or a new project.
 
 ---
 
-**Back:** [Memcached](memcached.md) · **Next:** [Image packages](image_packages.md)
+**Back:** [Memcached](memcached.md) · **Next:** [Manticore Search](manticore.md)
 
 **Related:** [Workers](workers.md) · [Custom platform](deployment-guide.md#custom-platform) · [Kafka settings](config_reference.md) · [All pages](README.md)

@@ -450,6 +450,20 @@ func goldenCases() []goldenCase {
 				"kafka/ui/enabled": "true",
 			},
 		},
+		{
+			// Manticore Search instead of OpenSearch: both ports on the
+			// loopback only, its volume in the project and in the snapshot
+			// helper, the readiness check.
+			name: "custom-none-manticore",
+			overrides: map[string]string{
+				"platform":                  "custom",
+				"language":                  "none",
+				"php/enabled":               "false",
+				"app/enabled":               "true",
+				"search/opensearch/enabled": "false",
+				"search/manticore/enabled":  "true",
+			},
+		},
 	}
 }
 

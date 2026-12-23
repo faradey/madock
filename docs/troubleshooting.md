@@ -114,7 +114,7 @@ madock db:info
 The `localhost:<port>` it prints as well is for a program on your machine, such as a database client in the IDE.
 
 The same goes for the others: `redisdb:6379`, `valkeydb:6379`, `opensearch:9200`, `elasticsearch:9200`,
-`rabbitmq:5672`, `memcached:11211`.
+`manticore:9308`, `rabbitmq:5672`, `memcached:11211`.
 
 ## Permission denied
 

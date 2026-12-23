@@ -54,6 +54,7 @@ These are built on your machine from Dockerfiles, so the language version is a s
 | OpenSearch Dashboards | [opensearchproject/opensearch-dashboards](https://hub.docker.com/r/opensearchproject/opensearch-dashboards) |
 | Elasticsearch | [elasticsearch](https://hub.docker.com/_/elasticsearch) |
 | Kibana | [kibana](https://hub.docker.com/_/kibana), at `https://<host>/kibana/` |
+| Manticore Search | [manticoresearch/manticore](https://hub.docker.com/r/manticoresearch/manticore) |
 
 OpenSearch Dashboards and Kibana have the version of their engine. They run on the host's own architecture, except where the vendor published amd64 only:
 Dashboards 1.0 and Kibana before 7.16 are emulated on an arm64 machine.

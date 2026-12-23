@@ -1,0 +1,35 @@
+{{{- if .search.manticore.enabled}}}
+  manticore:
+    init: true
+    image: {{{.search.manticore.repository}}}:{{{.search.manticore.version}}}
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    environment:
+      TELEMETRY: "0"
+    volumes:
+      - manticore_vlm_{{{.search.manticore.version}}}:/var/lib/manticore
+    {{{- if .ports.publish}}}
+    # The loopback only: Manticore asks for no password, and whoever reaches
+    # either port can read, change and drop every table.
+    ports:
+      - "127.0.0.1:{{{port "manticore"}}}:9308"
+      - "127.0.0.1:{{{port "manticore_mysql"}}}:9306"
+    {{{- end}}}
+    # Ready means that it answers a query, not that the port is open.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "5", "-O", "/dev/null", "--post-data", "query=SHOW STATUS LIKE 'uptime'", "http://127.0.0.1:9308/sql?mode=raw"]
+      interval: 10s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart: {{{.restart_policy}}}
+{{{- end}}}
+    {{{- if and .search.manticore.enabled .isolation.enabled}}}
+    networks:
+      - isolated
+    {{{- end}}}

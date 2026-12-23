@@ -70,11 +70,14 @@ func Apply(compose string, read func(context, dockerfile string) string) string 
 			continue
 		}
 		scope := Scope(dockerfile, content, strings.Join(block, "\n"))
+		// ignore-error, because the cache only saves time: on 2026-12-23
+		// GitHub's cache answered "error writing layer blob: not_found" after
+		// the image was built, and the build failed with it.
 		out = append(out,
 			"      cache_from:",
 			"        - type=gha,scope="+scope,
 			"      cache_to:",
-			"        - type=gha,scope="+scope+",mode=min",
+			"        - type=gha,scope="+scope+",mode=min,ignore-error=true",
 		)
 	}
 	return strings.Join(out, "\n")

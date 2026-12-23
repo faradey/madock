@@ -28,6 +28,8 @@ func everything() map[string]string {
 		"search/opensearch/version":    "2.19.1",
 		"search/meilisearch/enabled":   "true",
 		"search/meilisearch/version":   "1.11.3",
+		"search/manticore/enabled":     "true",
+		"search/manticore/version":     "32.1.3",
 		"grafana/enabled":              "true",
 		"redis/enabled":                "true",
 		"redis/persist":                "true",
@@ -64,7 +66,7 @@ func TestAServiceWithoutPersistIsNotListed(t *testing.T) {
 
 func TestEveryVolumeIsListedWhenEverythingIsOn(t *testing.T) {
 	got := strings.Join(names(Volumes(everything())), ",")
-	want := "dbdata,dbdata2,elasticsearch_vlm_8.4.3,opensearch_vlm_2.19.1,meilisearch_vlm_1.11.3,grafanadata,lokidata,redisdata,valkeydata,rabbitmqdata,kafkadata"
+	want := "dbdata,dbdata2,elasticsearch_vlm_8.4.3,opensearch_vlm_2.19.1,meilisearch_vlm_1.11.3,manticore_vlm_32.1.3,grafanadata,lokidata,redisdata,valkeydata,rabbitmqdata,kafkadata"
 	if got != want {
 		t.Fatalf("volumes:\n got %s\nwant %s", got, want)
 	}
@@ -130,6 +132,7 @@ func TestTheListMatchesBothComposeTemplates(t *testing.T) {
 		n = strings.Replace(n, "_vlm_8.4.3", "_vlm_{{{.search.elasticsearch.version}}}", 1)
 		n = strings.Replace(n, "_vlm_2.19.1", "_vlm_{{{.search.opensearch.version}}}", 1)
 		n = strings.Replace(n, "_vlm_1.11.3", "_vlm_{{{.search.meilisearch.version}}}", 1)
+		n = strings.Replace(n, "_vlm_32.1.3", "_vlm_{{{.search.manticore.version}}}", 1)
 		fromGo = append(fromGo, n)
 	}
 	sort.Strings(fromGo)
@@ -145,7 +148,7 @@ func TestTheListMatchesBothComposeTemplates(t *testing.T) {
 	for _, v := range Others(everything()) {
 		mount := v.Mount()
 		name := v.Name
-		for _, ver := range [][2]string{{"8.4.3", "{{{.search.elasticsearch.version}}}"}, {"2.19.1", "{{{.search.opensearch.version}}}"}, {"1.11.3", "{{{.search.meilisearch.version}}}"}} {
+		for _, ver := range [][2]string{{"8.4.3", "{{{.search.elasticsearch.version}}}"}, {"2.19.1", "{{{.search.opensearch.version}}}"}, {"1.11.3", "{{{.search.meilisearch.version}}}"}, {"32.1.3", "{{{.search.manticore.version}}}"}} {
 			name = strings.Replace(name, ver[0], ver[1], 1)
 			mount = strings.Replace(mount, ver[0], ver[1], 1)
 		}

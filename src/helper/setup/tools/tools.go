@@ -269,6 +269,13 @@ func Kafka(defVersion *string) {
 	SelectInteractive("Apache Kafka Version", availableVersions, defVersion)
 }
 
+func Manticore(defVersion *string) {
+	availableVersions := withCustom("manticore")
+
+	fmt.Println("")
+	SelectInteractive("Manticore Search Version", availableVersions, defVersion)
+}
+
 func Xdebug(defVersion *string) {
 	availableVersions := withCustom("xdebug")
 

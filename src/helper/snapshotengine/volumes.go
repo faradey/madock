@@ -61,7 +61,7 @@ func Volumes(conf map[string]string) []Volume {
 			out = append(out, Volume{Name: "dbdata2", Database: true})
 		}
 	}
-	for _, engine := range []string{"elasticsearch", "opensearch", "meilisearch"} {
+	for _, engine := range []string{"elasticsearch", "opensearch", "meilisearch", "manticore"} {
 		if on("search/" + engine + "/enabled") {
 			out = append(out, Volume{Name: engine + "_vlm_" + strings.TrimSpace(conf["search/"+engine+"/version"])})
 		}

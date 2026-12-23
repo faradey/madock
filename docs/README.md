@@ -42,7 +42,7 @@ commands, its usual problems.
 10. [Project configuration](config.md) — where settings live and which one wins
 11. [Scopes](scopes.md) — two environments for one project
 12. [Custom commands](custom_commands.md) — your own `madock …`
-13. Services: [cron](cron.md), [workers](workers.md), [Varnish](varnish.md), [Memcached](memcached.md), [Kafka](kafka.md)
+13. Services: [cron](cron.md), [workers](workers.md), [Varnish](varnish.md), [Memcached](memcached.md), [Kafka](kafka.md), [Manticore Search](manticore.md)
 14. Images and containers: [image packages](image_packages.md), [customizing Docker files](customizations.md), [Compose override](docker_compose_override.md)
 15. [Isolation](isolation.md) — run code you do not trust yet
 
