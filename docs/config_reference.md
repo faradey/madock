@@ -196,6 +196,9 @@ Keys that are not in the defaults and are written per project:
 | `search/meilisearch/repository` | `getmeili/meilisearch` | Docker image of the service |
 | `search/meilisearch/version` | `1.11.3` | its tag |
 | `search/meilisearch/master_key` | `masterKey` | Meilisearch master key |
+| `search/manticore/enabled` | `false` | Run Manticore Search — see [Manticore Search](manticore.md) |
+| `search/manticore/repository` | `manticoresearch/manticore` | Docker image of the service |
+| `search/manticore/version` | `32.1.3` | its tag |
 
 ## Cache and queues
 

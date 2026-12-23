@@ -332,6 +332,11 @@ var (
 	// Linux runner, where a uid happens to be four digits.
 	publishedPort = regexp.MustCompile(`- "\d{4,5}:`)
 
+	// The same entry bound to the loopback address. The address stays in the
+	// golden and only the port goes: a service without a password is safe
+	// because of that address, so losing it has to show as a difference.
+	loopbackPort = regexp.MustCompile(`- "127\.0\.0\.1:\d{4,5}:`)
+
 	// uid and gid are normalised where they are *used*, not wherever their
 	// digits appear. Replacing the values themselves looked simpler and was
 	// wrong twice over: a macOS gid of 20 rewrote unrelated numbers inside the
@@ -380,6 +385,7 @@ func Normalise(content string, env *Env) string {
 	content = strings.ReplaceAll(content, env.ExecDir, "<EXEC_DIR>")
 	content = strings.ReplaceAll(content, env.RunDir, "<RUN_DIR>")
 	content = publishedPort.ReplaceAllString(content, `- "<PORT>:`)
+	content = loopbackPort.ReplaceAllString(content, `- "127.0.0.1:<PORT>:`)
 	content = composeUser.ReplaceAllString(content, `user: "<UID>:<GID>"`)
 	content = usermodUid.ReplaceAllString(content, "usermod -u <UID>")
 	content = useraddUid.ReplaceAllString(content, "useradd -u <UID>")

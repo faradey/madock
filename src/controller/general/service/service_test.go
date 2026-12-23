@@ -22,6 +22,7 @@ func TestConfigKeyOf(t *testing.T) {
 		{"php/xdebug", "php/xdebug/enabled"},
 		{"yarn", "nodejs/yarn/enabled"},
 		{"db", "db/enabled"},
+		{"manticore", "search/manticore/enabled"},
 	} {
 		if got := ConfigKeyOf(c.name); got != c.want {
 			t.Errorf("ConfigKeyOf(%q) = %q, want %q", c.name, got, c.want)

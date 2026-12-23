@@ -62,8 +62,8 @@ Python, Go or Ruby.
 - Runs several projects at once, each with its own versions, on one machine
 - Keeps the settings [in the project](docs/config.md), so the whole team gets the same environment
 - Offers MariaDB, MySQL, PostgreSQL and MongoDB, with phpMyAdmin, pgAdmin or Mongo Express
-- Adds Redis, Valkey, [Memcached](docs/memcached.md), RabbitMQ, [Kafka](docs/kafka.md), Elasticsearch, OpenSearch, Kibana and [Varnish](docs/varnish.md) by
-  one command each
+- Adds Redis, Valkey, [Memcached](docs/memcached.md), RabbitMQ, [Kafka](docs/kafka.md), Elasticsearch, OpenSearch,
+  [Manticore Search](docs/manticore.md), Kibana and [Varnish](docs/varnish.md) by one command each
 - Brings the [database](docs/database.md) and [media files](docs/media.md) from a remote server over SSH
 - Takes [snapshots](docs/snapshot.md) of a project and [clones](docs/project_clone.md) it
 - Runs [cron](docs/cron.md) and [background workers](docs/workers.md), and catches outgoing mail in Mailpit

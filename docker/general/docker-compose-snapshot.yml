@@ -21,6 +21,9 @@ services:
       {{{- if .search.meilisearch.enabled}}}
       - meilisearch_vlm_{{{.search.meilisearch.version}}}:/var/www/volumes/meilisearch_vlm_{{{.search.meilisearch.version}}}
       {{{- end}}}
+      {{{- if .search.manticore.enabled}}}
+      - manticore_vlm_{{{.search.manticore.version}}}:/var/www/volumes/manticore_vlm_{{{.search.manticore.version}}}
+      {{{- end}}}
       {{{- if .grafana.enabled}}}
       - grafanadata:/var/www/volumes/grafanadata
       - lokidata:/var/www/volumes/lokidata
@@ -50,6 +53,9 @@ volumes:
   {{{- end}}}
   {{{- if .search.meilisearch.enabled}}}
   meilisearch_vlm_{{{.search.meilisearch.version}}}:
+  {{{- end}}}
+  {{{- if .search.manticore.enabled}}}
+  manticore_vlm_{{{.search.manticore.version}}}:
   {{{- end}}}
   {{{- if .grafana.enabled}}}
   grafanadata:

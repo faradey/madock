@@ -70,7 +70,7 @@ type ControllerGeneralServiceEnable struct {
 	// Not --version: go-arg intercepts that name before it reaches any struct
 	// field and aborts with "version requested by user", so the flag could never
 	// be read here.
-	Version string `arg:"--service-version" help:"Service version (for services that support it, e.g. valkey, memcached, artemis, kafka)"`
+	Version string `arg:"--service-version" help:"Service version (for services that support it, e.g. valkey, memcached, artemis, kafka, manticore)"`
 }
 
 type ControllerGeneralServiceDisable struct {

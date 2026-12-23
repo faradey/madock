@@ -1,0 +1,13 @@
+name: madock_golden
+services:
+  snapshot:
+    image: ${MADOCK_HELPER_IMAGE:-ubuntu:22.04}
+    tty: true
+    user: "<UID>:<GID>"
+    volumes:
+      - ./src:/var/www/html
+      - dbdata:/var/www/mysql
+      - manticore_vlm_32.1.3:/var/www/volumes/manticore_vlm_32.1.3
+volumes:
+  dbdata:
+  manticore_vlm_32.1.3:

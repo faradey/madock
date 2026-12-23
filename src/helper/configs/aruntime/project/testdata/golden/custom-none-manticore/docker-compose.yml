@@ -1,0 +1,104 @@
+name: madock_golden
+services:
+  nginx:
+    init: true
+    build:
+      context: ctx
+      dockerfile: nginx.Dockerfile
+    ports:
+      - "<PORT>:80"
+      - "<PORT>:443"
+    volumes:
+      - ./src:/var/www/html:delegated
+      - ./src/.madock:/var/www/html/.madock:ro
+      - ./ctx/nginx.conf:/etc/nginx/conf.d/default.conf:delegated
+      # The project's own server-scope snippets, rendered by makeNginxConf from
+      # .madock/docker/nginx/vhost.d/. Mounted whether or not there are any: the
+      # vhost includes the directory unconditionally, and a bind mount of a path
+      # that does not exist is created by docker as root.
+      - ./ctx/nginx-vhost.d:/etc/nginx/vhost.d:delegated
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "golden.test:host-gateway"
+    depends_on:
+      - app
+    restart: no
+  db:
+    init: true
+    # InnoDB ignores SIGTERM until crash recovery is over, and a database that
+    # was killed, or cloned from a running one, starts with recovery. Measured
+    # on MariaDB 10.6 with the default 96 MB redo log: up to 9 s to become ready
+    # after a kill under write load. Docker's 10 s default then kills it again
+    # mid-recovery, and the next start recovers once more.
+    stop_grace_period: 30s
+    command:
+      --default-authentication-plugin=mysql_native_password
+    build:
+      context: ctx
+      dockerfile: db.Dockerfile
+    ports:
+      - "<PORT>:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: "password"
+      MYSQL_DATABASE: "magento"
+      MYSQL_USER: "magento"
+      MYSQL_PASSWORD: "magento"
+    volumes:
+      - dbdata:/var/lib/mysql
+      - ./ctx/my.cnf:/etc/mysql/conf.d/mysql.cnf:delegated
+    restart: no
+  app:
+    init: true
+    build:
+      context: ctx
+      dockerfile: app.Dockerfile
+    tty: true
+    volumes:
+      - ./src:/var/www/html:cached
+      - ./src/.madock:/var/www/html/.madock:ro
+      - ./ssh:/var/www/.ssh:ro
+      - ./ssh/known_hosts:/var/www/.ssh/known_hosts:cached
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "golden.test:host-gateway"
+    restart: no
+  manticore:
+    init: true
+    image: manticoresearch/manticore:32.1.3
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    environment:
+      TELEMETRY: "0"
+    volumes:
+      - manticore_vlm_32.1.3:/var/lib/manticore
+    # The loopback only: Manticore asks for no password, and whoever reaches
+    # either port can read, change and drop every table.
+    ports:
+      - "127.0.0.1:<PORT>:9308"
+      - "127.0.0.1:<PORT>:9306"
+    # Ready means that it answers a query, not that the port is open.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "5", "-O", "/dev/null", "--post-data", "query=SHOW STATUS LIKE 'uptime'", "http://127.0.0.1:9308/sql?mode=raw"]
+      interval: 10s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart: no
+
+volumes:
+  # Declared unconditionally on purpose. Every other entry here is optional, so
+  # gating this one too lets `volumes:` render empty when a project runs without
+  # a database, without search and without grafana — and compose rejects that
+  # with "volumes must be a mapping". An unused named volume costs nothing.
+  dbdata:
+  manticore_vlm_32.1.3:
+
+networks:
+  madock-proxy:
+    external: true
+

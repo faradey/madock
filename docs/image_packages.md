@@ -99,6 +99,6 @@ Checked against the code on 2026-10-07.
 
 ---
 
-**Back:** [Apache Kafka](kafka.md) · **Next:** [Customizing Docker files](customizations.md)
+**Back:** [Manticore Search](manticore.md) · **Next:** [Customizing Docker files](customizations.md)
 
 **Related:** [Docker images](docker_images.md) · [Configuration reference](config_reference.md#images) · [All pages](README.md)

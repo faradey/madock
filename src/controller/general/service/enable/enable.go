@@ -29,6 +29,7 @@ var versionPrompts = map[string]func(*string){
 	"memcached": tools.Memcached,
 	"artemis":   tools.Artemis,
 	"kafka":     tools.Kafka,
+	"manticore": tools.Manticore,
 	"xdebug":    tools.Xdebug,
 }
 

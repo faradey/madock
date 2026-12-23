@@ -28,6 +28,7 @@ var serviceMap = map[string]string{
 	"search/opensearch":              "opensearch",
 	"search/opensearch/dashboard":    "opensearch_dashboard",
 	"search/meilisearch":             "meilisearch",
+	"search/manticore":               "manticore",
 	"medusa/storefront":              "storefront",
 	"saleor/dashboard":               "dashboard",
 	"saleor/worker":                  "worker",

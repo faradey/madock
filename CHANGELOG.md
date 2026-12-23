@@ -1,3 +1,8 @@
+**Unreleased**
+
+Added:
+- **`service:enable manticore` runs Manticore Search**, off by default, wherever OpenSearch can run: the custom, Magento 2, Shopware, PrestaShop, WooCommerce and Sylius platforms. The image is `manticoresearch/manticore`, 32.1.3 by default; the menu offers 32.1.3, 29.9.0, 28.6.6 and 27.1.5. Containers reach it at `manticore:9308` (HTTP) and `manticore:9306` (MySQL protocol). It asks for no password, so both ports are published on `127.0.0.1` only; `info:ports` lists them as `manticore` and `manticore_mysql`. The data is in the `manticore_vlm_<version>` volume, which snapshots and clones carry. The container has a health check that sends a query. Settings: `search/manticore/enabled`, `repository` and `version`. [docs/manticore.md](docs/manticore.md).
+
 **v4.8.1**
 
 Fixed:

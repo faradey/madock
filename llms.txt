@@ -103,7 +103,7 @@ Files, later wins:
 - `php/enabled`, `php/version`, `php/composer/version`, `php/ini/*`, `php/fpm/*`, `php/xdebug/enabled`, `php/xdebug/mode`, `php/ioncube/enabled`
 - `db/enabled`, `db/type` (`mysql`, `postgresql`, `mongodb`), `db/repository`, `db/version`, `db/database`, `db/user`, `db/password`, `db/root_password`, `db/memory`, `db/phpmyadmin/enabled`, `db/pgadmin/enabled`, `db/mongo_express/enabled`; `db2/*` for a second MySQL database
 - `nodejs/enabled` (a container of its own), `nodejs/embedded/enabled` (node inside the application container), `nodejs/version`, `nodejs/script`, `nodejs/script_type`, `nodejs/env`, `nodejs/yarn/enabled`
-- `search/opensearch/enabled`, `search/elasticsearch/enabled`, `search/meilisearch/enabled`, each with `version`; `heap` and `memory_limit` for the first two
+- `search/opensearch/enabled`, `search/elasticsearch/enabled`, `search/meilisearch/enabled`, `search/manticore/enabled`, each with `version`; `heap` and `memory_limit` for the first two
 - `redis/enabled`, `valkey/enabled`, `memcached/enabled`, `rabbitmq/enabled`, `kafka/enabled`, `varnish/enabled`, `grafana/enabled`; `redis/persist`, `valkey/persist`, `rabbitmq/persist` keep the data in a volume
 - `cron/enabled`; jobs are `<cron><jobs><job>…</job></jobs></cron>`, one complete crontab line each
 - `worker/*` — long-running processes as services (`docs/workers.md`)
@@ -123,7 +123,7 @@ Files, later wins:
 3. One nginx proxy per machine routes by host name to each project's own containers.
 4. Containers are named `<container_name_prefix><project>[-<scope>]-<service>-1`; the prefix is `madock_`.
 
-Compose services, by the names `--service` and `logs` take: `php` (or `app`, `nodejs`, `python`, `golang`, `ruby` for a non-PHP project), `nginx`, `db`, `db2`, `redisdb`, `valkeydb`, `memcached`, `opensearch`, `elasticsearch`, `rabbitmq`, `varnish`, `kafka`, `grafana`, `phpmyadmin`, `worker`, `claude`, `opencode`.
+Compose services, by the names `--service` and `logs` take: `php` (or `app`, `nodejs`, `python`, `golang`, `ruby` for a non-PHP project), `nginx`, `db`, `db2`, `redisdb`, `valkeydb`, `memcached`, `opensearch`, `elasticsearch`, `manticore`, `rabbitmq`, `varnish`, `kafka`, `grafana`, `phpmyadmin`, `worker`, `claude`, `opencode`.
 
 ## Build and test
 
