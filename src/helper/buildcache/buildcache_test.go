@@ -36,6 +36,12 @@ func TestApplyScopesEachBuildByItsDockerfile(t *testing.T) {
 	if !strings.Contains(php, "type=gha,scope=madock-php-") || !strings.Contains(php, ",mode=min") {
 		t.Errorf("php's cache is not on GitHub's cache with its own scope:\n%s", php)
 	}
+	// A cache that cannot be written must not fail the build; the option belongs
+	// to the export only.
+	from, to, _ := strings.Cut(php, "cache_to:")
+	if !strings.Contains(to, ",ignore-error=true") || strings.Contains(from, "ignore-error") {
+		t.Errorf("a failed cache export would fail the build:\n%s", php)
+	}
 	if !strings.Contains(out, "    restart: no") || !strings.Contains(out, "    image: axllent/mailpit:v1.31.0") {
 		t.Errorf("the rest of the file moved:\n%s", out)
 	}
