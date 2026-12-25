@@ -144,6 +144,9 @@ backup directory:
 <installation>/projects/<project>/backup/snapshot/<snapshot>/
 ```
 
+Only the account that made a snapshot, and root, can read it: the archives are
+`0600` and `backup/snapshot` is `0700`.
+
 Each snapshot is a directory holding `db.tar.gz`, `files.tar.gz` and, when the
 project has a second database, `db2.tar.gz`. Every other named volume of the
 project has its own `vol-<name>.tar.gz`:

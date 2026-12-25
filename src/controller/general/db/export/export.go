@@ -64,7 +64,7 @@ func Export() {
 	target := dbtarget.MustResolve(projectConf, projectName, service)
 	// The dump belongs to the project that asked for it, even when the data
 	// lives on another project's server.
-	dbsPath := paths.MakeDirsByPath(paths.GetExecDirPath() + "/projects/" + projectName + "/backup/db/")
+	dbsPath := paths.MakePrivateDir(paths.GetExecDirPath() + "/projects/" + projectName + "/backup/db/")
 
 	var filePath string
 	switch target.Type {
@@ -103,7 +103,7 @@ func exportMysql(target dbtarget.Target, args *arg_struct.ControllerGeneralDbExp
 	}
 
 	filePath := dbsPath + dumpPrefix(target) + name + time.Now().Format("2006-01-02_15-04-05") + ".sql.gz"
-	selectedFile, err := os.Create(filePath)
+	selectedFile, err := paths.CreatePrivate(filePath)
 	if err != nil {
 		logger.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func exportPostgresql(target dbtarget.Target, args *arg_struct.ControllerGeneral
 	}
 
 	filePath := dbsPath + dumpPrefix(target) + name + time.Now().Format("2006-01-02_15-04-05") + ".sql.gz"
-	selectedFile, err := os.Create(filePath)
+	selectedFile, err := paths.CreatePrivate(filePath)
 	if err != nil {
 		logger.Fatal(err)
 	}
@@ -202,7 +202,7 @@ func exportMongodb(target dbtarget.Target, args *arg_struct.ControllerGeneralDbE
 	}
 
 	filePath := dbsPath + dumpPrefix(target) + name + time.Now().Format("2006-01-02_15-04-05") + ".archive.gz"
-	selectedFile, err := os.Create(filePath)
+	selectedFile, err := paths.CreatePrivate(filePath)
 	if err != nil {
 		logger.Fatal(err)
 	}
