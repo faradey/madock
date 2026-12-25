@@ -473,52 +473,43 @@ func downloadScript(workdir, edition, version string, sampleData bool, advisorie
 //     every 3.x up to 3.4.13. 2.4.9 resolved then.
 //   - 2026-12-10, Composer 2.10.3: 2.4.9 requires predis/predis ^2.0, and
 //     PKSA-f9j7-4qg7-xnh7 (<=3.6.0) and PKSA-b567-hr8h-6y87 (<=3.7.0) cover
-//     every 2.x; the first clean release was 3.7.1. With exactly those two ids
-//     accepted, 2.4.9 resolves (622 packages) — so for 2.4.9 the ids are
-//     named. 2.4.10-alpha1 requires predis ^3.5, which a clean 3.x satisfies,
-//     so 2.4.10 is not warned about.
-//   - 2026-12-14: PKSA-2579-w4mt-p2q2 covers predis >=3.0.0-alpha1,<3.8.1, so
-//     3.7.1 is no longer clean and 3.8.1 is. It does not reach 2.x: the two
-//     ids above still resolve 2.4.9. The hint names no fixed release any more —
-//     that number went stale in four days. A 2.4.9-pN is taken to need what 2.4.9 does
-//     until one exists to measure.
+//     every 2.x; the first clean release was 3.7.1. 2.4.10-alpha1 requires
+//     predis ^3.5, which a clean 3.x satisfies, so 2.4.10 is not warned about.
+//   - 2026-12-25, Composer 2.10.3: PKSA-9dc3-9gw5-3ypy and PKSA-hqv4-17sz-1xjt,
+//     published that night, cover every predis below 3.8.2, and
+//     PKSA-f9j7-4qg7-xnh7 no longer reaches 2.x. The hint still gave the two
+//     ids of 2026-12-10, and with those 2.4.9 did not resolve; with
+//     PKSA-b567-hr8h-6y87 and the two new ones it does (621 packages). A
+//     2.4.9-pN is taken to need what 2.4.9 does until one exists to measure.
 //
 // So at the time of writing no released Magento installs as it is.
 //
 // Not bypassed: that would mean installing the vulnerable package on purpose,
-// which is the owner's decision, not setup's. Below 2.4.9 the ids are not
-// listed: the set grew from two to twenty in six weeks, and a list in a hint
-// goes stale silently; Composer names the current ones when it refuses. An
-// existing project of such a release still starts and runs.
+// which is the owner's decision, not setup's. No release's ids are listed: a
+// list in a hint goes stale silently — jwt-framework's grew from two to twenty
+// in six weeks, 2.4.9's was wrong after fifteen days — and Composer names the
+// current ones when it refuses. An existing project of such a release still
+// starts and runs.
 func composerBlocks(version string) string {
 	if version == "" || !versions.AtLeast(version, "2.0.0") || versions.AtLeast(version, "2.4.10") {
 		return ""
 	}
-	refused := composerpolicy.Refusal != nil && composerpolicy.Refusal() != ""
+	why := "Composer refuses to install Magento " + version + ": "
 	if versions.AtLeast(version, "2.4.9") {
-		why := "Composer refuses to install Magento " + version + ": it needs predis/predis 2.x, and advisories " +
-			predisAdvisories[0] + " and " + predisAdvisories[1] + " cover every 2.x release (only 3.x has fixed ones). " +
-			"The download below will fail"
-		if refused {
-			return why + "."
+		why += "it needs predis/predis 2.x, and security advisories cover every 2.x release (only 3.x has fixed ones)"
+	} else {
+		why += "every release below 2.4.9 needs web-token/jwt-framework 3.x, " +
+			"which security advisories cover up to its last 3.x release"
+		if !versions.AtLeast(version, "2.4.8") {
+			why += ", and every release below 2.4.8 also needs league/flysystem 1.x or 2.x, which advisory PKSA-w9tt-7782-78jx covers"
 		}
-		return why + "; to install it anyway, accept those two for this project on purpose: --allow-advisory " +
-			strings.Join(predisAdvisories, ",")
-	}
-	why := "Composer refuses to install Magento " + version + ": every release below 2.4.9 needs web-token/jwt-framework 3.x, " +
-		"which security advisories cover up to its last 3.x release"
-	if !versions.AtLeast(version, "2.4.8") {
-		why += ", and every release below 2.4.8 also needs league/flysystem 1.x or 2.x, which advisory PKSA-w9tt-7782-78jx covers"
 	}
 	why += ". The download below will fail"
-	if refused {
+	if composerpolicy.Refusal != nil && composerpolicy.Refusal() != "" {
 		return why + "."
 	}
 	return why + "; to install it anyway, accept the advisories Composer names for this project on purpose: --allow-advisory <id>,<id>…"
 }
-
-// predisAdvisories block Magento 2.4.9 (see composerBlocks).
-var predisAdvisories = []string{"PKSA-f9j7-4qg7-xnh7", "PKSA-b567-hr8h-6y87"}
 
 // findPresetByName finds a preset by name or keyword
 func findPresetByName(name string) *preset.Preset {

@@ -1,7 +1,14 @@
-**Unreleased**
+**v4.8.2**
+
+Fixed:
+- **The flag that setup gave for Magento 2.4.9 no longer got past Composer.** Setup printed `--allow-advisory` with two predis ids. On 2026-12-25 two new advisories, `PKSA-9dc3-9gw5-3ypy` and `PKSA-hqv4-17sz-1xjt`, covered every `predis/predis` 2.x that 2.4.9 needs, and a download with that flag failed. Setup names no ids now: it says to accept the ones Composer names when it refuses, as it did for older releases. Measured with Composer 2.10.3: with `PKSA-b567-hr8h-6y87` and the two new ids 2.4.9 resolves. A store that is already installed is not affected. [docs/magento.md](docs/magento.md#magento-and-composers-security-advisories).
 
 Added:
 - **`service:enable manticore` runs Manticore Search**, off by default, wherever OpenSearch can run: the custom, Magento 2, Shopware, PrestaShop, WooCommerce and Sylius platforms. The image is `manticoresearch/manticore`, 32.1.3 by default; the menu offers 32.1.3, 29.9.0, 28.6.6 and 27.1.5. Containers reach it at `manticore:9308` (HTTP) and `manticore:9306` (MySQL protocol). It asks for no password, so both ports are published on `127.0.0.1` only; `info:ports` lists them as `manticore` and `manticore_mysql`. The data is in the `manticore_vlm_<version>` volume, which snapshots and clones carry. The container has a health check that sends a query. Settings: `search/manticore/enabled`, `repository` and `version`. [docs/manticore.md](docs/manticore.md).
+
+Tests, proven by breaking the code:
+- `TestTheHintedFlagNamesNoAdvisory` fails when the hint gives an id in the flag again.
+- The Magento platform test accepts the three ids that 2.4.9 needs now.
 
 **v4.8.1**
 
