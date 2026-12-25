@@ -45,12 +45,9 @@ Composer refuses to install **every released Magento** (measured 2026-12-10
 with Composer 2.10.3). Composer 2.9+ blocks packages with an advisory on
 `create-project`, `install` and `update`. Three packages are behind it:
 
-- **`predis/predis` 2.x** — 2.4.9 requires `^2.0`, and two advisories,
-  `PKSA-f9j7-4qg7-xnh7` and `PKSA-b567-hr8h-6y87`, cover every 2.x release;
-  only 3.x has fixed releases (3.8.1 on 2026-12-14, after `PKSA-2579-w4mt-p2q2`
-  flagged 3.0–3.8.0; that one does not reach 2.x). With exactly those two
-  accepted, 2.4.9 resolves. 2.4.10 (in pre-release) requires `^3.5` and is not
-  affected.
+- **`predis/predis` 2.x** — 2.4.9 requires `^2.0`, and advisories cover every
+  2.x release; only 3.x has fixed releases (3.8.2 on 2026-12-25). 2.4.10 (in
+  pre-release) requires `^3.5` and is not affected.
 - **`web-token/jwt-framework` 3.x** — every release below 2.4.9 requires it
   (2.4.8 to 2.4.8-p5: `^3.4`; 2.4.7: `^3.1`), and eighteen advisories cover
   every 3.x up to 3.4.13.
@@ -61,23 +58,28 @@ with Composer 2.10.3). Composer 2.9+ blocks packages with an advisory on
   -p7, 2.4.6 to -p5, 2.4.7 without a patch) are also covered by
   `PKSA-db8d-773v-rd1n`.
 
-Setup names this before the download fails. For 2.4.9 it prints the exact
-flag; the newest release is the one with the fewest advisories to accept:
+Setup names this before the download fails. To install such a release anyway,
+accept its advisories for this one project. The ids are the ones in Composer's
+error, in the line with "affected by security advisories": run the setup once,
+copy them, and run it again with all of them:
 
 ```bash
-madock setup --download --platform-version 2.4.9 \
-  --allow-advisory PKSA-f9j7-4qg7-xnh7,PKSA-b567-hr8h-6y87
+madock setup --download --platform-version 2.4.9 --allow-advisory <id>,<id>
 ```
+
+The newest release has the fewest to accept. On 2026-12-25 (Composer 2.10.3)
+2.4.9 resolved with three: `PKSA-b567-hr8h-6y87`, `PKSA-9dc3-9gw5-3ypy` and
+`PKSA-hqv4-17sz-1xjt`. New advisories appear without notice — the last two were
+published that night, and the list given here before stopped working — so if
+Composer still refuses, add the ids it names.
 
 An **existing** project on such a release is not affected: it starts and runs
 as before; only a new download or a `composer update` stops.
 
-To work on an older release, accept its advisories the same way. The ids are
-the ones Composer lists when it refuses — for releases below 2.4.9 they are
-not repeated here, because the set grows (two in October 2026, twenty by
-December) and a list copied from a page goes stale. Composer names one blocked
-package per run, so a release below 2.4.8 shows flysystem's ids first and
-jwt-framework's after those are accepted:
+An older release works the same way with a longer list: two ids in October 2026,
+twenty by December. Composer names one blocked package per run, so a release
+below 2.4.8 shows flysystem's ids first and jwt-framework's after those are
+accepted:
 
 ```bash
 madock setup --download --platform-version 2.4.7 \

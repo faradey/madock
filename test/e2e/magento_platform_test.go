@@ -53,8 +53,8 @@ func TestMagentoInstallsAndAnswers(t *testing.T) {
 	//
 	// No released Magento installs as it is (measured 2026-12-10, Composer
 	// 2.10.3): below 2.4.9 web-token/jwt-framework 3.x is covered by eighteen
-	// advisories, and 2.4.9 needs predis/predis 2.x, which two cover. 2.4.9 is
-	// the one where the set is small and known — with exactly these two
+	// advisories, and 2.4.9 needs predis/predis 2.x, which three cover since
+	// 2026-12-25. 2.4.9 is the one where the set is small — with exactly these
 	// accepted it resolves — so it is installed through --allow-advisory, the
 	// way a user is told to. Should Composer refuse again, it names the next
 	// ids in this test's output; take them from there, do not guess them.
@@ -115,7 +115,7 @@ func TestMagentoInstallsAndAnswers(t *testing.T) {
 // told to accept for it (see TestMagentoInstallsAndAnswers).
 const magentoE2EVersion = "2.4.9"
 
-var magentoE2EAdvisories = []string{"PKSA-f9j7-4qg7-xnh7", "PKSA-b567-hr8h-6y87"}
+var magentoE2EAdvisories = []string{"PKSA-b567-hr8h-6y87", "PKSA-9dc3-9gw5-3ypy", "PKSA-hqv4-17sz-1xjt"}
 
 // platformTestsEnabled reports whether the caller asked for the tests that
 // install a real store. They pull hundreds of megabytes and take minutes each,
