@@ -43,6 +43,7 @@ madock db:export --name before-cleanup --ignore-table log_visitor
 
 The dump goes to `<installation>/projects/<project>/backup/db`, where `<installation>` is
 [the directory madock lies in](how_it_works.md#4-settings-are-files-and-the-project-has-the-last-word).
+Only the account that made the dump, and root, can read it: the file is `0600` and the directory `0700`.
 
 ## Import
 

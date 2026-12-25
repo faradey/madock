@@ -722,7 +722,7 @@ func linkArchives(snapshotDir, dest string) error {
 		if err := os.Link(src, dst); err == nil {
 			continue
 		}
-		if err := paths.Copy(src, dst); err != nil {
+		if err := paths.CopyWithMode(src, dst, 0o600); err != nil {
 			return fmt.Errorf("copying %s from the snapshot: %w", e.Name(), err)
 		}
 	}

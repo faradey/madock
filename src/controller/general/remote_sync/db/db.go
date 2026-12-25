@@ -146,7 +146,7 @@ func Execute() {
 		// mysqldump/pg_dump, auth error, unreachable host) propagates a non-zero
 		// exit instead of being masked by the trailing `| gzip`, which would
 		// otherwise leave a valid but empty 20-byte gzip archive.
-		result = remote_sync.RunCommand(conn, "bash -o pipefail -c "+shellSingleQuote(dumpCmd))
+		result = remote_sync.RunCommand(conn, remoteDumpCommand(dumpCmd))
 		sc, err := sftp.NewClient(conn)
 		if err != nil {
 			logger.Fatal(err)
@@ -160,7 +160,7 @@ func Execute() {
 		execPath := paths.GetExecDirPath()
 		projectName := configs.GetProjectName()
 		localPath := execPath + "/projects/" + projectName + "/backup/db/" + dumpName
-		err = remote_sync.DownloadFile(sc, "/tmp/"+dumpName, localPath, false, false)
+		err = saveDump(sc, "/tmp/"+dumpName, localPath)
 		if err != nil {
 			logger.Fatal(err)
 		}
@@ -171,6 +171,27 @@ func Execute() {
 	} else {
 		fmt.Println("Failed to get database authentication data (row 110)")
 	}
+}
+
+// remoteDumpCommand is the dump as it runs on the remote host. The file is in
+// /tmp until it is downloaded, where every account of that server could read it
+// under the usual umask.
+func remoteDumpCommand(dumpCmd string) string {
+	return "bash -o pipefail -c " + shellSingleQuote("umask 077; "+dumpCmd)
+}
+
+// saveDump downloads a dump into a file only its owner may read. The download
+// writes into a file that exists already and keeps its mode.
+func saveDump(sc *sftp.Client, remoteFile, localPath string) error {
+	paths.MakePrivateDir(filepath.Dir(localPath))
+	f, err := paths.CreatePrivate(localPath)
+	if err != nil {
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	return remote_sync.DownloadFile(sc, remoteFile, localPath, false, false)
 }
 
 // madockExportOutput mirrors the JSON emitted by `madock db:export --json` on the
@@ -264,7 +285,7 @@ func tryRemoteMadockExport(conn *ssh.Client, remoteDir, name string, args *arg_s
 	projectName := configs.GetProjectName()
 	localName := "remote_" + strings.TrimPrefix(filepath.Base(remoteFile), "local_")
 	localPath := execPath + "/projects/" + projectName + "/backup/db/" + localName
-	if err = remote_sync.DownloadFile(sc, remoteFile, localPath, false, false); err != nil {
+	if err = saveDump(sc, remoteFile, localPath); err != nil {
 		logger.Fatal(err)
 	}
 

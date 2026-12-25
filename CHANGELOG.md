@@ -1,3 +1,15 @@
+**v4.8.3**
+
+Upgrading:
+- **Dumps and snapshots can be read by their owner only.** If another account of the machine collects them (rsync or a backup agent that is not root), run it as the account that owns madock, or as root.
+
+Fixed:
+- **`db:export`, `remote:sync:db` and `snapshot:create` left the whole database readable to every account of the machine.** The files got the umask's mode, which on a usual server is `0644` in a directory anybody may enter. They are `0600` now, and `projects/<project>/backup/db` and `backup/snapshot` are `0700`. The first dump or snapshot after the update closes its directory, and with it what earlier versions left there. To close both at once: `chmod 700 <installation>/projects/*/backup`.
+- `remote:sync:db` makes its temporary dump in `/tmp` of the remote server. That file is closed to the server's other accounts too, for the time until it is downloaded and removed. Where the remote server has madock of its own, its version decides.
+
+Tests, proven by breaking the code:
+- The tests take the umask away and check the mode of a dump of each engine, of a snapshot's archive, of a downloaded dump and of the file on the remote side. The dump and snapshot end-to-end tests check the modes on a real machine.
+
 **v4.8.2**
 
 Fixed:

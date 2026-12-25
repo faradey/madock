@@ -44,7 +44,7 @@ func Execute() {
 	projectConf := configs.GetCurrentProjectConfig()
 	exPath := paths.GetExecDirPath()
 	projectName := configs.GetProjectName()
-	dest := paths.MakeDirsByPath(exPath + "/projects/" + projectName + "/backup/snapshot")
+	dest := paths.MakePrivateDir(exPath + "/projects/" + projectName + "/backup/snapshot")
 
 	name := "snapshot-"
 	if args.Name != "" {
@@ -62,7 +62,7 @@ func Execute() {
 		logger.Fatal(err)
 	}
 
-	dbsPath := paths.MakeDirsByPath(dest + "/" + name + "/")
+	dbsPath := paths.MakePrivateDir(dest + "/" + name + "/")
 	// The volumes about to be copied hold these passwords; a restore or a clone
 	// from this snapshot needs them back, whatever the configuration says then.
 	credentials.Record(dbsPath, projectConf)
@@ -609,7 +609,7 @@ func isFilesChanged(err error) bool {
 // too many, and it stays: snapshot:restore feeds the outer-ungzipped stream to
 // `tar -zxf -`, so removing it would make every existing snapshot unrestorable.
 func archive(containerName, dir, archivePath string) error {
-	file, err := os.Create(archivePath)
+	file, err := paths.CreatePrivate(archivePath)
 	if err != nil {
 		return err
 	}

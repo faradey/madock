@@ -5,6 +5,7 @@ package e2e
 import (
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -63,6 +64,8 @@ func TestDumpRoundTrip(t *testing.T) {
 		t.Errorf("the dump is %d bytes, which is too small to contain a database", info.Size())
 	}
 
+	requirePrivate(t, exported.Data.File)
+
 	p.query("INSERT INTO probe VALUES ('after-dump')")
 
 	p.run(10*time.Minute, "db:import", "--force", exported.Data.File)
@@ -71,6 +74,22 @@ func TestDumpRoundTrip(t *testing.T) {
 	requireContains(t, restored, "before-dump", "the row the dump contained")
 	if strings.Contains(restored, "after-dump") {
 		t.Errorf("the row written after the dump survived the import:\n%s", restored)
+	}
+}
+
+// requirePrivate checks that no other account of the machine can read a file or
+// enter its directory. Until 4.8.3 a dump was 0644 in a 0755 directory: the whole
+// database, for anybody with a login.
+func requirePrivate(t *testing.T, file string) {
+	t.Helper()
+	for _, path := range []string{file, filepath.Dir(file)} {
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info.Mode().Perm()&0o077 != 0 {
+			t.Errorf("%s is %o: other accounts can read it", path, info.Mode().Perm())
+		}
 	}
 }
 

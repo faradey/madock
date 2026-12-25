@@ -3,6 +3,8 @@
 package e2e
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -34,6 +36,19 @@ func TestSnapshotRestoresTheDatabase(t *testing.T) {
 	p.query("INSERT INTO probe VALUES ('before-snapshot')")
 
 	p.run(10*time.Minute, "snapshot:create", "-n", "probe-point")
+
+	// backup/snapshot is the directory that is closed; the snapshots are in it.
+	taken := snapshotDirNamed(t, p, "probe-point")
+	requirePrivate(t, taken)
+	for _, name := range []string{"db.tar.gz", "files.tar.gz"} {
+		info, err := os.Stat(filepath.Join(taken, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info.Mode().Perm() != 0o600 {
+			t.Errorf("%s is %o, want 600", name, info.Mode().Perm())
+		}
+	}
 
 	// The project is running again by now — snapshot:create stops it, copies,
 	// and starts it back up. If that were not so, this write would fail and say
