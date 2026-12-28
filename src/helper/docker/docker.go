@@ -1042,10 +1042,47 @@ func pullArgs(composeFiles []string, refresh, policySupported, quiet bool) []str
 // Run while the old containers are still serving. The images it leaves are
 // what the following `up --build` finds in the cache, so the outage of the
 // rebuild stays the length of a recreate rather than of a build from scratch.
+//
+// It finds them only when both builds start from the same base image, so the
+// bases are pulled first and the build goes without --pull. That flag takes the
+// base from the registry and leaves the machine's own copy as it was; the
+// `up --build` after it starts from that copy, and under an older base the cache
+// still holds every old layer. On 2026-12-28 the first build installed PHP
+// 8.5.14, and the containers ran 8.5.13 while the rebuild reported success.
 func BuildWithoutCache(projectName string) error {
 	pp := paths.NewProjectPaths(projectName)
-	cmd := exec.Command("docker", buildWithoutCacheArgs([]string{"compose", "-f", pp.DockerCompose(), "-f", pp.DockerComposeOverride()}, attr.IsQuiet)...)
-	return attr.Run(cmd)
+	composeFiles := []string{"compose", "-f", pp.DockerCompose(), "-f", pp.DockerComposeOverride()}
+	config, err := exec.Command("docker", append(append([]string{}, composeFiles...), "config", "--format", "json")...).Output()
+	if err != nil {
+		return fmt.Errorf("reading the compose config: %w", err)
+	}
+
+	return buildWithoutCache(composeFiles, config, attr.IsQuiet, func(args []string) error {
+		return attr.Run(exec.Command("docker", args...))
+	}, func(msg string) { fmtc.WarningLn(msg) })
+}
+
+// buildWithoutCache is BuildWithoutCache with the docker calls passed in.
+func buildWithoutCache(composeFiles []string, config []byte, quiet bool, run func([]string) error, warn func(string)) error {
+	images, complete, err := projectBaseImages(config)
+	if err != nil {
+		return err
+	}
+	for _, image := range images {
+		args := []string{"pull"}
+		if quiet {
+			args = append(args, "--quiet")
+		}
+		if err := run(append(args, image)); err != nil {
+			return fmt.Errorf("pulling the base image %s: %w", image, err)
+		}
+	}
+	if !complete {
+		warn("Not every base image could be read from the Dockerfiles, so the containers may still get old layers from the cache. " +
+			"Check the versions inside them after the rebuild")
+	}
+
+	return run(buildWithoutCacheArgs(composeFiles, !complete, quiet))
 }
 
 // BuildImages builds the project's images with the cache, as `up --build`
@@ -1077,9 +1114,13 @@ func buildImagesArgs(composeFiles []string, quiet bool) []string {
 }
 
 // buildWithoutCacheArgs builds the argument list, separated so it can be
-// asserted for the same reason as pullArgs.
-func buildWithoutCacheArgs(composeFiles []string, quiet bool) []string {
-	args := append(append([]string{}, composeFiles...), "build", "--no-cache", "--pull")
+// asserted for the same reason as pullArgs. pull is for base images that could
+// not be pulled by name beforehand.
+func buildWithoutCacheArgs(composeFiles []string, pull, quiet bool) []string {
+	args := append(append([]string{}, composeFiles...), "build", "--no-cache")
+	if pull {
+		args = append(args, "--pull")
+	}
 	if quiet {
 		args = append(args, "--quiet")
 	}

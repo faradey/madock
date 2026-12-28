@@ -1,3 +1,12 @@
+**v4.8.4**
+
+Fixed:
+- **`rebuild --no-cache` could leave the containers on the old packages and report success.** The build took its base image from the registry, and the machine kept its own older copy of the same tag. The `up --build` that starts the containers begins from that copy, and under it the cache still held every old layer. Measured on 2026-12-28: the build installed PHP 8.5.14, the containers ran 8.5.13. The base images are pulled first now, so both builds start from the same one, and a later plain `rebuild` keeps the new packages too. If you ran `rebuild --no-cache` for a security fix, check the version inside the container (`madock cli "php -v"`) and run it again after the update. Where a Dockerfile of your own takes the name of its base from an `ARG` or sets `--platform`, madock cannot pull it by name and says so.
+
+Tests, proven by breaking the code:
+- `TestRebuildNoCacheRunsTheImageItBuilt` makes the machine's copy of the base image an old one and asks the container which image it runs. It fails with the old order.
+- `TestTheBaseImagesArePulledBeforeABuildWithoutCache` checks the order of the docker calls.
+
 **v4.8.3**
 
 Upgrading:
