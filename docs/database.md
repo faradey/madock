@@ -55,8 +55,9 @@ madock db:import                      # choose from the dumps madock already has
 It takes `.sql` and `.sql.gz`; unpack a `.zip` first. Export what you have before you import, because the result depends on the engine:
 
 - **MySQL, MariaDB**: the tables in the dump replace the ones of the same name, the other tables stay.
-- **PostgreSQL**: import into an empty database. `madock db:export` does not write `DROP` statements, so over existing tables
-  `psql` prints errors, goes on, and leaves a mixture of old and new.
+- **PostgreSQL**: import into an empty database. `madock db:export` does not write `DROP` statements, so over existing tables the
+  import fails. It stops at the first error and rolls back what it had done. A dump of another server may name a role or a setting that
+  yours does not have; `--force` goes on past every statement that fails, and leaves out what failed.
 - **MongoDB**: the collections in the archive replace the ones of the same name. The dump is a `.archive.gz`, which the list does not
   show, so name the file: `madock db:import <installation>/projects/<project>/backup/db/<file>.archive.gz`.
 
