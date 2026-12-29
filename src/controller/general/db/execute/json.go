@@ -168,10 +168,13 @@ func writeRow(out *bufio.Writer, row mysqlRow) error {
 // A statement that returns no rows at all — an UPDATE, a DDL — cannot be wrapped
 // and psql says so. That is the right answer: there is no JSON for it, and
 // inventing one would be the defect this whole change is about.
+//
+// `t.*`, not `t`: a bare name is a column first, so a query with a column called
+// t handed row_to_json that column, and PostgreSQL has no such function.
 func postgresJSONQuery(query string) string {
 	trimmed := strings.TrimSpace(query)
 	trimmed = strings.TrimRight(trimmed, ";")
 	trimmed = strings.TrimSpace(trimmed)
 
-	return "SELECT coalesce(json_agg(row_to_json(t)), '[]'::json) FROM (" + trimmed + ") t"
+	return "SELECT coalesce(json_agg(row_to_json(t.*)), '[]'::json) FROM (" + trimmed + ") t"
 }

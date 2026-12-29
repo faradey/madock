@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -127,7 +128,14 @@ func Import() {
 
 	switch target.Type {
 	case "postgresql":
-		importPostgresql(target, args, selectedFile, ext, totalSize)
+		skipped, err := importPostgresql(target, args, selectedFile, ext, totalSize)
+		if err != nil {
+			logger.Fatal(err)
+		}
+		if skipped > 0 {
+			fmtc.WarningLn(fmt.Sprintf("The import went on past %d error(s), as --force asks: what failed is not in the database.", skipped))
+			return
+		}
 	case "mongodb":
 		importMongodb(target, args, selectedFile, totalSize)
 	default:
@@ -405,16 +413,43 @@ func handleDuplicateEntry(runImport func(bool, bool) (string, error)) error {
 	}
 }
 
-func importPostgresql(target dbtarget.Target, args *arg_struct.ControllerGeneralDbImport, selectedFile *os.File, ext string, totalSize int64) {
+// postgresImportCommand reads a dump on stdin into the database.
+//
+// psql, by default, prints an error, carries on with the next statement and
+// exits 0. **Measured on 2026-12-29**: a dump with a statement that failed ended
+// in "Database import completed successfully" over a database that held a part
+// of it. ON_ERROR_STOP ends psql with a failing status at the first error, and
+// --single-transaction rolls back what came before it.
+//
+// force is psql's own way. A dump of another server may name a role or a setting
+// this one does not have, and there going on is what is wanted.
+func postgresImportCommand(target dbtarget.Target, force bool) string {
+	strict := " -v ON_ERROR_STOP=1 --single-transaction"
+	if force {
+		strict = ""
+	}
+	return "PGPASSWORD=" + shell.Quote(target.Password) + " psql" + strict +
+		" -U " + shell.Quote(target.User) + " -h " + shell.Quote(target.Host) + " " + shell.Quote(target.Database)
+}
+
+// psqlErrorLine is an error as psql prints it, with the place in the script in
+// front when it names one.
+var psqlErrorLine = regexp.MustCompile(`(?m)^(psql:\S+ )?ERROR:`)
+
+// psqlScriptError is psql's exit status for an error in the script under
+// ON_ERROR_STOP. A server that did not answer is a different one.
+const psqlScriptError = 3
+
+// importPostgresql answers how many errors a forced import went past.
+func importPostgresql(target dbtarget.Target, args *arg_struct.ControllerGeneralDbImport, selectedFile *os.File, ext string, totalSize int64) (int, error) {
 	user := "postgres"
 	if args.User != "" {
 		user = args.User
 	}
 
-	cmd, prepErr := docker.PrepareContainerExec(target.Container, user, false, "bash", "-c",
-		"PGPASSWORD="+shell.Quote(target.Password)+" psql -U "+shell.Quote(target.User)+" -h "+shell.Quote(target.Host)+" "+shell.Quote(target.Database))
+	cmd, prepErr := docker.PrepareContainerExec(target.Container, user, false, "bash", "-c", postgresImportCommand(target, args.Force))
 	if prepErr != nil {
-		logger.Fatal(prepErr)
+		return 0, prepErr
 	}
 
 	progress := &progressReader{
@@ -424,7 +459,7 @@ func importPostgresql(target dbtarget.Target, args *arg_struct.ControllerGeneral
 	if ext == ".gz" {
 		out, err := gzip.NewReader(selectedFile)
 		if err != nil {
-			logger.Fatal(err)
+			return 0, err
 		}
 		defer out.Close()
 		progress.reader = out
@@ -434,16 +469,22 @@ func importPostgresql(target dbtarget.Target, args *arg_struct.ControllerGeneral
 
 	cmd.Stdin = progress
 	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
+	var stderrBuf bytes.Buffer
+	cmd.Stderr = io.MultiWriter(os.Stderr, &stderrBuf)
 
 	done := make(chan struct{})
 	go progress.printProgress(done)
 
 	err := cmd.Run()
 	close(done)
-	if err != nil {
-		logger.Fatal(err)
+
+	var exit *exec.ExitError
+	if errors.As(err, &exit) && exit.ExitCode() == psqlScriptError {
+		return 0, errors.New("the import stopped at the first error, and what the dump had done before it was rolled back. " +
+			"If it says that something already exists, import into an empty database. If the dump names a role or a setting this server " +
+			"does not have, --force goes on past every statement that fails")
 	}
+	return len(psqlErrorLine.FindAllString(stderrBuf.String(), -1)), err
 }
 
 func importMongodb(target dbtarget.Target, args *arg_struct.ControllerGeneralDbImport, selectedFile *os.File, totalSize int64) {

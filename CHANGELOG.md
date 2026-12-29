@@ -1,3 +1,18 @@
+**v4.8.4**
+
+Upgrading:
+- **`db:import` into PostgreSQL fails where it used to print errors and go on.** That includes a dump that names a role or a setting your server does not have, and a dump of `db:export` over tables that are already there. `--force` keeps the old way.
+
+Fixed:
+- **`db:import` into PostgreSQL reported success over a dump that failed.** `psql` goes on past an error and exits 0, so a database that held a part of the dump ended in "Database import completed successfully". Measured on 2026-12-29 with a dump that has one bad statement. The import stops at the first error now, rolls back what the dump had done, and exits with an error. With `--force` it goes on, and says how many errors it went past. MySQL and MariaDB already stopped. [docs/database.md](docs/database.md#import).
+- **`db:execute --json` on PostgreSQL failed for a query with a column called `t`**: "function row_to_json(...) does not exist". The wrapper around the query used the same name.
+- **`rebuild --no-cache` could leave the containers on the old packages and report success.** The build took its base image from the registry, and the machine kept its own older copy of the same tag. The `up --build` that starts the containers begins from that copy, and under it the cache still held every old layer. Measured on 2026-12-28: the build installed PHP 8.5.14, the containers ran 8.5.13. The base images are pulled first now, so both builds start from the same one, and a later plain `rebuild` keeps the new packages too. If you ran `rebuild --no-cache` for a security fix, check the version inside the container (`madock cli "php -v"`) and run it again after the update. Where a Dockerfile of your own takes the name of its base from an `ARG` or sets `--platform`, madock cannot pull it by name and says so.
+
+Tests, proven by breaking the code:
+- `TestPostgresImportStopsAtTheFirstError` imports a broken dump into a real PostgreSQL, with `--force` and without, and looks at what is left. The unit tests fail on each of nine breakages.
+- `TestRebuildNoCacheRunsTheImageItBuilt` makes the machine's copy of the base image an old one and asks the container which image it runs. It fails with the old order.
+- `TestTheBaseImagesArePulledBeforeABuildWithoutCache` checks the order of the docker calls.
+
 **v4.8.3**
 
 Upgrading:

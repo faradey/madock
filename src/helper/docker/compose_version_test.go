@@ -102,17 +102,23 @@ func TestPullAsksForAPolicyOnlyWhenItShould(t *testing.T) {
 
 // A rebuild for a security fix has to reach the package layer: without
 // --no-cache the cached `apt-get install` layer is reused and the old package
-// stays, and without --pull the base image is the one already on the machine.
-func TestBuildWithoutCacheSkipsTheCacheAndPullsTheBase(t *testing.T) {
+// stays. --pull is only for a base image that could not be pulled by name
+// beforehand (baseimages_test.go says why the two are not the same).
+func TestBuildWithoutCacheSkipsTheCache(t *testing.T) {
 	files := []string{"compose", "-f", "docker-compose.yml"}
 
-	got := buildWithoutCacheArgs(files, false)
-	want := []string{"compose", "-f", "docker-compose.yml", "build", "--no-cache", "--pull"}
+	got := buildWithoutCacheArgs(files, false, false)
+	want := []string{"compose", "-f", "docker-compose.yml", "build", "--no-cache"}
 	if strings.Join(got, " ") != strings.Join(want, " ") {
 		t.Errorf("got %v, want %v", got, want)
 	}
 
-	got = buildWithoutCacheArgs(files, true)
+	got = buildWithoutCacheArgs(files, true, false)
+	if got[len(got)-1] != "--pull" {
+		t.Errorf("pull: got %v, want --pull last", got)
+	}
+
+	got = buildWithoutCacheArgs(files, false, true)
 	if got[len(got)-1] != "--quiet" {
 		t.Errorf("quiet: got %v, want --quiet last", got)
 	}

@@ -151,10 +151,10 @@ func TestMysqlXMLToJSONKeepsColumnOrder(t *testing.T) {
 
 func TestPostgresJSONQueryWrapsTheQueryAsASubquery(t *testing.T) {
 	cases := map[string]string{
-		"SELECT * FROM accounts":  `SELECT coalesce(json_agg(row_to_json(t)), '[]'::json) FROM (SELECT * FROM accounts) t`,
-		"  SELECT 1 AS one ;  ":   `SELECT coalesce(json_agg(row_to_json(t)), '[]'::json) FROM (SELECT 1 AS one) t`,
-		"SELECT 1;;":              `SELECT coalesce(json_agg(row_to_json(t)), '[]'::json) FROM (SELECT 1) t`,
-		"SELECT ';' AS semicolon": `SELECT coalesce(json_agg(row_to_json(t)), '[]'::json) FROM (SELECT ';' AS semicolon) t`,
+		"SELECT * FROM accounts":  `SELECT coalesce(json_agg(row_to_json(t.*)), '[]'::json) FROM (SELECT * FROM accounts) t`,
+		"  SELECT 1 AS one ;  ":   `SELECT coalesce(json_agg(row_to_json(t.*)), '[]'::json) FROM (SELECT 1 AS one) t`,
+		"SELECT 1;;":              `SELECT coalesce(json_agg(row_to_json(t.*)), '[]'::json) FROM (SELECT 1) t`,
+		"SELECT ';' AS semicolon": `SELECT coalesce(json_agg(row_to_json(t.*)), '[]'::json) FROM (SELECT ';' AS semicolon) t`,
 	}
 
 	for query, want := range cases {

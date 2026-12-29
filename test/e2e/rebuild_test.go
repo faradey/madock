@@ -4,7 +4,9 @@ package e2e
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -108,4 +110,67 @@ func TestAFailedBuildLeavesTheProjectRunning(t *testing.T) {
 		t.Fatal(err)
 	}
 	p.run(25*time.Minute, "rebuild")
+}
+
+// TestRebuildNoCacheRunsTheImageItBuilt asks the container, not the build log,
+// which image a `rebuild --no-cache` left running.
+//
+// The flag is for a security fix in a package: the instruction that installs it
+// never changes, so only a build without the cache fetches the new version. On
+// 2026-12-28 that build installed PHP 8.5.14, and the containers ran 8.5.13
+// while the rebuild reported success. It had taken the base image from the
+// registry; the `up --build` after it started from the machine's older copy of
+// the base, and under that one every old layer was still in the cache.
+//
+// So the machine's copy of the base is made an old one here. With a current
+// copy the two builds agree and the defect does not show. The stamp stands in
+// for the package: its instruction is the same in every build, its result is not.
+func TestRebuildNoCacheRunsTheImageItBuilt(t *testing.T) {
+	p := newProject(t, "e2enocache")
+
+	docker := func(args ...string) string {
+		t.Helper()
+		out, err := exec.Command("docker", args...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("docker %s: %v\n%s", strings.Join(args, " "), err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	docker("pull", "-q", "alpine:3.18")
+	docker("tag", "alpine:3.18", "alpine:3")
+	t.Cleanup(func() { _ = exec.Command("docker", "pull", "-q", "alpine:3").Run() })
+
+	p.run(setupTimeout, "setup", "-y",
+		"--platform=custom",
+		"--language=none",
+		"--hosts=e2enocache.test",
+	)
+
+	override := filepath.Join(p.runDir, ".madock", "docker", "Dockerfile")
+	if err := os.MkdirAll(filepath.Dir(override), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	dockerfile := "FROM alpine:3\nRUN date +%s > /image-stamp && cat /proc/sys/kernel/random/uuid >> /image-stamp\nCMD [\"sleep\", \"infinity\"]\n"
+	if err := os.WriteFile(override, []byte(dockerfile), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	stamp := func() string {
+		t.Helper()
+		return docker("exec", "madock_"+p.name+"-app-1", "cat", "/image-stamp")
+	}
+
+	p.run(10*time.Minute, "rebuild")
+	before := stamp()
+
+	p.run(10*time.Minute, "rebuild", "--no-cache")
+	fresh := stamp()
+	if fresh == before {
+		t.Fatalf("after rebuild --no-cache the container still runs the old image (stamp %s)", before)
+	}
+
+	// An ordinary rebuild later must not bring the old layers back either.
+	p.run(10*time.Minute, "rebuild")
+	if after := stamp(); after != fresh {
+		t.Errorf("the rebuild after --no-cache changed the image again (stamp %s, want %s, the first image had %s)", after, fresh, before)
+	}
 }
