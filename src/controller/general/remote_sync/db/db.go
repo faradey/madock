@@ -11,6 +11,7 @@ import (
 	"github.com/faradey/madock/v4/src/helper/configs"
 	"github.com/faradey/madock/v4/src/helper/logger"
 	"github.com/faradey/madock/v4/src/helper/paths"
+	"github.com/faradey/madock/v4/src/helper/sqldump"
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
 	"net/url"
@@ -139,7 +140,7 @@ func Execute() {
 			if dbAuthData.Port != "" {
 				dbPort = " -P " + dbAuthData.Port
 			}
-			dumpCmd = "mysqldump -u \"" + dbAuthData.Username + "\" -p\"" + dbAuthData.Password + "\" -h " + dbAuthData.Host + dbPort + " --quick --lock-tables=false --no-tablespaces --triggers" + ignoreTablesStr + " " + dbAuthData.Dbname + " | sed -e 's/DEFINER[ ]*=[ ]*[^*]*\\*/\\*/' | gzip > /tmp/" + dumpName
+			dumpCmd = "mysqldump -u \"" + dbAuthData.Username + "\" -p\"" + dbAuthData.Password + "\" -h " + dbAuthData.Host + dbPort + " --quick --lock-tables=false --no-tablespaces --triggers" + ignoreTablesStr + " " + dbAuthData.Dbname + " | " + sqldump.DefinerFilter + " | gzip > /tmp/" + dumpName
 		}
 
 		// Run the dump under `bash -o pipefail` so a failing dumper (missing

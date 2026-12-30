@@ -1,3 +1,21 @@
+**v4.8.5**
+
+Upgrading:
+- **Check the MySQL and MariaDB dumps you keep.** A dump made by `db:export` or `remote:sync:db` before this version may be missing rows (see below). It has no stored procedures, functions or events, and its `SQL SECURITY INVOKER` views come back as `DEFINER`. Take a new dump of any database that is still there.
+
+Fixed:
+- **`db:export` and `remote:sync:db` lost table rows on MySQL and MariaDB, and exited 0.** The filter that takes `DEFINER` out of the dump ran over the data too, from "DEFINER =" up to the next `*`. mysqldump writes all the rows of an INSERT on one line, so a value with the first and a later value with the second took every row between them out of the dump. mariadb-dump writes a row per line, and there a value lost its middle. Measured on 2026-12-30 on MySQL 8.4 and MariaDB 11.4: of four rows one was gone and another cut. The filter now takes out only the definer account, and only at the start of a line, where the dump tools write it.
+- **The same filter turned `SQL SECURITY INVOKER` views into `DEFINER` ones.** A view keeps its security type now.
+- **`db:export` left stored procedures, functions and events out of the dump.** They are in it now. From a database the project shares with other projects they are still left out, because the project's account may not read them, and `db:export` says so. `remote:sync:db` does not add them: the account on the remote server may not have the rights. [docs/database.md](docs/database.md#export).
+- **`db:export` could report success over a cut file.** The end of the gzip stream is written when the file is closed, and an error there went unseen: on a full disk the file was cut and the command said "Database export completed successfully". Read from the code, not reproduced. The error is reported now, and the cut file is removed. The same for PostgreSQL and MongoDB dumps.
+
+Tests, proven by breaking the code:
+- The filter runs over real dumps of MySQL 8.4 and MariaDB 11.4. With the old filter put back, rows 2 and 3 do not come through and the `INVOKER` view loses its type.
+- A gzip stream whose last flush fails must give an error and leave no file. With the error dropped, the test fails.
+
+New end-to-end tests:
+- `TestDumpKeepsRowsAndStoredObjects` and `TestDumpKeepsRowsAndStoredObjectsOnMySQL` take a dump of rows, a trigger, a procedure, a function, an event and two views, empty the database, import the dump and look for each.
+
 **v4.8.4**
 
 Upgrading:

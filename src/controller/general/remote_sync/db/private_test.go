@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/faradey/madock/v4/src/helper/sqldump"
 	"github.com/pkg/sftp"
 )
 
@@ -78,5 +79,27 @@ func TestTheRemoteDumpIsReadableByItsOwnerOnly(t *testing.T) {
 	// The reason for pipefail: a dumper that fails is not hidden by gzip.
 	if err := exec.Command("sh", "-c", remoteDumpCommand("false | gzip > "+shellSingleQuote(file))).Run(); err == nil {
 		t.Error("a failed dump reported success")
+	}
+}
+
+// The definer filter is a quoted sed program inside a command that is quoted
+// again for the remote shell. It has to arrive as the same program: a definer
+// gone, the rows of the INSERT untouched.
+func TestTheRemoteDumpFiltersDefinersAndKeepsRows(t *testing.T) {
+	dump := "CREATE DEFINER=`root`@`%` PROCEDURE `p`()\n" +
+		"INSERT INTO `t` VALUES (2,'DEFINER = kept text'),(3,'second row * star');\n"
+	file := filepath.Join(t.TempDir(), "filtered.sql")
+	command := remoteDumpCommand("printf '%s' " + shellSingleQuote(dump) + " | " + sqldump.DefinerFilter + " > " + shellSingleQuote(file))
+	if out, err := exec.Command("sh", "-c", command).CombinedOutput(); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	got, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "CREATE PROCEDURE `p`()\n" +
+		"INSERT INTO `t` VALUES (2,'DEFINER = kept text'),(3,'second row * star');\n"
+	if string(got) != want {
+		t.Errorf("the remote filter wrote\n%s\nwant\n%s", got, want)
 	}
 }

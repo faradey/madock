@@ -46,7 +46,7 @@ with Composer 2.10.3). Composer 2.9+ blocks packages with an advisory on
 `create-project`, `install` and `update`. Three packages are behind it:
 
 - **`predis/predis` 2.x** — 2.4.9 requires `^2.0`, and advisories cover every
-  2.x release; only 3.x has fixed releases (3.8.2 on 2026-12-25). 2.4.10 (in
+  2.x release; only 3.x has fixed releases (3.9.0 on 2026-12-29). 2.4.10 (in
   pre-release) requires `^3.5` and is not affected.
 - **`web-token/jwt-framework` 3.x** — every release below 2.4.9 requires it
   (2.4.8 to 2.4.8-p5: `^3.4`; 2.4.7: `^3.1`), and eighteen advisories cover
@@ -67,11 +67,11 @@ copy them, and run it again with all of them:
 madock setup --download --platform-version 2.4.9 --allow-advisory <id>,<id>
 ```
 
-The newest release has the fewest to accept. On 2026-12-25 (Composer 2.10.3)
-2.4.9 resolved with three: `PKSA-b567-hr8h-6y87`, `PKSA-9dc3-9gw5-3ypy` and
-`PKSA-hqv4-17sz-1xjt`. New advisories appear without notice — the last two were
-published that night, and the list given here before stopped working — so if
-Composer still refuses, add the ids it names.
+The newest release has the fewest to accept. On 2026-12-29 2.4.9 installed with
+four: `PKSA-b567-hr8h-6y87`, `PKSA-9dc3-9gw5-3ypy`, `PKSA-hqv4-17sz-1xjt` and
+`PKSA-b9nx-czcm-7mvn`. New advisories appear without notice — the last one was
+published the evening before, and the list of three given here until then stopped
+working — so if Composer still refuses, add the ids it names.
 
 An **existing** project on such a release is not affected: it starts and runs
 as before; only a new download or a `composer update` stops.
