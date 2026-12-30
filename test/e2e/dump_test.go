@@ -105,14 +105,14 @@ func TestDumpKeepsRowsAndStoredObjectsOnMySQL(t *testing.T) {
 		"--platform=custom",
 		"--language=none",
 		"--hosts=e2edumpmy.test",
+		// At setup, not by config:set afterwards: setup already starts the
+		// database, and MySQL refuses the data directory MariaDB created
+		// ("Tablespace flags are invalid in datafile: ./ibdata1").
+		"--db-type=mysql",
+		"--db=8.4",
 	)
-	p.run(time.Minute, "config:set", "--name", "db/repository", "--value", "mysql")
-	p.run(time.Minute, "config:set", "--name", "db/version", "--value", "8.4")
-	// config:set does nothing, successfully, for a name it does not know.
-	config := p.run(time.Minute, "config:list")
-	requireContains(t, config, "mysql", "db/repository after config:set")
-	requireContains(t, config, "8.4", "db/version after config:set")
 	p.run(20*time.Minute, "start")
+	requireContains(t, p.query("SELECT VERSION() AS v"), "8.4", "the server's version")
 	requireDumpKeepsRowsAndStoredObjects(t, p)
 }
 
