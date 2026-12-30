@@ -17,6 +17,7 @@ import (
 	"github.com/faradey/madock/v4/src/helper/docker"
 	"github.com/faradey/madock/v4/src/helper/logger"
 	"github.com/faradey/madock/v4/src/helper/paths"
+	"github.com/faradey/madock/v4/src/helper/sqldump"
 )
 
 type DbExportOutput struct {
@@ -86,6 +87,9 @@ func Export() {
 	fmt.Println("Database export completed successfully")
 	if target.Shared {
 		fmt.Println("Source: " + target.Origin())
+		if target.Type != "postgresql" && target.Type != "mongodb" {
+			fmt.Println("Stored procedures, functions and events are not in the dump: the shared database's account may not read them")
+		}
 	}
 	fmt.Println(filePath)
 }
@@ -107,9 +111,7 @@ func exportMysql(target dbtarget.Target, args *arg_struct.ControllerGeneralDbExp
 	if err != nil {
 		logger.Fatal(err)
 	}
-	defer selectedFile.Close()
 	writer := gzip.NewWriter(selectedFile)
-	defer writer.Close()
 
 	// set -o pipefail so a mysqldump/mariadb-dump failure (e.g. unknown database,
 	// auth error) propagates instead of being masked by the trailing `| sed`,
@@ -131,22 +133,24 @@ func exportMysql(target dbtarget.Target, args *arg_struct.ControllerGeneralDbExp
 	// exists for it, and the workaround was to dump from the provider, as root,
 	// which reaches every other project's tables too.
 	consistency := ""
+	// Routines and events go into the dump of a database the project owns; a
+	// shared database's account cannot read them (see RoutineAndEventFlags).
+	objects := sqldump.RoutineAndEventFlags
 	if target.Shared {
 		consistency = " --single-transaction --skip-lock-tables"
+		objects = ""
 	}
 
-	cmd, prepErr := docker.PrepareContainerExec(target.Container, user, false, "bash", "-c", "set -o pipefail; "+target.MySQLDump()+" -u "+login+" -p"+loginPassword+consistency+" -v -h "+target.Host+ignoreTablesStr+" "+target.Database+" | sed -e 's/DEFINER[ ]*=[ ]*[^*]*\\*/\\*/'")
+	cmd, prepErr := docker.PrepareContainerExec(target.Container, user, false, "bash", "-c", "set -o pipefail; "+target.MySQLDump()+" -u "+login+" -p"+loginPassword+consistency+objects+" -v -h "+target.Host+ignoreTablesStr+" "+target.Database+" | "+sqldump.DefinerFilter)
 	if prepErr != nil {
+		_ = sqldump.Finish(filePath, selectedFile, writer, prepErr)
 		logger.Fatal(prepErr)
 	}
 	cmd.Stdout = writer
 	cmd.Stderr = os.Stderr
 	err = cmd.Run()
 	docker.NotifyExecDone(target.Container, []string{"bash", "-c", "mysqldump..."}, err)
-	if err != nil {
-		writer.Close()
-		selectedFile.Close()
-		_ = os.Remove(filePath)
+	if err = sqldump.Finish(filePath, selectedFile, writer, err); err != nil {
 		logger.Fatal(err)
 	}
 
@@ -164,9 +168,7 @@ func exportPostgresql(target dbtarget.Target, args *arg_struct.ControllerGeneral
 	if err != nil {
 		logger.Fatal(err)
 	}
-	defer selectedFile.Close()
 	writer := gzip.NewWriter(selectedFile)
-	defer writer.Close()
 
 	ignoreTablesStr := ""
 	ignoreTables := args.IgnoreTable
@@ -179,16 +181,14 @@ func exportPostgresql(target dbtarget.Target, args *arg_struct.ControllerGeneral
 	cmd, prepErr := docker.PrepareContainerExec(target.Container, user, false, "bash", "-c",
 		"PGPASSWORD="+shell.Quote(target.Password)+" pg_dump -U "+shell.Quote(target.User)+" -h "+shell.Quote(target.Host)+ignoreTablesStr+" "+shell.Quote(target.Database))
 	if prepErr != nil {
+		_ = sqldump.Finish(filePath, selectedFile, writer, prepErr)
 		logger.Fatal(prepErr)
 	}
 	cmd.Stdout = writer
 	cmd.Stderr = os.Stderr
 	err = cmd.Run()
 	docker.NotifyExecDone(target.Container, []string{"bash", "-c", "pg_dump..."}, err)
-	if err != nil {
-		writer.Close()
-		selectedFile.Close()
-		_ = os.Remove(filePath)
+	if err = sqldump.Finish(filePath, selectedFile, writer, err); err != nil {
 		logger.Fatal(err)
 	}
 
@@ -206,19 +206,17 @@ func exportMongodb(target dbtarget.Target, args *arg_struct.ControllerGeneralDbE
 	if err != nil {
 		logger.Fatal(err)
 	}
-	defer selectedFile.Close()
 
 	cmd, prepErr := docker.PrepareContainerExec(target.Container, user, false, "bash", "-c", "mongodump --username="+target.User+" --password="+target.Password+" --authenticationDatabase=admin --db="+target.Database+" --archive --gzip")
 	if prepErr != nil {
+		_ = sqldump.Finish(filePath, selectedFile, nil, prepErr)
 		logger.Fatal(prepErr)
 	}
 	cmd.Stdout = selectedFile
 	cmd.Stderr = os.Stderr
 	err = cmd.Run()
 	docker.NotifyExecDone(target.Container, []string{"bash", "-c", "mongodump..."}, err)
-	if err != nil {
-		selectedFile.Close()
-		_ = os.Remove(filePath)
+	if err = sqldump.Finish(filePath, selectedFile, nil, err); err != nil {
 		logger.Fatal(err)
 	}
 

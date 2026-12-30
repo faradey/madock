@@ -45,6 +45,12 @@ The dump goes to `<installation>/projects/<project>/backup/db`, where `<installa
 [the directory madock lies in](how_it_works.md#4-settings-are-files-and-the-project-has-the-last-word).
 Only the account that made the dump, and root, can read it: the file is `0600` and the directory `0700`.
 
+On MySQL and MariaDB the dump holds the tables with their triggers, the views, the stored procedures and functions, and the
+events. The `DEFINER` of each is left out, so the dump restores on a server that has no such account: the account that
+imports it becomes the definer. A view keeps its `SQL SECURITY`. From a database the project shares with other
+projects the dump has no procedures, functions or events, because the project's account there may not read them;
+`db:export` says so.
+
 ## Import
 
 ```bash
