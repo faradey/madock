@@ -22,9 +22,13 @@
       - nginx
     {{{- end}}}
     networks:
-      - default
       {{{- if .isolation.enabled}}}
+      # Like nginx: with varnish on, the shared proxy sends the site here, so
+      # this container needs a network that is not internal.
+      - opened
       - isolated
+      {{{- else}}}
+      - default
       {{{- end}}}
       {{{- if not .ports.publish}}}
       # Varnish is what the shared proxy talks to when it is enabled; with no

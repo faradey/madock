@@ -36,6 +36,8 @@ madock rebuild
 
 In a team with both systems, commit both files.
 
+A new service in an [isolated](isolation.md) project needs one line more to be isolated too: [a service of your own](isolation.md#a-service-of-your-own).
+
 ## How it is combined
 
 These are Docker Compose's own rules. A single value replaces the generated one. `environment`, `labels` and `volumes` are merged entry by entry. `ports`

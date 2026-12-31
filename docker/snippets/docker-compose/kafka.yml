@@ -47,9 +47,10 @@
       - "{{{port "kafka"}}}:9094"
     {{{- end}}}
     networks:
-      - default
       {{{- if .isolation.enabled}}}
       - isolated
+      {{{- else}}}
+      - default
       {{{- end}}}
     restart: {{{.restart_policy}}}
 {{{- if .kafka.ui.enabled}}}
@@ -65,9 +66,10 @@
       - "{{{port "kafka_ui"}}}:8080"
     {{{- end}}}
     networks:
-      - default
       {{{- if .isolation.enabled}}}
       - isolated
+      {{{- else}}}
+      - default
       {{{- end}}}
     restart: {{{.restart_policy}}}
 {{{- end}}}

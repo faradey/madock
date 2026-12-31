@@ -46,6 +46,31 @@ madock composer require vendor/package
 madock service:enable isolation
 ```
 
+## A service of your own
+
+A service you add in the [override file](docker_compose_override.md) is not isolated by itself. Without `networks:` docker puts it on an ordinary
+network, and it has a way out. Name the internal one, and declare the port you want to open from your machine:
+
+```yaml
+services:
+  search-ui:
+    image: example/search-ui
+    ports:
+      - "127.0.0.1:8085:80"
+    networks:
+      - isolated
+```
+
+After `madock rebuild` it opens at `http://127.0.0.1:8085`, the project's containers reach it as `search-ui`, and it has no way out. Nothing else is
+needed: madock sees a service that is on `isolated` only and declares a port, and publishes the port on `tool-ports`, which passes connections in.
+
+- Without an address in front, `8085:80` opens on every interface of the machine, as docker does it. `ports/publish` is about madock's own services
+  and does not close it.
+- A range (`8000-8010:8000-8010`), UDP, a port with no number on the host (`"80"`) and a variable (`${PORT}:80`) are not passed on: such a port stays
+  closed.
+- The ports of madock's own databases, search engines and application containers stay closed in an isolated project, also when your file declares them.
+- A service on another network beside `isolated` is left as you wrote it. Docker opens its port, and it has a way out.
+
 ## Working with untrusted code
 
 A shop to be cleaned of malware, a copy received from a stranger, an extension
@@ -103,7 +128,7 @@ madock rebuild
 
 | Setting | Default | With the value above |
 |---------|---------|----------------------|
-| `isolation/enabled` | `false` | Every service except `nginx` sits only on an internal network with no route out. `nginx` runs none of the project's code and keeps an ordinary network, so that the site opens |
+| `isolation/enabled` | `false` | Every service except `nginx` and `varnish` sits only on an internal network with no route out. Those two serve the site, run none of the project's PHP and keep an ordinary network, so that the site opens. `varnish` does read its rules from the project's VCL file. With [opencode](ai_assistants.md#opencode) on, its `opencode-llm` reaches the model and forwards nothing else. `tool-ports` appears when a tool such as phpMyAdmin or Grafana is on: docker publishes no port of a container on an internal network, so this one holds the tools' ports and passes connections in to them. The same goes for [a service of your own](#a-service-of-your-own) |
 | `ports/publish` | `true` | Nothing is published; the shared proxy reaches the project's web server by name on the `madock-proxy` network |
 | `ssh/mount` | `true` | No `~/.ssh` in any application container. Git over ssh inside then needs a key of its own |
 | `php/composer/shared_home` | `true` | The project gets its own composer home; the host's `auth.json` is not visible |
@@ -111,7 +136,8 @@ madock rebuild
 
 Check what was rendered before running anything: the generated
 `<installation>/aruntime/projects/<project>/docker-compose.yml` should
-carry no `./ssh` line and no `ports:` block.
+carry no `./ssh` line and no `ports:` block. A port in `docker-compose.override.yml`
+beside it comes from the project's own file.
 
 ### What madock does not promise
 

@@ -16,9 +16,10 @@
     depends_on:
       - php
     networks:
-      - default
       {{{- if .isolation.enabled}}}
       - isolated
+      {{{- else}}}
+      - default
       {{{- end}}}
     restart: {{{.restart_policy}}}
 {{{- end}}}

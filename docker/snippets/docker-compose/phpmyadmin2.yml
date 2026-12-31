@@ -15,9 +15,10 @@
       PMA_PASSWORD: {{{.db2.root_password}}}
       UPLOAD_LIMIT: 2G
     networks:
-      - default
       {{{- if .isolation.enabled}}}
       - isolated
+      {{{- else}}}
+      - default
       {{{- end}}}
     restart: {{{.restart_policy}}}
 {{{- end}}}

@@ -11,9 +11,10 @@
       - "{{{port "artemis_console"}}}:8161"
     {{{- end}}}
     networks:
-      - default
       {{{- if .isolation.enabled}}}
       - isolated
+      {{{- else}}}
+      - default
       {{{- end}}}
     restart: {{{.restart_policy}}}
 {{{- end}}}

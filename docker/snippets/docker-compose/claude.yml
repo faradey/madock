@@ -16,6 +16,6 @@
     restart: {{{.restart_policy}}}
   {{{- end}}}
   {{{- if and .claude.enabled .isolation.enabled}}}
-  networks:
-    - isolated
+    networks:
+      - isolated
   {{{- end}}}
