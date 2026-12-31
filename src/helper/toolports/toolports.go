@@ -30,6 +30,10 @@ const (
 	Service = "tool-ports"
 	// CtxFile is its configuration, in the project's ctx/.
 	CtxFile = "tool-ports.conf"
+	// Dockerfile is its image, beside it: the base and nothing added. Built
+	// rather than named in the compose file, because project:remove takes every
+	// image the file names, and the base is every other project's nginx too.
+	Dockerfile = "tool-ports.Dockerfile"
 
 	internalNetwork = "isolated"
 )
@@ -52,7 +56,7 @@ type forward struct{ published, port, service, target string }
 //
 // A service that is on another network as well publishes its port itself and is
 // left alone. A file that does not parse is left to docker, which says why.
-func Inject(compose, override, image string) (newCompose, newOverride, conf string) {
+func Inject(compose, override string) (newCompose, newOverride, conf string) {
 	base, ok := parse(compose)
 	if !ok || len(base) == 0 {
 		return compose, override, ""
@@ -100,7 +104,9 @@ func Inject(compose, override, image string) (newCompose, newOverride, conf stri
 	lines := []string{
 		"  " + Service + ":",
 		"    init: true",
-		"    image: " + image,
+		"    build:",
+		"      context: ctx",
+		"      dockerfile: " + Dockerfile,
 		"    ports:",
 	}
 	for _, f := range forwards {

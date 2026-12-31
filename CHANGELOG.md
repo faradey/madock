@@ -1,3 +1,8 @@
+**v4.8.7**
+
+Fixed:
+- **Removing an isolated project took the nginx base image with it** (4.8.6). `project:remove` and `prune --with-volumes` remove every image the compose file names, and `tool-ports` named the one all projects build nginx from. The next build of any project had to fetch it again, and failed without a connection to Docker Hub. `tool-ports` has an image of the project's own now, as nginx has. Found by a test that builds with the network closed right after an isolated project was removed.
+
 **v4.8.6**
 
 Upgrading:
