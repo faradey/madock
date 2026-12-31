@@ -13,7 +13,7 @@
       - php
     restart: {{{.restart_policy}}}
 {{{- end}}}
-    {{{- if and .php.xdebug.enabled .isolation.enabled}}}
+    {{{- if and .php.enabled .php.xdebug.enabled .isolation.enabled}}}
     networks:
       - isolated
     {{{- end}}}

@@ -5,9 +5,10 @@
     volumes:
       - ./ctx/grafana/mysql-exporter.my.cnf:/.my.cnf
     networks:
-      - default
       {{{- if .isolation.enabled}}}
       - isolated
+      {{{- else}}}
+      - default
       {{{- end}}}
     restart: {{{.restart_policy}}}
 {{{- end}}}

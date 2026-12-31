@@ -296,13 +296,18 @@ func makeDockerCompose(projectName string) {
 	pp := paths.NewProjectPaths(projectName)
 	runtimeDir := paths.MakeDirsByPath(pp.RuntimeDir())
 
+	rendered := map[string]string{}
 	for name, file := range dockerDefFiles {
 		// A platform without a per-OS override still gets an empty file
 		// written, because compose is told to read it either way.
-		str := ""
 		if file != "" {
-			str = Render(projectName, file, name, nil)
+			rendered[name] = Render(projectName, file, name, nil)
+		} else {
+			rendered[name] = ""
 		}
+	}
+	moveToolPorts(projectName, rendered)
+	for name, str := range rendered {
 		write(runtimeDir+"/"+name, dockertransform.ApplyProjectComposeTransform(projectName, name, opencodeCompose(projectName, name, str)))
 	}
 }

@@ -87,10 +87,11 @@
     depends_on:
       - loki
     networks:
-      - default
-      - madock-proxy
       {{{- if .isolation.enabled}}}
       - isolated
+      {{{- else}}}
+      - default
+      - madock-proxy
       {{{- end}}}
     restart: {{{.restart_policy}}}
 {{{- end}}}

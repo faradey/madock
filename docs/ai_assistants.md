@@ -35,10 +35,9 @@ What to know before relying on it:
 - **It reaches the network.** The container is an ordinary one: the assistant
   needs its API, and nothing stops a command it runs from reaching anything
   else.
-- **It does not work together with [`isolation/enabled`](isolation.md).** With
-  both on, the generated compose file is not valid and the project does not
-  start. Turn one of them off, or use [opencode](#opencode), which works in an
-  isolated project.
+- **It has no network in an [isolated](isolation.md) project.** The container
+  starts, and the assistant cannot reach its API. Turn isolation off, or use
+  [opencode](#opencode), which works in an isolated project.
 - **The login lives in the container.** It is kept across `madock stop` and
   `start`, and gone after `madock rebuild`, which recreates the container.
 - **It is not the application container.** There is no PHP, Composer or

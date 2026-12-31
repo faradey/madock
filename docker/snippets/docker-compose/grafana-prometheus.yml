@@ -6,9 +6,10 @@
     volumes:
       - ./ctx/grafana/prometheus-config.yml:/etc/prometheus/prometheus-config.yml
     networks:
-      - default
       {{{- if .isolation.enabled}}}
       - isolated
+      {{{- else}}}
+      - default
       {{{- end}}}
     restart: {{{.restart_policy}}}
 {{{- end}}}

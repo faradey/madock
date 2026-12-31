@@ -1,3 +1,23 @@
+**v4.8.6**
+
+Upgrading:
+- **An isolated project with a tool on gets one more container, `tool-ports`**, after `madock rebuild`. The tools keep their ports and pages.
+- **A port that a service of your own declares may open.** In an isolated project, a service in your [override file](docs/docker_compose_override.md) that is on the `isolated` network only had its `ports:` ignored by docker. They work now. Remove the ones you do not want, or write them as `127.0.0.1:8085:80`.
+- A service of your own with no `networks:` in an isolated project is on docker's ordinary network and has a way out, as before. Give it `networks: [isolated]` to take that away.
+
+Fixed:
+- **The tools of an isolated project could reach the internet.** With `isolation/enabled`, Grafana and what it collects with, phpMyAdmin, pgAdmin, Mongo Express, Kibana, OpenSearch Dashboards, RabbitMQ, Artemis, Kafka, Kafka UI and Selenium were on the ordinary network beside the internal one. [docs/isolation.md](docs/isolation.md) said that only nginx had one. Code in the project could send data out through any of them: a query given to Grafana leaves from Grafana. Measured on 2026-12-31: RabbitMQ and every container of the Grafana stack opened a connection to a public address. They are on the internal network only now. Docker publishes no port of such a container, so `tool-ports` holds the tools' ports and passes connections in to them, and to nothing else. It finds them by what the compose files declare, so a service of your own works the same way with no setting: [docs/isolation.md](docs/isolation.md#a-service-of-your-own). Varnish keeps an ordinary network, as nginx does, because the site is served through it.
+- **`claude/enabled` with `isolation/enabled` made a compose file docker refused**, and the project did not start. It starts now; the assistant has no network there, so it cannot reach its API. [docs/ai_assistants.md](docs/ai_assistants.md).
+- **`php/xdebug/enabled` on an isolated project without PHP made a compose file docker refused** as well.
+
+Tests, proven by breaking the code:
+- `TestAnIsolatedProjectHasOneWayIn` renders every platform isolated with every service on, and fails for a service on any other network, for a file that is not valid YAML and for a port forwarded to a service that is not on its list. It fails on the old templates for each of the tools.
+- The forwarder's unit tests cover a service of the project's own in each form of `ports:`, and check that a database's port stays closed.
+
+New end-to-end tests:
+- `TestAToolOfAnIsolatedProjectOpensAndHasNoWayOut` opens RabbitMQ's page, its AMQP port and a page of a service from the override file, and looks for a route out of each container. On 4.8.5 it finds one.
+- `TestAnIsolatedProjectBehindVarnishOpens` asks for the site through the shared proxy and varnish.
+
 **v4.8.5**
 
 Upgrading:
