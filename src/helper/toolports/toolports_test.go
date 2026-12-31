@@ -92,12 +92,16 @@ func forwards(conf, port, service, target string) bool {
 	return strings.Contains(conf, "listen "+port+";\n        set $tool "+service+";\n        proxy_pass $tool:"+target+";")
 }
 
+// The forwarder is built, never named by image: project:remove takes the images
+// a compose file names, and nginx is under every other project as well.
 func TestToolPortsMoveToTheForwarder(t *testing.T) {
-	got, _, conf := Inject(compose, "", "nginx:1.30.7")
+	got, _, conf := Inject(compose, "")
 
 	forwarder := block(t, got, Service)
 	want := `    init: true
-    image: nginx:1.30.7
+    build:
+      context: ctx
+      dockerfile: tool-ports.Dockerfile
     ports:
       - "17007:17007"
       - "127.0.0.1:17002:17002"
@@ -131,7 +135,7 @@ func TestToolPortsMoveToTheForwarder(t *testing.T) {
 // madock's own database was not reachable from the host under isolation before
 // and must not be now, and the site's own server keeps its port.
 func TestTheDatabaseStaysClosed(t *testing.T) {
-	got, _, conf := Inject(compose, "", "nginx:1.30.7")
+	got, _, conf := Inject(compose, "")
 	if strings.Contains(conf, "$tool:3306") || strings.Contains(block(t, got, Service), "17012") {
 		t.Errorf("the database is forwarded:\n%s", conf)
 	}
@@ -173,7 +177,7 @@ services:
             A: b
         networks: [isolated]
 `
-	got, gotOverride, conf := Inject(compose, override, "nginx")
+	got, gotOverride, conf := Inject(compose, override)
 	for _, f := range [][3]string{
 		{"8085", "search-ui", "80"}, {"8086", "search-ui", "9000"}, {"8087", "listed", "80"}, {"8088", "listed", "81"},
 		{"8089", "grafana", "3000"}, {"8090", "dashboard", "80"},
@@ -223,7 +227,7 @@ func TestNothingToForwardChangesNothing(t *testing.T) {
 		"an anchor used elsewhere":         {strings.Replace(grafana, "ports:\n      - \"17007:3000\"\n", "ports: &p\n      - \"17007:3000\"\n", 1) + "x-copy: *p\n", ""},
 		"no services":                      {"", ""},
 	} {
-		got, override, conf := Inject(files[0], files[1], "nginx")
+		got, override, conf := Inject(files[0], files[1])
 		if got != files[0] || override != files[1] || conf != "" {
 			t.Errorf("%s: changed to\n%s\n%s\n%s", name, got, override, conf)
 		}
@@ -233,7 +237,7 @@ func TestNothingToForwardChangesNothing(t *testing.T) {
 // What can be forwarded is, and the rest of the list stays with the service.
 func TestAPortThatCannotBeForwardedStays(t *testing.T) {
 	content := "services:\n  mine:\n    image: m\n    ports:\n      - \"8000:80\"\n      - \"8001:81/udp\"\n      - \"8002:82/tcp\"\n      - target: 83\n        published: 8003\n        protocol: udp\n    networks:\n      - isolated\n"
-	got, _, conf := Inject(content, "", "nginx")
+	got, _, conf := Inject(content, "")
 	if left := published(t, "mine", got); len(left) != 2 || left[0] != "8001:81/udp" || strings.Contains(conf, "8003") {
 		t.Errorf("mine is left with %v", left)
 	}
@@ -243,8 +247,8 @@ func TestAPortThatCannotBeForwardedStays(t *testing.T) {
 }
 
 func TestASecondPassChangesNothing(t *testing.T) {
-	once, override, _ := Inject(compose, "", "nginx")
-	if twice, _, _ := Inject(once, override, "nginx"); twice != once {
+	once, override, _ := Inject(compose, "")
+	if twice, _, _ := Inject(once, override); twice != once {
 		t.Errorf("changed again:\n%s", twice)
 	}
 }

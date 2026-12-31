@@ -133,8 +133,10 @@ func TestAnIsolatedProjectHasOneWayIn(t *testing.T) {
 				if _, there := services[toolports.Service]; there != wantForwarder {
 					t.Errorf("the tools' forwarder is there: %v, want %v", there, wantForwarder)
 				}
-				if there := readCtx(t, env, toolports.CtxFile) != ""; there != wantForwarder {
-					t.Errorf("the forwarder's configuration is there: %v, want %v", there, wantForwarder)
+				for _, name := range []string{toolports.CtxFile, toolports.Dockerfile} {
+					if there := readCtx(t, env, name) != ""; there != wantForwarder {
+						t.Errorf("the forwarder's %s is there: %v, want %v", name, there, wantForwarder)
+					}
 				}
 
 				for service, networks := range services {
@@ -195,6 +197,9 @@ func TestAnIsolatedProjectsOwnServiceIsForwarded(t *testing.T) {
 			}
 			if !strings.Contains(string(body), "example/search-ui") {
 				t.Fatalf("the project's file was not rendered:\n%s", body)
+			}
+			if want := isolation == "true"; strings.Contains(readCtx(t, env, toolports.Dockerfile), "\nFROM nginx:") != want {
+				t.Errorf("the forwarder's Dockerfile, wanted: %v:\n%s", want, readCtx(t, env, toolports.Dockerfile))
 			}
 			forwarded := strings.Contains(readCtx(t, env, toolports.CtxFile), "set $tool search-ui;") &&
 				strings.Contains(readCompose(t, env), `- "8085:8085"`)
