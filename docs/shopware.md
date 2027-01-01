@@ -107,9 +107,8 @@ madock open --service phpmyadmin
 ### Frontend Development
 
 ```bash
-# Enable Node.js in the php container
+# Enable Node.js in the php container; this rebuilds the project
 madock service:enable nodejs/embedded
-madock rebuild
 
 # Enter container and run build
 madock bash -u www-data
