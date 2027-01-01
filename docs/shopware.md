@@ -120,7 +120,7 @@ bin/build-js.sh
 which Shopware 6.6 and later do not support. Change it once:
 
 ```bash
-madock config:set nodejs/version 24.24.0
+madock config:set --name=nodejs/version --value=24.24.0
 madock rebuild
 ```
 
