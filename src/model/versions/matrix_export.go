@@ -47,11 +47,13 @@ type ToolMatrix struct {
 }
 
 // RuleExport has exactly one of From ("this version or later", compared as
-// versions) and Version (exactly that string).
+// versions) and Version (exactly that string). Newest is there only when the
+// release supports a later version than Value, the one a new project gets.
 type RuleExport struct {
 	From    string `json:"from,omitempty"`
 	Version string `json:"version,omitempty"`
 	Value   string `json:"value"`
+	Newest  string `json:"newest,omitempty"`
 }
 
 // PresetExport is a preset with its description filled in from what the
@@ -120,7 +122,7 @@ func exportTools(tools []matrixTool) []ToolMatrix {
 			tm.Default = &d
 		}
 		for _, r := range t.Rules {
-			tm.Rules = append(tm.Rules, RuleExport{From: r.From, Version: r.Version, Value: strings.TrimSpace(r.Value)})
+			tm.Rules = append(tm.Rules, RuleExport{From: r.From, Version: r.Version, Value: strings.TrimSpace(r.Value), Newest: r.Newest})
 		}
 		out = append(out, tm)
 	}

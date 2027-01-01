@@ -1,3 +1,14 @@
+**Unreleased**
+
+Changed:
+- **A new Shopware project gets PHP 8.4** from 6.6.10.0 and from 6.7.0.0 on, where it got 8.3. Existing projects keep the version in their configuration.
+
+Fixed:
+- **`start` and `rebuild` warned that PHP 8.4 was newer than Shopware supports.** The matrix held PHP 8.3 for everything from 6.6 on. It follows the requirement of `shopware/core` now: 8.4 from 6.6.10.0 and 6.7.0.0, 8.5 from 6.6.10.11 and 6.7.6.0.
+
+Added:
+- **`<newest>` in a [version matrix](docs/version_matrix.md) rule**: the newest version a release supports, where a new project should get an older one. The warning counts from it, and `madock matrix` shows it, in the text and as `newest` in the JSON. Shopware uses it for PHP 8.5: supported, but Shopware 6.7.17.1 raises a deprecation there for each product it reads, and `bin/console` keeps them in memory (272 MB against 88 MB over 5,800 products).
+
 **v4.8.7**
 
 Fixed:

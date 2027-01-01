@@ -55,6 +55,11 @@ The files are shaped like `config.xml`: elements only, **no attributes**.
   earlier than `2.4.7`. Put a patch line below the next minor's rules.
 - `<version>X</version>` matches exactly that string. It is how named variants
   are written: Shopify's `hydrogen`, BigCommerce's `catalyst`.
+- `<newest>X</newest>`, beside `<value>`, is the newest version the release
+  supports when a new project should get an older one. `setup` takes `<value>`;
+  [the warning at start and rebuild](#the-warning-at-start-and-rebuild) counts
+  from `<newest>`. It has to be later than `<value>`; leave it out when they are
+  the same.
 - `<value/>` — empty — answers nothing: that stack does not run the service.
   Every rule has a `<value>`; a missing one fails the tests.
 - No match gives `<default>`, or nothing.
@@ -137,7 +142,7 @@ madock matrix --json --platform magento2
 
 The JSON is the files as madock reads them, not a table of answers: per
 platform its tools in file order, each with `by`, its `rules` (exactly one of
-`from` or `version`, and `value`) and `default`; its presets with the
+`from` or `version`, `value`, and `newest` where the rule has one) and `default`; its presets with the
 description already filled in; its `budgets` by config key. `common` holds the
 shared tools and the menu `offers`, and is printed with `--platform` too, because
 a platform's answers are not complete without it. `default` is `null` when a
@@ -156,7 +161,9 @@ version any rule names, and every preset, gets from the export what `setup` gets
 
 Each file says in a comment what it was checked against and when. The rule is:
 the version the vendor states — on its requirements page, or in the `engines`
-or `require` of its own package — and the newest of those it supports. Where
+or `require` of its own package — and the newest of those it supports. Where the
+newest has a known fault, `<value>` is the one before it, `<newest>` names the
+newest, and the comment says what the fault is. Where
 the vendor states nothing, the value chosen earlier stays, and the comment says
 so.
 
@@ -175,7 +182,8 @@ A warning only: madock starts it as configured. `madock matrix --platform magent
   config names, is not compared.
 - Versions are compared by major.minor, because a line names a release line:
   OpenSearch 2.12.1 is within Adobe's 2.12.0.
-- Only newer is named. A line is the newest supported version and the matrix
+- Only newer is named. A line is the newest supported version, `<newest>` where
+  the rule has one and `<value>` where it does not, and the matrix
   has no floor, so an older version is neither confirmed nor flagged.
 - A tool the matrix answers `NotCompatible` for is named when it is enabled.
 - Only what runs is compared: a service with `enabled` false, PHP and Composer

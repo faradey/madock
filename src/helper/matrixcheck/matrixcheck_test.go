@@ -40,6 +40,33 @@ func TestAVersionPastTheLineIsNamed(t *testing.T) {
 	}
 }
 
+// A new Shopware 6.7.6 gets PHP 8.4, and 8.5 is supported as well: the line is
+// what the release supports, not what a new project gets.
+func TestTheLineIsTheNewestSupportedVersion(t *testing.T) {
+	tests := []struct{ shopware, php, line string }{
+		{"6.7.17.1", "8.4", ""},
+		{"6.7.17.1", "8.5", ""},
+		{"6.7.17.1", "8.6", "8.5"},
+		{"6.7.5.1", "8.4", ""},
+		{"6.7.5.1", "8.5", "8.4"},
+		{"6.6.10.11", "8.5", ""},
+		{"6.6.10.10", "8.5", "8.4"},
+		{"6.6.9.0", "8.4", "8.3"},
+	}
+	for _, tt := range tests {
+		got := Outside(map[string]string{"platform": "shopware", "php/version": tt.php}, tt.shopware)
+		if tt.line == "" {
+			if len(got) != 0 {
+				t.Errorf("shopware %s on php %s: %q", tt.shopware, tt.php, got)
+			}
+			continue
+		}
+		if len(got) != 1 || !strings.Contains(got[0], "supports ("+tt.line+" by the matrix)") {
+			t.Errorf("shopware %s on php %s: %q, want a warning naming %s", tt.shopware, tt.php, got, tt.line)
+		}
+	}
+}
+
 // A patch above the matrix's line is on that line: OpenSearch 2.12.1 for
 // Adobe's 2.12.0. A disabled service is not checked at all — redis 9.9 above.
 func TestOnlyTheLineCountsAndOnlyWhatRuns(t *testing.T) {

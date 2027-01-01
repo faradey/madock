@@ -77,6 +77,9 @@ func TestTheFormatRefusesWhatItCannotRead(t *testing.T) {
 		"rule without value": `<config><name>x</name><tools><php><rule><from>1</from></rule></php></tools></config>`,
 		"rule with both":     `<config><name>x</name><tools><php><rule><from>1</from><version>1</version><value>8</value></rule></php></tools></config>`,
 		"rule with neither":  `<config><name>x</name><tools><php><rule><value>8</value></rule></php></tools></config>`,
+		"newest not later":   `<config><name>x</name><tools><php><rule><from>1</from><value>8.4</value><newest>8.4</newest></rule></php></tools></config>`,
+		"newest no version":  `<config><name>x</name><tools><php><rule><from>1</from><value>8.4</value><newest>latest</newest></rule></php></tools></config>`,
+		"newest of nothing":  `<config><name>x</name><tools><php><rule><from>1</from><value/><newest>8.4</newest></rule></php></tools></config>`,
 		"unknown budget":     `<config><name>x</name><budgets><php><memory>1G</memory></php></budgets></config>`,
 		"empty budget":       `<config><name>x</name><budgets><db><memory></memory></db></budgets></config>`,
 	}
