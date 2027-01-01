@@ -21,6 +21,18 @@ func TestTwoDigitMinorIsLaterThanOneDigit(t *testing.T) {
 	}
 }
 
+// "engines" of Shopware's administration and storefront (checked 2027-01-01).
+func TestNodeIsOneTheReleaseBuildsOn(t *testing.T) {
+	for ver, node := range map[string]string{
+		"6.7.17.1": "24.24.0", "6.7.0.0": "24.24.0", "6.6.10.5": "22.24.0", "6.6.10.0": "22.24.0",
+		"6.6.9.0": "20.20.2", "6.5.8.0": "18.20.8", "6.5.0.0": "18.20.8", "6.4.20.2": "16.20.2",
+	} {
+		if got := GetVersions(ver).NodeJs; got != node {
+			t.Errorf("Shopware %s: Node %q, want %q", ver, got, node)
+		}
+	}
+}
+
 func TestCurrentReleasesAreUnchanged(t *testing.T) {
 	tests := []struct{ ver, php string }{
 		// The "php" requirement of shopware/core (checked 2027-01-01).

@@ -23,6 +23,17 @@
   Shopware's own tests (.github/bin/generate-phpunit-matrix.php): 11.4 is
   recommended, the tests run on the mariadb:11 image, whose last line is 11.8,
   and on 12.3 as well from 6.7.14.0.
+
+  Node checked on 2027-01-01 against "engines" in the package.json of the
+  administration and the storefront, tag by tag: 16 from 6.4.9.0, 18 from 6.5,
+  18 to 20 from 6.5.6.0, 20 only from 6.6.0.0, up to 23 from 6.6.10.0, 24 from
+  6.6.10.5 and 25 from 6.7.5.0. From 6.7.11.0 the storefront wants npm 11.8,
+  which comes with Node 24.13.1 and later and with no 20 or 22. Shopware
+  recommends 22 for 6.6 and 24 for 6.7.
+
+  Redis and Valkey: Shopware asks for Redis 7 or later; its tests run on 8.2 and
+  on Valkey 9.0 from 6.7.6.0 (.github/workflows). RabbitMQ and Elasticsearch
+  have no upper line in its documents, so those values stay.
 -->
 <config>
     <name>shopware</name>
@@ -63,15 +74,25 @@
             <rule><from>6.3</from><value>2</value></rule>
         </composer>
         <redis>
+            <rule><from>6.7.6.0</from><value>7.2</value><newest>8.2</newest></rule>
             <rule><from>6.5</from><value>7.2</value></rule>
         </redis>
         <valkey>
+            <rule><from>6.7.6.0</from><value>8.1.3</value><newest>9.0.0</newest></rule>
             <default>8.1.3</default>
         </valkey>
         <rabbitmq>
             <rule><from>6.3</from><value>3.13</value></rule>
         </rabbitmq>
         <nodejs>
+            <rule><from>6.7.5.0</from><value>24.24.0</value><newest>25</newest></rule>
+            <rule><from>6.7</from><value>24.24.0</value></rule>
+            <rule><from>6.6.10.5</from><value>22.24.0</value><newest>24</newest></rule>
+            <rule><from>6.6.10.0</from><value>22.24.0</value><newest>23</newest></rule>
+            <rule><from>6.6</from><value>20.20.2</value></rule>
+            <rule><from>6.5.6.0</from><value>18.20.8</value><newest>20</newest></rule>
+            <rule><from>6.5</from><value>18.20.8</value></rule>
+            <rule><from>6.4</from><value>16.20.2</value></rule>
             <default>20.16.0</default>
         </nodejs>
         <yarn>

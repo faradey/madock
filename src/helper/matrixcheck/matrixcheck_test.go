@@ -123,6 +123,40 @@ func TestShopwareOpenSearchLines(t *testing.T) {
 	}
 }
 
+// Node is supported by its major, so a later 24 is within "24.24.0"; Redis and
+// Valkey go as far as Shopware's own tests do (checked 2027-01-01).
+func TestShopwareNodeAndRedisLines(t *testing.T) {
+	tests := []struct{ shopware, key, version, line string }{
+		{"6.7.17.1", "nodejs", "24.99.0", ""},
+		{"6.7.17.1", "nodejs", "25.3.0", ""},
+		{"6.7.17.1", "nodejs", "26.0.0", "25"},
+		{"6.7.4.0", "nodejs", "25.3.0", "24.24.0"},
+		{"6.6.10.5", "nodejs", "24.1.0", ""},
+		{"6.6.10.0", "nodejs", "24.1.0", "23"},
+		{"6.6.0.0", "nodejs", "22.24.0", "20.20.2"},
+		{"6.5.6.0", "nodejs", "20.20.2", ""},
+		{"6.5.0.0", "nodejs", "20.20.2", "18.20.8"},
+		{"6.7.6.0", "redis", "8.2", ""},
+		{"6.7.5.0", "redis", "8.2", "7.2"},
+		{"6.7.6.0", "valkey", "9.0.0", ""},
+		{"6.7.5.0", "valkey", "9.0.0", "8.1.3"},
+	}
+	for _, tt := range tests {
+		got := Outside(map[string]string{
+			"platform": "shopware", tt.key + "/enabled": "true", tt.key + "/version": tt.version,
+		}, tt.shopware)
+		if tt.line == "" {
+			if len(got) != 0 {
+				t.Errorf("shopware %s on %s %s: %q", tt.shopware, tt.key, tt.version, got)
+			}
+			continue
+		}
+		if len(got) != 1 || !strings.Contains(got[0], "supports ("+tt.line+" by the matrix)") {
+			t.Errorf("shopware %s on %s %s: %q, want a warning naming %s", tt.shopware, tt.key, tt.version, got, tt.line)
+		}
+	}
+}
+
 // A patch above the matrix's line is on that line: OpenSearch 2.12.1 for
 // Adobe's 2.12.0. A disabled service is not checked at all — redis 9.9 above.
 func TestOnlyTheLineCountsAndOnlyWhatRuns(t *testing.T) {

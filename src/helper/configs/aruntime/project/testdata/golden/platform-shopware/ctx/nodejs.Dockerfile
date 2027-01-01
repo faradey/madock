@@ -1,4 +1,4 @@
-FROM node:18.15.0
+FROM node:22.14.0
 
 RUN rm -f /var/log/faillog && rm -f /var/log/lastlog
 RUN npm install -g grunt-cli

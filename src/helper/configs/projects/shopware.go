@@ -92,7 +92,13 @@ func Shopware(config *configs2.ConfigLines, defVersions versions.ToolsVersions, 
 	}
 
 	config.Set("nodejs/enabled", configs2.GetOption("nodejs/enabled", generalConf, projectConf))
-	config.Set("nodejs/version", generalConf["nodejs/version"])
+	// The release's own Node, not the installation's default: that one is 18,
+	// and Shopware builds its administration on 20 or later since 6.6.
+	nodeVer := defVersions.NodeJs
+	if nodeVer == "" {
+		nodeVer = configs2.GetOption("nodejs/version", generalConf, projectConf)
+	}
+	config.Set("nodejs/version", nodeVer)
 
 	config.Set("rabbitmq/enabled", configs2.GetOption("rabbitmq/enabled", generalConf, projectConf))
 	repoVersion = strings.Split(defVersions.RabbitMQ, ":")

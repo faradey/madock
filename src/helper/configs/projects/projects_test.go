@@ -211,6 +211,23 @@ func TestShopwareConfigSets(t *testing.T) {
 	}
 }
 
+// A new Shopware project got the installation's default, Node 18, whatever its
+// release asks for; Shopware 6.6 and later refuse to build on it.
+func TestShopwareGetsTheNodeOfItsRelease(t *testing.T) {
+	general := map[string]string{"nodejs/version": "18.15.0"}
+	tests := []struct{ node, want string }{
+		{"24.24.0", "24.24.0"},
+		{"", "18.15.0"},
+	}
+	for _, tt := range tests {
+		config := new(configs2.ConfigLines)
+		Shopware(config, versions.ToolsVersions{Platform: "shopware", NodeJs: tt.node}, general, map[string]string{})
+		if got := config.Lines["nodejs/version"]; got != tt.want {
+			t.Errorf("matrix node %q: nodejs/version = %q, want %q", tt.node, got, tt.want)
+		}
+	}
+}
+
 func TestPrestaShopConfigSets(t *testing.T) {
 	config := new(configs2.ConfigLines)
 	defVersions := versions.ToolsVersions{

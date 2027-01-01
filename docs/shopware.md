@@ -107,12 +107,22 @@ madock open --service phpmyadmin
 ### Frontend Development
 
 ```bash
-# Enable Node.js service
+# Enable Node.js in the php container
 madock service:enable nodejs/embedded
+madock rebuild
 
 # Enter container and run build
 madock bash -u www-data
 bin/build-js.sh
+```
+
+`setup` picks the Node your Shopware release builds on: 24 for 6.7, 22 from
+6.6.10, 20 for 6.6 before that. A project set up before madock 4.8.9 has Node 18,
+which Shopware 6.6 and later do not support. Change it once:
+
+```bash
+madock config:set nodejs/version 24.24.0
+madock rebuild
 ```
 
 ### Hot Reload (Watch Mode)
