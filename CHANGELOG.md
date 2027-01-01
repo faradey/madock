@@ -1,7 +1,7 @@
 **v4.8.9**
 
 Upgrading:
-- **A Shopware project set up before this version has Node 18 in its configuration**, and Shopware 6.6 and later build on 20 or later. If you build the administration or the storefront in the container, set the version once: `madock config:set nodejs/version 24.24.0` for 6.7, `22.24.0` for 6.6.10, `20.20.2` for 6.6 before that, then `madock rebuild`.
+- **A Shopware project set up before this version has Node 18 in its configuration**, and Shopware 6.6 and later build on 20 or later. If you build the administration or the storefront in the container, set the version once: `madock config:set --name=nodejs/version --value=24.24.0` for 6.7, `22.24.0` for 6.6.10, `20.20.2` for 6.6 before that, then `madock rebuild`.
 
 Changed:
 - **A new Shopware project gets MariaDB 11.4** from 6.6 on, which Shopware recommends, where it got 10.11. Existing projects keep the version in their configuration.
