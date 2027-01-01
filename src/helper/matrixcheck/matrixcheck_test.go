@@ -67,6 +67,34 @@ func TestTheLineIsTheNewestSupportedVersion(t *testing.T) {
 	}
 }
 
+// Shopware recommends OpenSearch 2.17.1 from 6.6 on, runs on any 2.x and, from
+// 6.7.3.1, on 3.1 (checked 2027-01-01). 6.5 stays at 2.8.
+func TestShopwareOpenSearchLines(t *testing.T) {
+	tests := []struct{ shopware, opensearch, line string }{
+		{"6.7.17.1", "2.19.1", ""},
+		{"6.7.17.1", "3.1.0", ""},
+		{"6.7.17.1", "3.2.0", "3.1.0"},
+		{"6.7.3.0", "2.19.1", ""},
+		{"6.7.3.0", "3.1.0", "2.19.0"},
+		{"6.6.0.0", "2.19.1", ""},
+		{"6.5.8.0", "2.19.1", "2.8.0"},
+	}
+	for _, tt := range tests {
+		got := Outside(map[string]string{
+			"platform": "shopware", "search/opensearch/enabled": "true", "search/opensearch/version": tt.opensearch,
+		}, tt.shopware)
+		if tt.line == "" {
+			if len(got) != 0 {
+				t.Errorf("shopware %s on opensearch %s: %q", tt.shopware, tt.opensearch, got)
+			}
+			continue
+		}
+		if len(got) != 1 || !strings.Contains(got[0], "supports ("+tt.line+" by the matrix)") {
+			t.Errorf("shopware %s on opensearch %s: %q, want a warning naming %s", tt.shopware, tt.opensearch, got, tt.line)
+		}
+	}
+}
+
 // A patch above the matrix's line is on that line: OpenSearch 2.12.1 for
 // Adobe's 2.12.0. A disabled service is not checked at all — redis 9.9 above.
 func TestOnlyTheLineCountsAndOnlyWhatRuns(t *testing.T) {

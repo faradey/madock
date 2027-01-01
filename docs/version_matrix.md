@@ -162,8 +162,8 @@ version any rule names, and every preset, gets from the export what `setup` gets
 Each file says in a comment what it was checked against and when. The rule is:
 the version the vendor states — on its requirements page, or in the `engines`
 or `require` of its own package — and the newest of those it supports. Where the
-newest has a known fault, `<value>` is the one before it, `<newest>` names the
-newest, and the comment says what the fault is. Where
+vendor recommends an older one, or the newest has a known fault, `<value>` is
+that older version, `<newest>` names the newest, and the comment says why. Where
 the vendor states nothing, the value chosen earlier stays, and the comment says
 so.
 

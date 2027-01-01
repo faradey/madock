@@ -11,6 +11,13 @@
   bin/console keeps them in memory (272 MB against 88 MB over 5,800 products).
   Shopware has fixed it after 6.7.17.1; 8.5 can become the value once a release
   has the fix.
+
+  OpenSearch of 6.6 and later checked on 2027-01-01 against Shopware's
+  recommended stack (shopware/docs: guides/installation/requirements.md on the
+  v6.6 branch, guides/hosting/index.md on main): 2.17.1 is recommended, and
+  3.1 is supported from 6.7.3.1. Before that the newest is the last 2.x line,
+  2.19: Shopware's own compose.yaml runs the opensearch:2 image. 6.5 recommends
+  2.8.0.
 -->
 <config>
     <name>shopware</name>
@@ -40,6 +47,8 @@
             <rule><from>6.4</from><value>7.17.28</value></rule>
         </elasticsearch>
         <opensearch>
+            <rule><from>6.7.3.1</from><value>2.17.1</value><newest>3.1.0</newest></rule>
+            <rule><from>6.6</from><value>2.17.1</value><newest>2.19.0</newest></rule>
             <rule><from>6.5</from><value>2.8.0</value></rule>
             <rule><from>6.4</from><value>2.5.0</value></rule>
         </opensearch>
