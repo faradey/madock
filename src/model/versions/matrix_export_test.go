@@ -81,6 +81,22 @@ func TestTheExportAnswersWhatTheMatrixAnswers(t *testing.T) {
 	}
 }
 
+// A reader of the export must see that Shopware 6.7.6 supports a later PHP than
+// it gets, and a rule that names no newer version must not carry an empty one.
+func TestTheExportCarriesTheNewestSupportedVersion(t *testing.T) {
+	p, _ := ExportPlatform("shopware")
+	data, err := json.Marshal(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `{"from":"6.7.6.0","value":"8.4","newest":"8.5"}`) {
+		t.Errorf("no newest PHP for 6.7.6.0 in %s", data)
+	}
+	if strings.Contains(string(data), `"newest":""`) {
+		t.Error("an empty newest is exported")
+	}
+}
+
 func TestExportedPresetsCarryFilledDescriptions(t *testing.T) {
 	p, ok := ExportPlatform("magento2")
 	if !ok || len(p.Presets) == 0 {

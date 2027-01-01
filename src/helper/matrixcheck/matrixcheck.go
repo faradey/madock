@@ -108,7 +108,7 @@ func Outside(conf map[string]string, platformVersion string) []string {
 		if have == "" || !s.runs(conf, want) {
 			continue
 		}
-		line := versions.Answer(platform, s.tool, platformVersion)
+		line := versions.Newest(platform, s.tool, platformVersion)
 		switch {
 		case line == versions.NotCompatible:
 			out = append(out, s.key+" is set, and the matrix says "+s.tool+" does not run with "+platform+" "+platformVersion)

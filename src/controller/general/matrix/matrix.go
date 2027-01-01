@@ -73,15 +73,23 @@ func printTools(tools []versions.ToolMatrix) {
 		fmt.Println(head)
 		for _, r := range t.Rules {
 			if r.From != "" {
-				fmt.Printf("    from %s → %s\n", r.From, shown(r.Value))
+				fmt.Printf("    from %s → %s\n", r.From, answer(r))
 			} else {
-				fmt.Printf("    = %s → %s\n", r.Version, shown(r.Value))
+				fmt.Printf("    = %s → %s\n", r.Version, answer(r))
 			}
 		}
 		if t.Default != nil {
 			fmt.Printf("    default → %s\n", shown(*t.Default))
 		}
 	}
+}
+
+// answer is what a rule gives, and the newest version it supports beside it.
+func answer(r versions.RuleExport) string {
+	if r.Newest != "" {
+		return shown(r.Value) + " (supports up to " + r.Newest + ")"
+	}
+	return shown(r.Value)
 }
 
 // shown makes an empty answer visible: a rule that gives nothing is a rule.

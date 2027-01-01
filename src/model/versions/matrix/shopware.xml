@@ -2,7 +2,22 @@
 <!--
   6.5 checked against developer.shopware.com/docs/v6.5/guides/installation/requirements.html
   on 2026-10-15: PHP 8.1–8.3 supported, 8.2 recommended; MariaDB at least 10.11
-  recommended. 6.6 and later keep PHP 8.3 — not re-checked.
+  recommended.
+
+  PHP of 6.6 and later checked on 2027-01-01 against the "php" requirement of
+  shopware/core on Packagist: 8.3 from 6.6.0.0, 8.4 from 6.6.10.0 and 6.7.0.0,
+  8.5 from 6.6.10.11 and 6.7.6.0. New projects get 8.4 where 8.5 is supported:
+  on 8.5 core 6.7.17.1 raises a deprecation for each product it reads, and
+  bin/console keeps them in memory (272 MB against 88 MB over 5,800 products).
+  Shopware has fixed it after 6.7.17.1; 8.5 can become the value once a release
+  has the fix.
+
+  OpenSearch of 6.6 and later checked on 2027-01-01 against Shopware's
+  recommended stack (shopware/docs: guides/installation/requirements.md on the
+  v6.6 branch, guides/hosting/index.md on main): 2.17.1 is recommended, and
+  3.1 is supported from 6.7.3.1. Before that the newest is the last 2.x line,
+  2.19: Shopware's own compose.yaml runs the opensearch:2 image. 6.5 recommends
+  2.8.0.
 -->
 <config>
     <name>shopware</name>
@@ -11,6 +26,10 @@
             <default>php</default>
         </language>
         <php>
+            <rule><from>6.7.6.0</from><value>8.4</value><newest>8.5</newest></rule>
+            <rule><from>6.7</from><value>8.4</value></rule>
+            <rule><from>6.6.10.11</from><value>8.4</value><newest>8.5</newest></rule>
+            <rule><from>6.6.10.0</from><value>8.4</value></rule>
             <rule><from>6.6</from><value>8.3</value></rule>
             <rule><from>6.5</from><value>8.2</value></rule>
             <rule><from>6.4</from><value>8.1</value></rule>
@@ -28,6 +47,8 @@
             <rule><from>6.4</from><value>7.17.28</value></rule>
         </elasticsearch>
         <opensearch>
+            <rule><from>6.7.3.1</from><value>2.17.1</value><newest>3.1.0</newest></rule>
+            <rule><from>6.6</from><value>2.17.1</value><newest>2.19.0</newest></rule>
             <rule><from>6.5</from><value>2.8.0</value></rule>
             <rule><from>6.4</from><value>2.5.0</value></rule>
         </opensearch>

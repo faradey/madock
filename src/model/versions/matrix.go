@@ -48,7 +48,9 @@ import (
 // Rules are read top to bottom and the first that matches wins: <from> is
 // "this version or later" (compared as versions — see AtLeast), <version> is
 // exactly that string, which is how named variants such as Shopify's
-// "hydrogen" are written. No match gives <default>, or nothing. <by> asks a
+// "hydrogen" are written. <newest> beside <value> is the newest version the
+// release supports, where that is not the one a new project should get; without
+// it <value> is both (see Newest). No match gives <default>, or nothing. <by> asks a
 // tool about another tool's answer instead of the platform version — Xdebug
 // follows PHP — and a tool whose input is empty answers nothing.
 //
@@ -79,6 +81,7 @@ type matrixRule struct {
 	From    string
 	Version string
 	Value   string
+	Newest  string
 }
 
 // matrixOffer is what setup's menu lists for one service, newest first. The
@@ -142,6 +145,7 @@ type rawRule struct {
 	From    *string `xml:"from"`
 	Version *string `xml:"version"`
 	Value   *string `xml:"value"`
+	Newest  *string `xml:"newest"`
 }
 
 type rawOffers struct {
@@ -277,6 +281,12 @@ func parseMatrix(data []byte) (matrixFile, error) {
 			} else {
 				r.Version = strings.TrimSpace(*rr.Version)
 			}
+			if rr.Newest != nil {
+				r.Newest = strings.TrimSpace(*rr.Newest)
+				if !AtLeast(r.Newest, "0") || !AtLeast(r.Value, "0") || Compare(r.Newest, r.Value) <= 0 {
+					return matrixFile{}, fmt.Errorf("a <rule> of <%s> has <newest>%s</newest>, which is not later than its value %q", name, r.Newest, r.Value)
+				}
+			}
 			tool.Rules = append(tool.Rules, r)
 		}
 		f.Tools = append(f.Tools, tool)
@@ -345,14 +355,22 @@ func MustLoadMatrices() map[string]matrixFile {
 	return m
 }
 
-func (tool matrixTool) answer(input string) string {
+// match is the first rule that matches, which is the one that answers.
+func (tool matrixTool) match(input string) (matrixRule, bool) {
 	for _, r := range tool.Rules {
 		if r.Version != "" && strings.TrimSpace(input) == r.Version {
-			return strings.TrimSpace(r.Value)
+			return r, true
 		}
 		if r.From != "" && AtLeast(input, r.From) {
-			return strings.TrimSpace(r.Value)
+			return r, true
 		}
+	}
+	return matrixRule{}, false
+}
+
+func (tool matrixTool) answer(input string) string {
+	if r, ok := tool.match(input); ok {
+		return strings.TrimSpace(r.Value)
 	}
 	if tool.Default != nil {
 		return strings.TrimSpace(*tool.Default)
@@ -424,6 +442,21 @@ func Answer(platform, tool, version string) string {
 		return ""
 	}
 	return *field(&got)
+}
+
+// Newest is the newest version of a tool the platform version supports: the
+// rule's <newest>, or its answer when it names none. A new project gets Answer;
+// what a project may run without a warning is held against this.
+func Newest(platform, tool, version string) string {
+	for _, t := range MustLoadMatrices()[platform].Tools {
+		if t.Name != tool || t.By != "" {
+			continue
+		}
+		if r, ok := t.match(version); ok && r.Newest != "" {
+			return r.Newest
+		}
+	}
+	return Answer(platform, tool, version)
 }
 
 // Presets lists a platform's presets, each with the versions the matrix gives

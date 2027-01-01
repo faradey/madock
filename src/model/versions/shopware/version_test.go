@@ -7,9 +7,9 @@ import "testing"
 func TestTwoDigitMinorIsLaterThanOneDigit(t *testing.T) {
 	got := GetVersions("6.10.0.0")
 	want := map[string][2]string{
-		"Php":        {got.Php, "8.3"},
+		"Php":        {got.Php, "8.4"},
 		"Db":         {got.Db, "10.11"},
-		"OpenSearch": {got.OpenSearch, "2.8.0"},
+		"OpenSearch": {got.OpenSearch, "2.17.1"},
 		"Composer":   {got.Composer, "2"},
 		"Redis":      {got.Redis, "7.2"},
 		"RabbitMQ":   {got.RabbitMQ, "3.13"},
@@ -23,7 +23,14 @@ func TestTwoDigitMinorIsLaterThanOneDigit(t *testing.T) {
 
 func TestCurrentReleasesAreUnchanged(t *testing.T) {
 	tests := []struct{ ver, php string }{
-		{"6.7.13.1", "8.3"},
+		// The "php" requirement of shopware/core (checked 2027-01-01).
+		{"6.7.17.1", "8.4"},
+		{"6.7.6.0", "8.4"},
+		{"6.7.0.0", "8.4"},
+		{"6.6.10.11", "8.4"},
+		{"6.6.10.0", "8.4"},
+		{"6.6.9.0", "8.3"},
+		{"6.6.0.0", "8.3"},
 		// Shopware recommends 8.2 for 6.5 (checked 2026-10-15).
 		{"6.5.8.0", "8.2"},
 		{"6.4.20.2", "8.1"},
