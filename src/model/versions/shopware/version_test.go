@@ -8,7 +8,7 @@ func TestTwoDigitMinorIsLaterThanOneDigit(t *testing.T) {
 	got := GetVersions("6.10.0.0")
 	want := map[string][2]string{
 		"Php":        {got.Php, "8.4"},
-		"Db":         {got.Db, "10.11"},
+		"Db":         {got.Db, "11.4"},
 		"OpenSearch": {got.OpenSearch, "2.17.1"},
 		"Composer":   {got.Composer, "2"},
 		"Redis":      {got.Redis, "7.2"},

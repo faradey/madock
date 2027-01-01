@@ -18,6 +18,11 @@
   3.1 is supported from 6.7.3.1. Before that the newest is the last 2.x line,
   2.19: Shopware's own compose.yaml runs the opensearch:2 image. 6.5 recommends
   2.8.0.
+
+  MariaDB of 6.6 and later checked on 2027-01-01 against the same pages and
+  Shopware's own tests (.github/bin/generate-phpunit-matrix.php): 11.4 is
+  recommended, the tests run on the mariadb:11 image, whose last line is 11.8,
+  and on 12.3 as well from 6.7.14.0.
 -->
 <config>
     <name>shopware</name>
@@ -35,6 +40,8 @@
             <rule><from>6.4</from><value>8.1</value></rule>
         </php>
         <db>
+            <rule><from>6.7.14.0</from><value>11.4</value><newest>12.3</newest></rule>
+            <rule><from>6.6</from><value>11.4</value><newest>11.8</newest></rule>
             <rule><from>6.5</from><value>10.11</value></rule>
             <rule><from>6.4</from><value>10.5</value></rule>
         </db>

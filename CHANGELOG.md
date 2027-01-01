@@ -1,3 +1,11 @@
+**Unreleased**
+
+Changed:
+- **A new Shopware project gets MariaDB 11.4** from 6.6 on, which Shopware recommends, where it got 10.11. Existing projects keep the version in their configuration.
+
+Fixed:
+- **`start` and `rebuild` warned that MariaDB after 10.11 was newer than Shopware supports** on 6.6 and later. The line is 11.8 now, and 12.3 from 6.7.14.0, as in Shopware's own tests.
+
 **v4.8.8**
 
 Changed:

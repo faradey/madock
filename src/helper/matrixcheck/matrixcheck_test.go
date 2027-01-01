@@ -67,6 +67,34 @@ func TestTheLineIsTheNewestSupportedVersion(t *testing.T) {
 	}
 }
 
+// Shopware recommends MariaDB 11.4 from 6.6 on, tests on the 11 line and, from
+// 6.7.14.0, on 12.3 (checked 2027-01-01). 6.5 stays at 10.11.
+func TestShopwareMariaDBLines(t *testing.T) {
+	tests := []struct{ shopware, mariadb, line string }{
+		{"6.7.17.1", "11.4", ""},
+		{"6.7.17.1", "12.3", ""},
+		{"6.7.17.1", "12.4", "12.3"},
+		{"6.7.13.1", "11.8", ""},
+		{"6.7.13.1", "12.3", "11.8"},
+		{"6.6.0.0", "11.4", ""},
+		{"6.5.8.0", "11.4", "10.11"},
+	}
+	for _, tt := range tests {
+		got := Outside(map[string]string{
+			"platform": "shopware", "db/enabled": "true", "db/type": "mysql", "db/version": tt.mariadb,
+		}, tt.shopware)
+		if tt.line == "" {
+			if len(got) != 0 {
+				t.Errorf("shopware %s on mariadb %s: %q", tt.shopware, tt.mariadb, got)
+			}
+			continue
+		}
+		if len(got) != 1 || !strings.Contains(got[0], "supports ("+tt.line+" by the matrix)") {
+			t.Errorf("shopware %s on mariadb %s: %q, want a warning naming %s", tt.shopware, tt.mariadb, got, tt.line)
+		}
+	}
+}
+
 // Shopware recommends OpenSearch 2.17.1 from 6.6 on, runs on any 2.x and, from
 // 6.7.3.1, on 3.1 (checked 2027-01-01). 6.5 stays at 2.8.
 func TestShopwareOpenSearchLines(t *testing.T) {
