@@ -67,6 +67,34 @@ func TestTheLineIsTheNewestSupportedVersion(t *testing.T) {
 	}
 }
 
+// Shopware recommends MariaDB 11.4 from 6.6 on, tests on the 11 line and, from
+// 6.7.14.0, on 12.3 (checked 2027-01-01). 6.5 stays at 10.11.
+func TestShopwareMariaDBLines(t *testing.T) {
+	tests := []struct{ shopware, mariadb, line string }{
+		{"6.7.17.1", "11.4", ""},
+		{"6.7.17.1", "12.3", ""},
+		{"6.7.17.1", "12.4", "12.3"},
+		{"6.7.13.1", "11.8", ""},
+		{"6.7.13.1", "12.3", "11.8"},
+		{"6.6.0.0", "11.4", ""},
+		{"6.5.8.0", "11.4", "10.11"},
+	}
+	for _, tt := range tests {
+		got := Outside(map[string]string{
+			"platform": "shopware", "db/enabled": "true", "db/type": "mysql", "db/version": tt.mariadb,
+		}, tt.shopware)
+		if tt.line == "" {
+			if len(got) != 0 {
+				t.Errorf("shopware %s on mariadb %s: %q", tt.shopware, tt.mariadb, got)
+			}
+			continue
+		}
+		if len(got) != 1 || !strings.Contains(got[0], "supports ("+tt.line+" by the matrix)") {
+			t.Errorf("shopware %s on mariadb %s: %q, want a warning naming %s", tt.shopware, tt.mariadb, got, tt.line)
+		}
+	}
+}
+
 // Shopware recommends OpenSearch 2.17.1 from 6.6 on, runs on any 2.x and, from
 // 6.7.3.1, on 3.1 (checked 2027-01-01). 6.5 stays at 2.8.
 func TestShopwareOpenSearchLines(t *testing.T) {
@@ -91,6 +119,40 @@ func TestShopwareOpenSearchLines(t *testing.T) {
 		}
 		if len(got) != 1 || !strings.Contains(got[0], "supports ("+tt.line+" by the matrix)") {
 			t.Errorf("shopware %s on opensearch %s: %q, want a warning naming %s", tt.shopware, tt.opensearch, got, tt.line)
+		}
+	}
+}
+
+// Node is supported by its major, so a later 24 is within "24.24.0"; Redis and
+// Valkey go as far as Shopware's own tests do (checked 2027-01-01).
+func TestShopwareNodeAndRedisLines(t *testing.T) {
+	tests := []struct{ shopware, key, version, line string }{
+		{"6.7.17.1", "nodejs", "24.99.0", ""},
+		{"6.7.17.1", "nodejs", "25.3.0", ""},
+		{"6.7.17.1", "nodejs", "26.0.0", "25"},
+		{"6.7.4.0", "nodejs", "25.3.0", "24.24.0"},
+		{"6.6.10.5", "nodejs", "24.1.0", ""},
+		{"6.6.10.0", "nodejs", "24.1.0", "23"},
+		{"6.6.0.0", "nodejs", "22.24.0", "20.20.2"},
+		{"6.5.6.0", "nodejs", "20.20.2", ""},
+		{"6.5.0.0", "nodejs", "20.20.2", "18.20.8"},
+		{"6.7.6.0", "redis", "8.2", ""},
+		{"6.7.5.0", "redis", "8.2", "7.2"},
+		{"6.7.6.0", "valkey", "9.0.0", ""},
+		{"6.7.5.0", "valkey", "9.0.0", "8.1.3"},
+	}
+	for _, tt := range tests {
+		got := Outside(map[string]string{
+			"platform": "shopware", tt.key + "/enabled": "true", tt.key + "/version": tt.version,
+		}, tt.shopware)
+		if tt.line == "" {
+			if len(got) != 0 {
+				t.Errorf("shopware %s on %s %s: %q", tt.shopware, tt.key, tt.version, got)
+			}
+			continue
+		}
+		if len(got) != 1 || !strings.Contains(got[0], "supports ("+tt.line+" by the matrix)") {
+			t.Errorf("shopware %s on %s %s: %q, want a warning naming %s", tt.shopware, tt.key, tt.version, got, tt.line)
 		}
 	}
 }

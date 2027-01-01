@@ -8,7 +8,7 @@ func TestTwoDigitMinorIsLaterThanOneDigit(t *testing.T) {
 	got := GetVersions("6.10.0.0")
 	want := map[string][2]string{
 		"Php":        {got.Php, "8.4"},
-		"Db":         {got.Db, "10.11"},
+		"Db":         {got.Db, "11.4"},
 		"OpenSearch": {got.OpenSearch, "2.17.1"},
 		"Composer":   {got.Composer, "2"},
 		"Redis":      {got.Redis, "7.2"},
@@ -17,6 +17,18 @@ func TestTwoDigitMinorIsLaterThanOneDigit(t *testing.T) {
 	for name, pair := range want {
 		if pair[0] != pair[1] {
 			t.Errorf("6.10.0.0: %s = %q, want %q", name, pair[0], pair[1])
+		}
+	}
+}
+
+// "engines" of Shopware's administration and storefront (checked 2027-01-01).
+func TestNodeIsOneTheReleaseBuildsOn(t *testing.T) {
+	for ver, node := range map[string]string{
+		"6.7.17.1": "24.24.0", "6.7.0.0": "24.24.0", "6.6.10.5": "22.24.0", "6.6.10.0": "22.24.0",
+		"6.6.9.0": "20.20.2", "6.5.8.0": "18.20.8", "6.5.0.0": "18.20.8", "6.4.20.2": "16.20.2",
+	} {
+		if got := GetVersions(ver).NodeJs; got != node {
+			t.Errorf("Shopware %s: Node %q, want %q", ver, got, node)
 		}
 	}
 }

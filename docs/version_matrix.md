@@ -181,7 +181,7 @@ A warning only: madock starts it as configured. `madock matrix --platform magent
   it. Code whose version cannot be read, or code of another platform than the
   config names, is not compared.
 - Versions are compared by major.minor, because a line names a release line:
-  OpenSearch 2.12.1 is within Adobe's 2.12.0.
+  OpenSearch 2.12.1 is within Adobe's 2.12.0. Node is compared by its major.
 - Only newer is named. A line is the newest supported version, `<newest>` where
   the rule has one and `<value>` where it does not, and the matrix
   has no floor, so an older version is neither confirmed nor flagged.

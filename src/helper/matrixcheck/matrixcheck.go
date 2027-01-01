@@ -118,7 +118,7 @@ func Outside(conf map[string]string, platformVersion string) []string {
 			// An image reference ("postgres:17", medusa's db) or a tag such as
 			// "latest" is no version to compare: Compare would put it below
 			// every version and call anything configured "newer".
-		case versions.Compare(majorMinor(have), majorMinor(line)) > 0:
+		case versions.Compare(releaseLine(s.tool, have), releaseLine(s.tool, line)) > 0:
 			out = append(out, s.key+" "+have+" is newer than "+platform+" "+platformVersion+" supports ("+line+" by the matrix)")
 		}
 	}
@@ -134,6 +134,16 @@ func majorMinor(v string) string {
 		parts = parts[:2]
 	}
 	return strings.Join(parts, ".")
+}
+
+// releaseLine is the part of a tool's version a platform supports as one: the
+// major for Node, whose platforms ask for "^24", and major.minor for the rest.
+func releaseLine(tool, v string) string {
+	line := majorMinor(v)
+	if tool == "nodejs" {
+		line, _, _ = strings.Cut(line, ".")
+	}
+	return line
 }
 
 // readable reports whether v reads as a version at all.
